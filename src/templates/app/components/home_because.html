@@ -1,0 +1,17 @@
+{% load i18n %}
+{% comment %}
+Home: "Fordi du så X" rows. While the background job builds them, this part
+asks again every few seconds, a few times, then gives up quietly.
+{% endcomment %}
+{% if waiting %}
+  <div hx-get="{% url 'home_because' %}?try={{ next_try }}" hx-trigger="load delay:4s" hx-swap="outerHTML">{% include "app/components/home_skeleton.html" %}</div>
+{% else %}
+  <div class="space-y-8">
+    {% for row in rows %}
+      <div>
+        <h2 class="text-lg font-semibold mb-3">{% translate "Fordi du så" %} <a href="{{ row.seed_url }}" class="hover:text-indigo-300">{{ row.seed }}</a></h2>
+        {% include "app/components/discover_row.html" with cards=row.cards %}
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}

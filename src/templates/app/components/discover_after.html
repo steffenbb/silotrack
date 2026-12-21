@@ -1,0 +1,14 @@
+{% load i18n %}
+{# "Efter X": what to watch now that the user finished a series #}
+{% if row and cards %}
+  <div>
+    <div class="flex items-center gap-3 mb-3">
+      {% if row.seed.image %}<img src="{{ row.seed.image }}" alt="" class="w-9 h-[54px] rounded-md object-cover ring-1 ring-white/10">{% endif %}
+      <div>
+        <h2 class="text-lg font-semibold text-white">{% blocktranslate with title=row.seed.title %}Efter {{ title }}{% endblocktranslate %}</h2>
+        <p class="text-xs text-gray-400">{% translate "Du har lige set den færdig. Her er noget i samme ånd." %}</p>
+      </div>
+    </div>
+    {% include "app/components/discover_row.html" with cards=cards %}
+  </div>
+{% endif %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}
+  {% trans "FAQ" %} - {{ APP_NAME }}
+{% endblock title %}
+
+{% block content %}
+  {# Answers are our own fixed text from app/faq.py, so |safe is fine #}
+  <style>
+    .th-faq summary { list-style: none; }
+    .th-faq summary::-webkit-details-marker { display: none; }
+    .th-faq summary .th-chevron { transition: transform 0.15s; }
+    .th-faq details[open] summary .th-chevron { transform: rotate(180deg); }
+    .th-faq .th-answer a { color: #818cf8; text-decoration: underline; }
+    .th-faq .th-answer ul { list-style: disc; padding-left: 1.25rem; margin-top: 0.5rem; }
+    .th-faq .th-answer li { margin-top: 0.25rem; }
+    .th-faq .th-answer code { background: #39404b; padding: 0 0.25rem; border-radius: 0.25rem; }
+  </style>
+  <div class="space-y-8 th-faq" style="max-width: 48rem;">
+    <div>
+      <h1 class="text-3xl font-bold">{% trans "FAQ" %}</h1>
+      <p class="text-gray-400 mt-1">
+        {% blocktranslate %}Sådan virker {{ APP_NAME }}: hvordan det, du ser i Silo, bliver registreret, hvad knapperne gør, og hvad der er tilpasset til Hyggeren.{% endblocktranslate %}
+      </p>
+      <div class="flex flex-wrap gap-2 mt-4">
+        {% for section in sections %}
+          <a href="#{{ section.id }}"
+             class="text-sm px-3 py-1 rounded-md bg-[#2a2f35] text-gray-300 hover:text-white">{{ section.title }}</a>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% for section in sections %}
+      <section id="{{ section.id }}" class="space-y-3" style="scroll-margin-top: 1rem;">
+        <h2 class="text-xl font-semibold">
+          {{ section.title }}
+          {% if section.admin %}<span class="text-xs font-medium text-indigo-400 ml-2">{% translate "Kun synlig for administratorer" %}</span>{% endif %}
+        </h2>
+        <div class="bg-[#2a2f35] rounded-lg overflow-hidden divide-y divide-white/5">
+          {% for question, answer in section.items %}
+            <details>
+              <summary class="flex items-center justify-between gap-4 px-4 py-3 cursor-pointer text-gray-200 hover:bg-[#343a40]">
+                <span class="font-medium">{{ question }}</span>
+                <span class="th-chevron text-gray-400 shrink-0">
+                  {% include "app/icons/chevron-down.svg" with classes="w-4 h-4" %}
+                </span>
+              </summary>
+              <div class="th-answer px-4 pb-4 text-sm text-gray-300" style="line-height: 1.6;">
+                {{ answer|safe }}
+              </div>
+            </details>
+          {% endfor %}
+        </div>
+      </section>
+    {% endfor %}
+  </div>
+{% endblock content %}

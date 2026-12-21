@@ -2,6 +2,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import requests
+from django.core.cache import cache
 from django.test import TestCase
 from django.utils import translation
 
@@ -90,6 +91,35 @@ class ServicesTests(TestCase):
         mock_api_request.assert_called_once()
 
         self.assertEqual(result, {"data": "retry_success"})
+
+    @patch("app.providers.services.time.sleep")
+    @patch("app.providers.services.session.get")
+    def test_rate_limit_never_waits_hours(self, mock_get, mock_sleep):
+        """A Retry-After of hours gives the error back at once (it put every web worker to sleep)."""
+        mock_response = MagicMock(status_code=429, headers={"Retry-After": "12576"})
+        mock_response.raise_for_status.side_effect = requests.exceptions.HTTPError(response=mock_response)
+        mock_get.return_value = mock_response
+        with self.assertRaises(requests.exceptions.HTTPError):
+            services.api_request("TEST", "GET", "https://example.com/api")
+        mock_sleep.assert_not_called()
+        # Until the wait is over the provider is not asked again
+        with self.assertRaises(requests.exceptions.HTTPError) as caught:
+            services.api_request("TEST", "GET", "https://example.com/api")
+        self.assertEqual(caught.exception.response.status_code, 429)
+        self.assertEqual(mock_get.call_count, 1)
+        cache.delete(services.BLOCKED_KEY.format(provider="TEST"))
+
+    @patch("app.providers.services.time.sleep")
+    @patch("app.providers.services.session.get")
+    def test_rate_limit_short_wait_retries_a_few_times(self, mock_get, mock_sleep):
+        """A short Retry-After is waited out, but only a few times."""
+        cache.delete(services.BLOCKED_KEY.format(provider="TEST"))
+        limited = MagicMock(status_code=429, headers={"Retry-After": "2"})
+        limited.raise_for_status.side_effect = requests.exceptions.HTTPError(response=limited)
+        mock_get.return_value = limited
+        with self.assertRaises(requests.exceptions.HTTPError):
+            services.api_request("TEST", "GET", "https://example.com/api")
+        self.assertEqual(mock_sleep.call_count, services.RATE_RETRIES)
 
     @patch("app.providers.igdb.cache.delete")
     def test_handle_error_igdb_unauthorized(

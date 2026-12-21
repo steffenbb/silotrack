@@ -154,6 +154,35 @@ def raise_not_found_error(provider, media_id, media_type="item"):
     raise ProviderAPIError(provider, mock_error, details)
 
 
+# A provider asking to wait longer than this gets its error back at once: the
+# wait used to happen inside web requests too, and a Retry-After of hours put
+# every web worker to sleep (the site stopped answering)
+RATE_WAIT_MAX = 30
+RATE_RETRIES = 3
+
+
+BLOCKED_KEY = "provider-rate-blocked-{provider}"
+
+
+def _blocked_error(provider):
+    """An HTTPError like the provider's last 429, while it asked us to stay away; else None."""
+    from django.core.cache import cache  # noqa: PLC0415
+
+    if not cache.get(BLOCKED_KEY.format(provider=provider)):
+        return None
+    response = requests.Response()
+    response.status_code = requests.codes.too_many_requests
+    return requests.exceptions.HTTPError(f"{provider} asked us to wait (429)", response=response)
+
+
+def _retry_after(response):
+    """Seconds a 429 asks to wait (5 when it does not say, or says it as a date)."""
+    try:
+        return max(0, int(response.headers.get("Retry-After", 5)))
+    except (TypeError, ValueError):
+        return 5
+
+
 def api_request(
     provider,
     method,
@@ -163,6 +192,7 @@ def api_request(
     data=None,
     headers=None,
     response_format="json",
+    _tries=0,
 ):
     """Make a request to the API and return the response.
 
@@ -178,6 +208,9 @@ def api_request(
     Returns:
         Parsed JSON dict or ElementTree for XML
     """
+    blocked = _blocked_error(provider)
+    if blocked is not None:
+        raise blocked
     try:
         request_kwargs = {
             "url": url,
@@ -206,7 +239,18 @@ def api_request(
 
         # handle rate limiting
         if status_code == requests.codes.too_many_requests:
-            seconds_to_wait = int(error_resp.headers.get("Retry-After", 5))
+            seconds_to_wait = _retry_after(error_resp)
+            if seconds_to_wait > RATE_WAIT_MAX or _tries >= RATE_RETRIES:
+                logger.warning(
+                    "Rate limited by %s (asked to wait %s seconds, try %s): not waiting",
+                    provider, seconds_to_wait, _tries + 1,
+                )
+                if seconds_to_wait > RATE_WAIT_MAX:
+                    from django.core.cache import cache  # noqa: PLC0415
+
+                    # Asking again before then only makes the wait longer
+                    cache.set(BLOCKED_KEY.format(provider=provider), 1, min(seconds_to_wait, 24 * 60 * 60))
+                raise error from None
             logger.warning("Rate limited, waiting %s seconds", seconds_to_wait)
             time.sleep(seconds_to_wait + 3)
             logger.info("Retrying request")
@@ -218,6 +262,7 @@ def api_request(
                 data=data,
                 headers=headers,
                 response_format=response_format,
+                _tries=_tries + 1,
             )
 
         raise error from None
@@ -273,8 +318,28 @@ def get_media_metadata(
     return metadata_retrievers[media_type]()
 
 
-def search(media_type, query, page, source=None, *, show_adult_titles=True):
+def search(  # noqa: PLR0913
+    media_type,
+    query,
+    page,
+    source=None,
+    *,
+    limit=None,
+    offset=None,
+    user=None,
+    show_adult_titles=True,
+):
     """Search for media based on the query and return the results."""
+    if source == Sources.MANUAL.value:
+        return manual.search(
+            media_type,
+            query,
+            page=page,
+            limit=limit,
+            offset=offset,
+            user=user,
+        )
+
     search_handlers = {
         MediaTypes.MANGA.value: lambda: (
             mangaupdates.search(query, page, show_adult_titles=show_adult_titles)

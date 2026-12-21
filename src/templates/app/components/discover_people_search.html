@@ -1,0 +1,16 @@
+{% load i18n %}
+{% if query|length >= 2 %}
+  <div class="rounded-xl bg-[#2a2f35] ring-1 ring-white/10 shadow-2xl overflow-hidden">
+    {% for p in found %}
+      <a href="{{ p.url }}" class="flex items-center gap-3 px-3 py-2 hover:bg-white/5">
+        {% if p.image %}<img src="{{ p.image }}" alt="" loading="lazy" class="w-9 h-9 rounded-full object-cover">{% else %}<span class="w-9 h-9 rounded-full bg-[#39404b] grid place-items-center text-gray-400">{% include "app/icons/person.svg" with classes="w-4 h-4" %}</span>{% endif %}
+        <span class="min-w-0">
+          <span class="block text-sm text-white truncate">{{ p.name }}</span>
+          <span class="block text-xs text-gray-400 truncate">{{ p.department }}{% if p.known_for %} · {{ p.known_for }}{% endif %}</span>
+        </span>
+      </a>
+    {% empty %}
+      <p class="px-3 py-3 text-sm text-gray-400">{% translate "Ingen fundet" %}</p>
+    {% endfor %}
+  </div>
+{% endif %}

@@ -1,0 +1,18 @@
+{% load i18n %}
+{# Home: friend requests waiting for an answer (Danish only) #}
+{% for ask in incoming %}
+  <div class="flex items-center gap-3 rounded-lg bg-[#2a2f35] p-4 flex-wrap" style="border-left: 4px solid #6366f1;">
+    <span class="text-2xl" style="line-height: 1;" aria-hidden="true">👋</span>
+    <p class="flex-1 text-white" style="min-width: 180px;">
+      <b>{{ ask.from_user.silo_profile_name|default:ask.from_user.username }}</b> {% translate "vil gerne være venner med dig." %}
+    </p>
+    <div class="flex gap-2">
+      <button class="text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-md cursor-pointer" style="padding: 6px 12px;"
+              hx-post="{% url 'friend_answer' ask.id %}" hx-vals='{"action": "accept"}'
+              hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' hx-target="closest div.rounded-lg" hx-swap="outerHTML">{% translate "Sig ja" %}</button>
+      <button class="text-sm text-gray-300 bg-[#39404b] hover:bg-[#454d59] rounded-md cursor-pointer" style="padding: 6px 12px;"
+              hx-post="{% url 'friend_answer' ask.id %}" hx-vals='{"action": "decline"}'
+              hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' hx-target="closest div.rounded-lg" hx-swap="outerHTML">{% translate "Nej tak" %}</button>
+    </div>
+  </div>
+{% endfor %}

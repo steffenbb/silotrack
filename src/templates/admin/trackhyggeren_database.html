@@ -1,0 +1,25 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+  <p class="th-quiet">
+    Django's egne tabelsider til avancerede rettelser. Det meste klares
+    nemmere under fanerne Brugere, Silo og Drift.
+  </p>
+  <div class="th-db-grid">
+    {% for heading, rows in sections %}
+      <div class="module">
+        <h2>{{ heading }}</h2>
+        <ul class="th-list">
+          {% for row in rows %}
+            <li class="th-item th-db-row">
+              <a class="th-item-title" href="{{ row.url }}">{{ row.name }}</a>
+              <span class="th-quiet" aria-hidden="true">›</span>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endfor %}
+  </div>
+{% endblock content %}

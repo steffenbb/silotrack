@@ -1,0 +1,26 @@
+{% load i18n %}
+{# Title page: put the title on Planlagt, which is the huskeliste in Silo #}
+{% if planned %}
+  <div id="title-plan"
+       class="mt-2 w-full flex items-center gap-x-3 px-3 py-2.5 rounded-lg bg-indigo-600/15 text-indigo-200">
+    {% include "app/icons/checkmark.svg" with classes="w-5 h-5 shrink-0 text-indigo-400" %}
+    <span class="text-left leading-tight">
+      <span class="block text-sm font-semibold">{% if silo %}{% translate "På din huskeliste" %}{% else %}{% translate "På Planlagt" %}{% endif %}</span>
+      {% if silo %}<span class="block text-xs text-indigo-300/80">{% translate "Planlagt her og huskelisten i Silo" %}</span>{% endif %}
+    </span>
+  </div>
+{% elif failed %}
+  <div id="title-plan" class="mt-2 text-sm text-red-400">{% translate "Det gik ikke. Prøv igen om lidt." %}</div>
+{% else %}
+  <button type="button" id="title-plan"
+          class="mt-2 w-full flex items-center gap-x-3 px-3 py-2.5 rounded-lg bg-[#39404b] hover:bg-[#454d59] text-white transition-colors duration-200 cursor-pointer"
+          hx-post="{% url 'discover_plan' %}" hx-swap="outerHTML" hx-disabled-elt="this"
+          hx-vals='{"media_type": "{{ media_type }}", "tmdb_id": "{{ tmdb_id }}", "page": "1"}'
+          hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+    {% include "app/icons/bookmark.svg" with classes="w-5 h-5 shrink-0 text-indigo-300" %}
+    <span class="text-left leading-tight">
+      <span class="block text-sm font-semibold">{% if silo %}{% translate "Husk i Silo" %}{% else %}{% translate "Sæt på Planlagt" %}{% endif %}</span>
+      {% if silo %}<span class="block text-xs text-gray-400">{% translate "Planlagt + din huskeliste i Silo" %}</span>{% endif %}
+    </span>
+  </button>
+{% endif %}

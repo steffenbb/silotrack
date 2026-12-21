@@ -1,13 +1,14 @@
 {% extends "allauth/layouts/base.html" %}
-{% load allauth account %}
+{% load allauth account static %}
 
 {% block body %}
   <div class="flex min-h-screen bg-[#212529] text-gray-100">
     <div class="flex-1 flex flex-col justify-center lg:pb-40 items-center p-4">
       <div class="w-full max-w-md">
         <div class="text-center mb-8">
+          <img src="{% static 'img/hyggeren-logo.png' %}" alt="" class="w-16 h-16 rounded-xl mx-auto mb-4">
           {% element h1 %}
-            Yamtrack
+            {{ APP_NAME }}
           {% endelement %}
 
           <p class="text-gray-400">

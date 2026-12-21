@@ -99,6 +99,8 @@ class UserLanguageMiddlewareTest(TestCase):
 
     def test_authenticated_user_ignores_accept_language(self):
         """Test the browser language doesn't override the saved language."""
+        self.user.language = "en"
+        self.user.save()
         self.client.login(**self.credentials)
 
         response = self.client.get(reverse("lists"), headers={"accept-language": "it"})
@@ -106,9 +108,13 @@ class UserLanguageMiddlewareTest(TestCase):
         self.assertEqual(response.headers["Content-Language"], "en")
 
     def test_anonymous_user_accept_language(self):
-        """Test anonymous users still get the browser language."""
+        """Visitors get Danish when their browser asks for it, else English."""
         response = self.client.get(
             reverse("account_login"), headers={"accept-language": "it"}
         )
+        self.assertEqual(response.headers["Content-Language"], "en")
 
-        self.assertEqual(response.headers["Content-Language"], "it-it")
+        response = self.client.get(
+            reverse("account_login"), headers={"accept-language": "da-DK"}
+        )
+        self.assertEqual(response.headers["Content-Language"], "da")

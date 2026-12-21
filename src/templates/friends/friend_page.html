@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% load i18n %}
+{# Danish only #}
+
+{% block title %}
+  {{ name }} - {{ APP_NAME }}
+{% endblock title %}
+
+{% block content %}
+  <div class="space-y-8" style="max-width: 64rem;">
+    {# Who, and unfriending #}
+    <div class="flex items-center gap-4 flex-wrap">
+      <span class="flex items-center justify-center rounded-full bg-indigo-600/20 text-indigo-300 text-2xl font-bold shrink-0" style="width: 64px; height: 64px;">{{ name|first|upper }}</span>
+      <div class="min-w-0 flex-1">
+        <h1 class="text-3xl font-bold truncate">{{ name }}</h1>
+        <p class="text-gray-400">{% blocktranslate with username=friend.username %}{{ username }} · din ven på TrackHyggeren{% endblocktranslate %}</p>
+      </div>
+      <form method="post" action="{% url 'friend_remove' friend.id %}" onsubmit="return confirm('{% filter escapejs %}{% blocktranslate %}Fjern {{ name }} som ven? I kan stadig se jeres fælles lister.{% endblocktranslate %}{% endfilter %}');">
+        {% csrf_token %}
+        <button class="text-sm font-semibold rounded-md cursor-pointer" style="padding: 7px 12px; color: #fca5a5; border: 1px solid rgba(248,113,113,.4);">{% translate "Fjern som ven" %}</button>
+      </form>
+    </div>
+
+    {% if not shares %}
+      <p class="bg-[#2a2f35] rounded-lg p-4 text-gray-400">{% blocktranslate %}{{ name }} deler ikke sin aktivitet med venner. I kan stadig lave lister sammen.{% endblocktranslate %}</p>
+    {% else %}
+      {# Quick stats #}
+      <div class="grid gap-3" style="grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));">
+        <div class="bg-[#2a2f35] rounded-lg p-4"><p class="text-2xl font-bold text-white">{{ counts.films }}</p><p class="text-sm text-gray-400">{% translate "film set" %}</p></div>
+        <div class="bg-[#2a2f35] rounded-lg p-4"><p class="text-2xl font-bold text-white">{{ counts.series }}</p><p class="text-sm text-gray-400">{% translate "serier færdige" %}</p></div>
+        <div class="bg-[#2a2f35] rounded-lg p-4"><p class="text-2xl font-bold text-white">{{ counts.episodes }}</p><p class="text-sm text-gray-400">{% translate "afsnit set" %}</p></div>
+        <div class="bg-[#2a2f35] rounded-lg p-4"><p class="text-2xl font-bold text-white">{{ counts.rated }}</p><p class="text-sm text-gray-400">{% translate "karakterer" %}{% if counts.average %}{% blocktranslate with average=counts.average|floatformat:1 %}, snit {{ average }}{% endblocktranslate %}{% endif %}</p></div>
+        {% if taste %}
+          <div class="bg-[#2a2f35] rounded-lg p-4"><p class="text-2xl font-bold" style="color: #a5b4fc;">{{ taste.percent }}%</p><p class="text-sm text-gray-400">{% blocktranslate with common=taste.common %}ens smag ({{ common }} fælles){% endblocktranslate %}</p></div>
+        {% endif %}
+      </div>
+
+      {# Badges: the highest milestone of each kind #}
+      {% if badges %}
+        <section>
+          <h2 class="text-lg font-semibold mb-3">{% translate "Mærker" %}</h2>
+          <div class="flex flex-wrap gap-2">
+            {% for badge in badges %}
+              <span class="inline-flex items-center gap-2 rounded-full text-sm font-semibold text-white" style="padding: 6px 12px; background: linear-gradient(135deg, rgba(99,102,241,.3), rgba(245,158,11,.25));" title="{{ badge.text }}">
+                <span aria-hidden="true">{{ badge.icon }}</span>{{ badge.title }}
+              </span>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+
+      {% if recent %}
+        <section>
+          <h2 class="text-lg font-semibold mb-3">{% translate "Senest set" %}</h2>
+          {% include "friends/_poster_row.html" with cards=recent %}
+        </section>
+      {% endif %}
+
+      {% if both_planned %}
+        <section>
+          <h2 class="text-lg font-semibold mb-1">{% translate "I vil begge se" %}</h2>
+          <p class="text-sm text-gray-400 mb-3">{% translate "Står på jeres begges Planlagt: oplagt at se sammen." %}</p>
+          {% include "friends/_poster_row.html" with cards=both_planned %}
+        </section>
+      {% endif %}
+    {% endif %}
+
+    {# Lists: shared ones first and marked; the quick action makes a new one together #}
+    <section>
+      <h2 class="text-lg font-semibold mb-3">{% translate "Lister" %}</h2>
+      {% if lists %}
+        <ul class="bg-[#2a2f35] rounded-lg overflow-hidden divide-y divide-white/5 mb-3">
+          {% for entry in lists %}
+            <li>
+              <a href="{% if entry.shared %}{% url 'list_detail' entry.list.id %}{% else %}{% url 'friend_list_view' friend.username entry.list.id %}{% endif %}"
+                 class="flex items-center gap-3 p-3 hover:bg-[#343a40] transition-colors"
+                 {% if entry.shared %}style="box-shadow: inset 4px 0 0 #10b981;"{% endif %}>
+                {% include "app/icons/list.svg" with classes="w-5 h-5 shrink-0 text-gray-400" %}
+                <span class="min-w-0 flex-1">
+                  <span class="block text-white truncate">{{ entry.list.name }}</span>
+                  <span class="block text-xs text-gray-400">{% blocktranslate count count=entry.count %}{{ count }} titel{% plural %}{{ count }} titler{% endblocktranslate %}{% if entry.mine %} · {% translate "din liste" %}{% endif %}</span>
+                </span>
+                {% if entry.shared %}
+                  <span class="text-xs font-semibold rounded-full shrink-0" style="padding: 2px 8px; background: rgba(16,185,129,.15); color: #34d399;">{% translate "I er begge på" %}</span>
+                {% endif %}
+                <span class="text-gray-400 shrink-0">{% include "app/icons/chevron-right.svg" with classes="w-4 h-4" %}</span>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      <form method="post" action="{% url 'friend_list' friend.username %}" class="bg-[#2a2f35] rounded-lg p-4 flex items-center gap-3 flex-wrap">
+        {% csrf_token %}
+        <div class="flex-1" style="min-width: 200px;">
+          <p class="font-semibold text-white">{% translate "Lav en liste sammen" %}</p>
+          <p class="text-sm text-gray-400">{% translate "I kan begge tilføje og fjerne titler." %}</p>
+        </div>
+        <input type="text" name="name" maxlength="255" placeholder="{% blocktranslate with me=user.silo_profile_name|default:user.username %}{{ me }} og {{ name }}{% endblocktranslate %}"
+               class="bg-[#1f2327] text-white rounded-md border border-white/10 focus:border-emerald-500 focus:outline-none" style="padding: 8px 12px; min-width: 0; flex: 1 1 180px;">
+        <button class="text-sm font-semibold text-white rounded-md cursor-pointer" style="padding: 8px 14px; background: #059669;">{% translate "Lav listen" %}</button>
+      </form>
+    </section>
+
+    {% if shares %}
+      {% if ratings %}
+        <section>
+          <h2 class="text-lg font-semibold mb-3">{% translate "Karakterer" %}</h2>
+          <div class="grid gap-3" style="grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));">
+            {% for card in ratings %}
+              <a href="{{ card.url }}" class="rounded-lg bg-[#2a2f35] overflow-hidden hover:bg-[#343a40] transition-colors">
+                <div class="relative bg-[#39404b]" style="aspect-ratio: 2 / 3;">
+                  {% if card.image %}<img src="{{ card.image }}" alt="" loading="lazy" class="w-full h-full object-cover">{% endif %}
+                  <span class="absolute text-xs font-bold px-2 py-1 rounded-full" style="top: 6px; left: 6px; background: rgba(0,0,0,.75); color: #fbbf24;">★ {{ card.score|floatformat:"-1" }}</span>
+                </div>
+                <div class="p-2"><p class="text-sm font-medium text-white truncate">{{ card.title }}</p></div>
+              </a>
+            {% endfor %}
+          </div>
+          {% if counts.rated > ratings|length %}<p class="text-sm text-gray-400 mt-2">{% blocktranslate with ratings=ratings|length rated=counts.rated %}Viser de {{ ratings }} højeste af {{ rated }}.{% endblocktranslate %}</p>{% endif %}
+        </section>
+      {% endif %}
+
+      {% if watching %}
+        <section>
+          <h2 class="text-lg font-semibold mb-3">{% translate "Ser lige nu" %}</h2>
+          {% include "friends/_poster_row.html" with cards=watching %}
+        </section>
+      {% endif %}
+
+      {% if not recent and not ratings and not watching %}
+        <p class="bg-[#2a2f35] rounded-lg p-4 text-gray-400">{% blocktranslate %}{{ name }} har ikke set noget her endnu.{% endblocktranslate %}</p>
+      {% endif %}
+    {% endif %}
+  </div>
+{% endblock content %}

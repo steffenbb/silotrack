@@ -1,0 +1,139 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block breadcrumbs %}{% endblock breadcrumbs %}
+
+{% block content %}
+  <style>
+    .th-box { padding: 12px 16px; }
+    .th-box p { margin: 0 0 10px; }
+    .th-ok { color: var(--message-success-bg, #44b78b); }
+    .th-bad { color: var(--error-fg, #ba2121); }
+    .th-report td { padding: 2px 8px; }
+    .th-apply-form { display: grid; gap: 8px; max-width: 520px; }
+    .th-apply-form .th-or { color: var(--th-quiet); font-size: 0.85rem; }
+    .th-apply-form .th-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    @media (max-width: 767px) { .th-apply-form .th-pair { grid-template-columns: 1fr; } }
+  </style>
+
+  {% for report in reports %}
+    <div class="module th-box">
+      <h2>{{ report.name }}</h2>
+      {% if report.error %}
+        <p class="th-bad">{{ report.error }}</p>
+      {% else %}
+        <table class="th-report">
+          {% for step, ok, detail in report.steps %}
+            <tr><td class="{% if ok %}th-ok{% else %}th-bad{% endif %}">{% if ok %}✓{% else %}✗{% endif %}</td><td>{{ step }}</td><td>{{ detail }}</td></tr>
+          {% endfor %}
+        </table>
+      {% endif %}
+    </div>
+  {% endfor %}
+
+  <div class="module th-box">
+    <h2>{% trans "Apply to users" %}</h2>
+    <p>
+      {% blocktrans trimmed %}
+        Applying replaces the profile's own rows on the start screen and every library page with the preset, and sets its poster badges. It needs to sign in to Silo as the user: with a password a welcome link still keeps, or with one you type in.
+      {% endblocktrans %}
+    </p>
+    <form method="post" autocomplete="off" class="th-apply-form" style="margin-bottom: 14px;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="apply">
+      {% if resettable_users %}
+        <select name="user_id" aria-label="{% trans 'User' %}">
+          <option value="">Vælg en bruger med gemt adgangskode…</option>
+          {% for user in resettable_users %}<option value="{{ user.id }}">{{ user.username }}</option>{% endfor %}
+        </select>
+        <span class="th-or">{% trans "or" %} log ind som brugeren:</span>
+      {% endif %}
+      <div class="th-pair">
+        <input type="text" name="username" placeholder="{% trans 'Silo username' %}" autocomplete="off" aria-label="{% trans 'Silo username' %}">
+        <input type="password" name="password" placeholder="{% trans 'Silo password' %}" autocomplete="new-password" aria-label="{% trans 'Silo password' %}">
+      </div>
+      <div><input type="submit" class="button" value="{% trans 'Apply to this user' %}"></div>
+    </form>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="apply_all">
+      <input type="submit" class="default" value="Anvend på alle med gemt Silo-adgangskode">
+    </form>
+  </div>
+
+  {% if background_reports %}
+    <div class="module">
+      <h2>{% trans "Background results" %}</h2>
+      <div class="th-summary">
+        <span class="th-quiet">Seneste kørsel {{ latest_run.0.when|date:"j. M H:i" }}:</span>
+        {% if latest_ok %}<span class="th-chip ok">{{ latest_ok }} opdateret</span>{% endif %}
+        {% if latest_failed %}<span class="th-chip bad">{{ latest_failed|length }} fejlede</span>{% else %}<span class="th-chip ok">ingen fejl</span>{% endif %}
+      </div>
+      <ul class="th-list">
+        {% for report in latest_failed %}
+          <li class="th-item">
+            <span class="th-item-icon" aria-hidden="true" style="color: #f87171;">!</span>
+            <div class="th-item-main">
+              <span class="th-item-title">{{ report.name }}</span>
+              <span class="th-item-sub">{{ report.error|default:report.summary }}</span>
+            </div>
+            <span></span>
+            <div class="th-item-meta">{{ report.when|date:"j. M H:i" }}</div>
+            <span></span>
+          </li>
+        {% endfor %}
+      </ul>
+      <details class="th-rest">
+        <summary>Vis alle {{ background_reports|length }} resultater</summary>
+        <ul class="th-list">
+          {% for report in background_reports %}
+            <li class="th-item">
+              <span class="th-item-icon" aria-hidden="true" style="color: {% if report.failed %}#f87171{% else %}#4ade80{% endif %};">{% if report.failed %}!{% else %}✓{% endif %}</span>
+              <div class="th-item-main">
+                <span class="th-item-title">{{ report.name }}</span>
+                <span class="th-item-sub">{{ report.error|default:report.summary }}</span>
+              </div>
+              <span></span>
+              <div class="th-item-meta">{{ report.when|date:"j. M H:i" }}</div>
+              <span></span>
+            </li>
+          {% endfor %}
+        </ul>
+      </details>
+    </div>
+  {% endif %}
+
+  <details class="module th-box th-advanced-box">
+    <summary><strong>Avanceret</strong> <span class="th-quiet">· kopiér fra en profil eller ret opsætningen som JSON</span></summary>
+
+  <div class="th-adv-part">
+    <h3>{% trans "Copy collections and poster badges from a Silo profile" %}</h3>
+    <p>{% trans "Takes the collection rows and poster badge settings of the profile you sign in as, and puts them in the preset." %}</p>
+    <form method="post" autocomplete="off" class="th-apply-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="copy">
+      <div class="th-pair">
+        <input type="text" name="username" placeholder="{% trans 'Silo username' %}" autocomplete="off" required aria-label="{% trans 'Silo username' %}">
+        <input type="password" name="password" placeholder="{% trans 'Silo password' %}" autocomplete="new-password" required aria-label="{% trans 'Silo password' %}">
+      </div>
+      <div><input type="submit" class="button" value="{% trans 'Copy' %}"></div>
+    </form>
+  </div>
+
+  <div class="th-adv-part">
+    <h3>{% trans "Preset" %}</h3>
+    <p class="th-quiet">Rækkernes navne er på dansk. Brugere, der har TrackHyggeren på engelsk, får de indbyggede rækker med engelske navne. Giv en række sit eget engelske navn med <code>"title_en": "..."</code>.</p>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="save">
+      <textarea name="preset" rows="30" style="width: 100%; font-family: monospace; font-size: 12px;" spellcheck="false">{{ preset_json }}</textarea>
+      <p style="margin-top: 8px;"><input type="submit" class="default" value="{% trans 'Save' %}"></p>
+    </form>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="default">
+      <input type="submit" class="button" value="{% trans 'Restore the built-in preset' %}">
+    </form>
+  </div>
+  </details>
+{% endblock content %}

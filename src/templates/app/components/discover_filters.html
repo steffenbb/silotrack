@@ -1,0 +1,60 @@
+{% load i18n %}
+{% comment %}
+Opdag's filters, in a sheet. Every choice is a link, so filtered pages can be
+shared and the back button works; htmx swaps the page body (closing the sheet).
+{% endcomment %}
+<div class="space-y-5 text-sm" hx-boost="true" hx-target="body" hx-swap="outerHTML show:none">
+  <div class="flex flex-wrap gap-2">
+    <div class="inline-flex rounded-lg bg-[#2a2f35] p-1 ring-1 ring-white/5">
+      <a href="?{{ options.where_silo }}" class="px-3 py-1.5 rounded-md font-semibold {% if filters.where == 'silo' %}bg-indigo-600 text-white{% else %}text-gray-300 hover:text-white{% endif %}">{% translate "I din Silo" %}</a>
+      <a href="?{{ options.where_missing }}" class="px-3 py-1.5 rounded-md font-semibold {% if filters.where == 'missing' %}bg-indigo-600 text-white{% else %}text-gray-300 hover:text-white{% endif %}">{% translate "Kan ønskes" %}</a>
+    </div>
+    <div class="inline-flex rounded-lg bg-[#2a2f35] p-1 ring-1 ring-white/5">
+      {% for o in options.type %}
+        <a href="?{{ o.query }}" class="px-3 py-1.5 rounded-md {% if o.active %}bg-white/10 text-white font-semibold{% else %}text-gray-400 hover:text-white{% endif %}">{{ o.label }}</a>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% for group in filter_groups %}
+    <div>
+      <p class="text-xs uppercase tracking-wide text-gray-500 mb-2">{{ group.label }}</p>
+      <div class="flex flex-wrap gap-2">
+        {% for o in group.options %}
+          <a href="?{{ o.query }}" class="px-3 py-1.5 rounded-full ring-1 transition {% if o.active %}bg-indigo-600 ring-indigo-500 text-white font-semibold{% else %}bg-[#2a2f35] ring-white/5 text-gray-300 hover:text-white hover:ring-white/20{% endif %}">{{ o.label }}</a>
+        {% endfor %}
+      </div>
+    </div>
+  {% endfor %}
+
+  <div>
+    <p class="text-xs uppercase tracking-wide text-gray-500 mb-2">{% translate "Mere" %}</p>
+    <div class="flex flex-wrap gap-2">
+      {% if filters.where == "silo" %}
+        <a href="?{{ options.friends_toggle }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full ring-1 {% if filters.friends %}bg-indigo-500/20 ring-indigo-400 text-indigo-100{% else %}bg-[#2a2f35] ring-white/5 text-gray-300 hover:text-white{% endif %}">
+          {% include "app/icons/persons.svg" with classes="w-3.5 h-3.5" %}{% translate "Venner gav 7+" %}
+        </a>
+      {% endif %}
+      <a href="?{{ options.seen_toggle }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full ring-1 {% if filters.seen %}bg-white/10 ring-white/20 text-white{% else %}bg-[#2a2f35] ring-white/5 text-gray-300 hover:text-white{% endif %}">
+        {% include "app/icons/eye.svg" with classes="w-3.5 h-3.5" %}{% translate "Vis også sete" %}
+      </a>
+      {% if filters.country %}
+        <a href="?{{ options.country_clear }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full ring-1 bg-indigo-600/20 ring-indigo-500 text-indigo-200">{{ country_name }} {% include "app/icons/x.svg" with classes="w-3 h-3" %}</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div>
+    <p class="text-xs uppercase tracking-wide text-gray-500 mb-2">{% translate "Sortering" %}</p>
+    <div class="flex flex-wrap gap-2">
+      {% for o in options.sort %}
+        <a href="?{{ o.query }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full ring-1 {% if o.active %}bg-white/10 ring-white/20 text-white font-semibold{% else %}bg-[#2a2f35] ring-white/5 text-gray-300 hover:text-white{% endif %}">{{ o.label }}</a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="flex items-center justify-between gap-3 pt-2 border-t border-white/5">
+    <a href="{% url 'discover' %}" class="text-gray-400 hover:text-white">{% translate "Nulstil alt" %}</a>
+    <button type="button" @click="filters = false" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold cursor-pointer">{% translate "Færdig" %}</button>
+  </div>
+</div>

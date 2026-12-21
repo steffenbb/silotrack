@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% load app_tags %}
+{% load i18n %}
+
+{% block title %}
+  {% trans "Search" %} - {{ APP_NAME }}
+{% endblock title %}
+
+{% block content %}
+  <div x-data="{ kind: 'all' }">
+    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-y-4">
+      <h2 class="text-2xl font-bold">{% trans "Search Results" %}</h2>
+      {% if other_types %}
+        <div class="flex flex-wrap gap-2 text-sm">
+          {% for t in other_types %}
+            <a href="{% url 'search' %}?q={{ query|urlencode }}&media_type={{ t }}" class="px-3 py-1.5 rounded-md bg-[#2a2f35] text-gray-300 hover:bg-[#39404b]">{% blocktranslate with kind=t|media_type_readable_plural %}Søg i {{ kind }}{% endblocktranslate %}</a>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    {% if results %}
+      <div id="search-kinds" class="flex flex-wrap gap-2 mb-6" role="tablist">
+        {% for value, label, n in kinds %}
+          {% if n or value == "all" %}
+            <button type="button" role="tab" @click="kind = '{{ value }}'" :aria-selected="kind === '{{ value }}'"
+                    :class="kind === '{{ value }}' ? 'bg-indigo-600 text-white' : 'bg-[#2a2f35] text-gray-300 hover:bg-[#39404b]'"
+                    class="px-3 py-1.5 text-sm rounded-full cursor-pointer transition-colors">
+              {{ label }} <span class="opacity-70">{{ n }}</span>
+            </button>
+          {% endif %}
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% if spelled %}
+      <p id="search-spelled" class="mb-4 text-sm text-gray-400">
+        {% blocktranslate with title=spelled %}Viser også resultater for «{{ title }}».{% endblocktranslate %}
+      </p>
+    {% endif %}
+
+    {% if results %}
+      <div class="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4">
+        {% for result in results %}
+          <div data-kind="{{ result.kind }}" x-show="kind === 'all' || kind === '{{ result.kind }}'" class="min-w-0">
+            {% if result.kind == "person" %}
+              <a href="{{ result.url }}" class="group flex flex-col items-center text-center gap-2 p-3 rounded-xl hover:bg-white/5">
+                {% if result.image %}
+                  <img src="{{ result.image }}" alt="{{ result.name }}" loading="lazy" class="w-28 h-28 rounded-full object-cover ring-1 ring-white/10">
+                {% else %}
+                  <span class="w-28 h-28 rounded-full bg-[#39404b] grid place-items-center text-gray-400">{% include "app/icons/person.svg" with classes="w-10 h-10" %}</span>
+                {% endif %}
+                <span class="text-sm font-medium text-white line-clamp-2">{{ result.name }}</span>
+                <span class="text-xs text-gray-400 line-clamp-2">{% if result.department == "Directing" %}{% translate "Instruktør" %}{% elif result.department == "Acting" %}{% translate "Skuespiller" %}{% elif result.department == "Writing" %}{% translate "Forfatter" %}{% else %}{{ result.department }}{% endif %}{% if result.known_for %} · {{ result.known_for|join:", " }}{% endif %}</span>
+              </a>
+            {% else %}
+              <div class="relative">
+                {% include "app/components/media_card.html" with item=result title=result.title media=result.media from_grid=True %}
+                <p class="mt-0.5 text-xs text-gray-400">{% if result.kind == "tv" %}{% translate "Serie" %}{% else %}{% translate "Film" %}{% endif %}{% if result.release_year %} · {{ result.release_year }}{% endif %}{% if result.in_silo %} · <span class="text-emerald-400">{% translate "I Silo" %}</span>{% endif %}</p>
+              </div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+
+      {% if total_pages > 1 %}
+        <div class="flex justify-center items-center mt-8 gap-x-3 text-sm">
+          {% if page > 1 %}<a href="?q={{ query|urlencode }}&page={{ page|add:'-1' }}" class="px-3 py-2 rounded-md bg-[#2a2f35] hover:bg-[#39404b]">{% translate "Forrige" %}</a>{% endif %}
+          <span class="text-gray-400">{% blocktranslate %}Side {{ page }} af {{ total_pages }}{% endblocktranslate %}</span>
+          {% if page < total_pages %}<a href="?q={{ query|urlencode }}&page={{ page|add:'1' }}" class="px-3 py-2 rounded-md bg-[#2a2f35] hover:bg-[#39404b]">{% translate "Næste" %}</a>{% endif %}
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="flex flex-col items-center justify-center py-24 px-4 bg-[#2a2f35] rounded-lg">
+        <div class="bg-[#39404b] rounded-full p-4 w-16 h-16 mx-auto mb-4 flex items-center justify-center">
+          {% include "app/icons/magnifying-glass.svg" with classes="w-8 h-8 text-gray-400" %}
+        </div>
+        <h3 class="text-xl font-semibold mb-2">{% trans "No results found" %}</h3>
+        <p class="text-gray-400 text-center max-w-md">
+          {% trans "We couldn't find any matches for" %} "{{ query }}". {% trans "Try checking your spelling or using different keywords." %}
+        </p>
+      </div>
+    {% endif %}
+
+    {% if described %}
+      <div x-show="kind === 'all' || kind === 'movie' || kind === 'tv'" hx-get="{% url 'describe_search' %}?q={{ query|urlencode }}&media_type=movie" hx-trigger="load" hx-swap="innerHTML">
+        {% if not results %}<p class="mt-6 text-sm text-gray-400">{% translate "Leder i handlingerne …" %}</p>{% endif %}
+      </div>
+    {% endif %}
+  </div>
+{% endblock content %}

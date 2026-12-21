@@ -173,12 +173,13 @@ class HomeViewTests(TestCase):
             datetime=timezone.now() + timezone.timedelta(days=1),
         )
 
+    @patch("app.views.HOME_SECTIONS", (Status.IN_PROGRESS.value, Status.PLANNING.value))
     def test_home_view(self):
         """Test the home view displays in-progress and planning media."""
-        response = self.client.get(reverse("home"))
+        response = self.client.get(reverse("planned"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "app/home.html")
+        self.assertTemplateUsed(response, "app/planned.html")
 
         self.assertIn("home_sections", response.context)
 
@@ -208,9 +209,15 @@ class HomeViewTests(TestCase):
         self.assertEqual(len(planning_movies["items"]), 1)
         self.assertEqual(planning_movies["items"][0].status, Status.PLANNING.value)
 
+    def test_home_view_shows_only_planning_by_default(self):
+        """In progress lives under each media type in the sidebar, not on Home."""
+        response = self.client.get(reverse("planned"))
+        keys = [section["key"] for section in response.context["home_sections"]]
+        self.assertEqual(keys, [Status.PLANNING.value])
+
     def test_home_view_with_sort(self):
         """Test the home view with sorting parameter."""
-        response = self.client.get(reverse("home") + "?sort=completion")
+        response = self.client.get(reverse("planned") + "?sort=completion")
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["current_sort"], "completion")
@@ -218,9 +225,10 @@ class HomeViewTests(TestCase):
         self.user.refresh_from_db()
         self.assertEqual(self.user.home_sort, "completion")
 
+    @patch("app.views.HOME_SECTIONS", (Status.IN_PROGRESS.value, Status.PLANNING.value))
     def test_home_view_hides_unreleased_when_filter_enabled(self):
         """Test home view can hide unreleased media in existing sections."""
-        response = self.client.get(reverse("home") + "?hide_unreleased=true")
+        response = self.client.get(reverse("planned") + "?hide_unreleased=true")
 
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.context["hide_unreleased"])
@@ -241,6 +249,7 @@ class HomeViewTests(TestCase):
         self.user.refresh_from_db()
         self.assertTrue(self.user.home_hide_unreleased)
 
+    @patch("app.views.HOME_SECTIONS", (Status.IN_PROGRESS.value, Status.PLANNING.value))
     def test_home_view_keeps_in_progress_without_upcoming_release(self):
         """In-progress media without upcoming release stays when hiding unreleased."""
         movie_item = Item.objects.create(
@@ -257,7 +266,7 @@ class HomeViewTests(TestCase):
             progress=0,
         )
 
-        response = self.client.get(reverse("home") + "?hide_unreleased=true")
+        response = self.client.get(reverse("planned") + "?hide_unreleased=true")
 
         self.assertEqual(response.status_code, 200)
         in_progress_section = next(
@@ -289,7 +298,7 @@ class HomeViewTests(TestCase):
             datetime=timezone.now() + timezone.timedelta(days=1),
         )
 
-        response = self.client.get(reverse("home") + "?hide_unreleased=true")
+        response = self.client.get(reverse("planned") + "?hide_unreleased=true")
 
         self.assertEqual(response.status_code, 200)
         planning_section = next(

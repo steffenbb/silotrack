@@ -1,0 +1,13 @@
+{% load i18n %}
+{# A row from one of the ready-made selections, with "Se alle" #}
+{% if cards %}
+  <div>
+    {% if key == "kort" %}{% translate "Stærke match til en hverdagsaften." as sub %}
+    {% elif key == "klassikere" %}{% translate "Elsket i årtier, og du har ikke set dem endnu." as sub %}
+    {% elif key == "boble" %}{% translate "Højt bedømt, men ikke det du plejer. Nye hver dag." as sub %}
+    {% elif key == "planlagt" %}{% translate "Det du har gemt, med det der passer bedst til dig først." as sub %}
+    {% endif %}
+    {% include "app/components/discover_row_head.html" with heading=heading more=query %}
+    {% include "app/components/discover_row.html" %}
+  </div>
+{% endif %}

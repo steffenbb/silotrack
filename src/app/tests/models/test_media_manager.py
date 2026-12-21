@@ -949,3 +949,110 @@ class MediaManagerTests(TestCase):
         ).first()
 
         self.assertIsNone(non_existent)
+
+    def test_filter_media_episodes_by_season_and_episode_number(self):
+        """Episode queries should match the given season and episode numbers."""
+        manager = MediaManager()
+        season2 = Season.objects.create(
+            item=Item.objects.create(
+                media_id="1668",
+                source=Sources.TMDB.value,
+                media_type=MediaTypes.SEASON.value,
+                title="Friends",
+                image="http://example.com/image.jpg",
+                season_number=2,
+            ),
+            user=self.user,
+            status=Status.IN_PROGRESS.value,
+        )
+        for i in range(1, 3):
+            Episode.objects.create(
+                item=Item.objects.create(
+                    media_id="1668",
+                    source=Sources.TMDB.value,
+                    media_type=MediaTypes.EPISODE.value,
+                    title=f"Friends S2E{i}",
+                    image="http://example.com/image.jpg",
+                    season_number=2,
+                    episode_number=i,
+                ),
+                related_season=season2,
+                end_date=datetime(2023, 7, i, 0, 0, tzinfo=UTC),
+            )
+
+        def episode_numbers(**numbers):
+            episodes = manager.filter_media(
+                user=self.user,
+                media_id="1668",
+                media_type=MediaTypes.EPISODE.value,
+                source=Sources.TMDB.value,
+                **numbers,
+            )
+            return sorted(
+                (episode.item.season_number, episode.item.episode_number)
+                for episode in episodes
+            )
+
+        # Only the season number: every tracked episode of that season
+        self.assertEqual(
+            episode_numbers(season_number=1),
+            [(1, 1), (1, 2), (1, 3)],
+        )
+        self.assertEqual(episode_numbers(season_number=2), [(2, 1), (2, 2)])
+
+        # Season and episode number: only that episode
+        self.assertEqual(
+            episode_numbers(season_number=1, episode_number=2),
+            [(1, 2)],
+        )
+        self.assertEqual(
+            episode_numbers(season_number=2, episode_number=2),
+            [(2, 2)],
+        )
+        self.assertEqual(episode_numbers(season_number=1, episode_number=4), [])
+
+        # Without numbers every tracked episode of the show is matched
+        self.assertEqual(
+            episode_numbers(),
+            [(1, 1), (1, 2), (1, 3), (2, 1), (2, 2)],
+        )
+
+
+class PlannedTests(TestCase):
+    """Planlagt: series planned as a whole, not the seasons put there by themselves."""
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(username="planner", password="12345")  # noqa: S106
+
+    def _show(self, media_id, status):
+        item = Item.objects.create(
+            media_id=media_id, source=Sources.TMDB.value, media_type=MediaTypes.TV.value, title=f"Show {media_id}",
+            image="x.jpg",
+        )
+        return TV.objects.bulk_create([TV(item=item, user=self.user, status=status)])[0]
+
+    def _season(self, tv, number, status, *, aired):
+        item = Item.objects.create(
+            media_id=tv.item.media_id, source=Sources.TMDB.value, media_type=MediaTypes.SEASON.value,
+            title=tv.item.title, image="x.jpg", season_number=number,
+        )
+        when = timezone.now() + timedelta(days=-3 if aired else 20)
+        Event.objects.create(item=item, content_number=1, datetime=when, notification_sent=aired)
+        return Season.objects.bulk_create([Season(item=item, user=self.user, status=status, related_tv=tv)])[0]
+
+    def test_planned_series_show_and_announced_seasons_do_not(self):
+        planned_show = self._show("1", Status.PLANNING.value)
+        self._season(planned_show, 1, Status.PLANNING.value, aired=True)  # the series shows instead
+        watched = self._show("2", Status.COMPLETED.value)
+        self._season(watched, 5, Status.PLANNING.value, aired=False)  # announced: put there by itself
+        kept = self._season(watched, 4, Status.PLANNING.value, aired=True)  # out, planned: stays
+        found = MediaManager().get_home_status(
+            user=self.user, status=Status.PLANNING.value, sort_by=HomeSortChoices.TITLE, items_limit=14,
+        )
+        self.assertEqual([m.id for m in found[MediaTypes.TV.value]["items"]], [planned_show.id])
+        self.assertEqual([m.id for m in found[MediaTypes.SEASON.value]["items"]], [kept.id])
+        # In progress keeps leaving series out: their seasons show the progress
+        going = MediaManager().get_home_status(
+            user=self.user, status=Status.IN_PROGRESS.value, sort_by=HomeSortChoices.TITLE, items_limit=14,
+        )
+        self.assertNotIn(MediaTypes.TV.value, going)

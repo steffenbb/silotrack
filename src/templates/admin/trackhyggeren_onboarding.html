@@ -1,0 +1,116 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+  <script>
+    function thCopy(button, text) {
+      navigator.clipboard.writeText(text);
+      const old = button.textContent;
+      button.textContent = "Kopieret";
+      setTimeout(() => { button.textContent = old; }, 1500);
+    }
+  </script>
+
+  {% if results %}
+    <div class="module th-box">
+      <h2>Resultat</h2>
+      {% for result in results %}
+        <div class="th-result {% if result.error %}th-err{% endif %}">
+          <strong>{{ result.username }}</strong>{% if result.email and result.email != result.username %} <small>({{ result.email }})</small>{% endif %}
+          {% if result.error %}
+            <p>{{ result.error }}</p>
+          {% else %}
+            {% if result.password %}<p>Adgangskode: <code>{{ result.password }}</code></p>{% endif %}
+            <input type="text" readonly class="th-url" value="{{ result.url }}" onclick="this.select()">
+            <div class="th-row">
+              <button type="button" data-text="{{ result.url }}" onclick="thCopy(this, this.dataset.text)">Kopiér link</button>
+              <button type="button" data-text="{{ result.message }}" onclick="thCopy(this, this.dataset.text)">Kopiér besked</button>
+            </div>
+            {% if result.notes %}<ul class="th-notes">{% for note in result.notes %}<li>{{ note }}</li>{% endfor %}</ul>{% endif %}
+          {% endif %}
+        </div>
+      {% endfor %}
+      <p><a href="{% url 'admin:trackhyggeren_links' %}">Se alle velkomstlinks →</a></p>
+    </div>
+  {% endif %}
+
+  <div class="module th-box th-form">
+    <h2>Ny bruger</h2>
+    {% if not manager %}
+      <p>
+        TrackHyggeren skal bruge et Silo-administratorlogin for at oprette brugere.
+        <a href="{% url 'admin:trackhyggeren_silo_connection' %}">Gem det under Silo › Forbindelse</a>.
+      </p>
+    {% else %}
+      <p class="th-quiet">
+        Brugeren oprettes i Silo med en tilfældig adgangskode, får samme login på
+        TrackHyggeren, Hyggerens startskærm i Silo og et velkomstlink, der virker i 7 dage.
+        Linket sendes til e-mailadressen, og du kan også kopiere det her.
+      </p>
+      {% if groups_error %}<p class="errornote">Kunne ikke hente grupperne: {{ groups_error }}</p>{% endif %}
+      <form method="post" autocomplete="off">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create_new">
+        <p>
+          <label class="th-l" for="th-emails">E-mail</label>
+          <textarea name="emails" id="th-emails" rows="2" required spellcheck="false" placeholder="navn@eksempel.dk"></textarea>
+          <small class="th-quiet">Flere på én gang: én pr. linje.</small>
+        </p>
+        <p>
+          <label class="th-l" for="th-group">Gruppe</label>
+          <select name="group_id" id="th-group" required>
+            {% for group in groups %}
+              <option value="{{ group.id }}" {% if group.is_default %}selected{% endif %}>{{ group.name }}{% if group.is_default %} (standard){% endif %}</option>
+            {% endfor %}
+          </select>
+          <small class="th-quiet">Gruppen bestemmer bibliotekerne. <a href="{% url 'admin:trackhyggeren_silo_groups' %}">Redigér grupper</a></small>
+        </p>
+        {% include "admin/partials/th_language_select.html" with prefix="new" %}
+        <p class="th-check">
+          <input type="checkbox" name="show_password" id="th-show-new" checked>
+          <label for="th-show-new">Vis adgangskoden på velkomstsiden (slettes, når linket udløber)</label>
+        </p>
+        <p><input type="submit" class="default th-wide" value="Opret bruger" {% if not groups %}disabled{% endif %}></p>
+      </form>
+    {% endif %}
+  </div>
+
+  <details class="module th-box th-form th-fold">
+    <summary>Har brugeren allerede en Silo-konto?</summary>
+    <p class="th-quiet">
+      Skriv deres Silo-login. TrackHyggeren laver deres API-nøgle og
+      TrackHyggeren-konto med samme login (eller finder den, de har), sætter
+      startskærmen op og giver dig et velkomstlink.
+    </p>
+    <form method="post" autocomplete="off">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="create">
+      <p>
+        <label class="th-l" for="th-username">Silo-brugernavn</label>
+        <input type="text" name="username" id="th-username" required autocomplete="off">
+      </p>
+      <p>
+        <label class="th-l" for="th-password">Silo-adgangskode</label>
+        <input type="password" name="password" id="th-password" required autocomplete="new-password">
+      </p>
+      {% include "admin/partials/th_language_select.html" with prefix="one" %}
+      {% include "admin/partials/trackhyggeren_onboarding_options.html" with prefix="one" %}
+      <p><input type="submit" class="default th-wide" value="Forbind og lav link"></p>
+    </form>
+    <details class="th-fold-inner">
+      <summary>Flere eksisterende brugere på én gang</summary>
+      <form method="post" autocomplete="off">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="bulk">
+        <p>
+          <label class="th-l" for="th-bulk">Én pr. linje: brugernavn, mellemrum, adgangskode</label>
+          <textarea name="bulk" id="th-bulk" rows="5" placeholder="kerteminde Hemmelig123&#10;Steen EndnuEnKode456" spellcheck="false" autocomplete="off"></textarea>
+        </p>
+        {% include "admin/partials/th_language_select.html" with prefix="bulk" %}
+        {% include "admin/partials/trackhyggeren_onboarding_options.html" with prefix="bulk" %}
+        <p><input type="submit" class="default th-wide" value="Forbind alle og lav links"></p>
+      </form>
+    </details>
+  </details>
+{% endblock content %}

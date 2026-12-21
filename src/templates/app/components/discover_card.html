@@ -1,0 +1,73 @@
+{% load i18n l10n %}
+{% comment %}
+A title in the user's Silo: poster with a play button, how well it matches
+their taste, friends' ratings, and quick buttons for Planlagt and "Ikke
+interesseret". Used on Opdag, title pages and person pages.
+{% endcomment %}
+{% with t=c.title %}
+<div class="group relative flex flex-col min-w-0" id="dc-{{ t.content_id }}">
+  <div class="relative">
+    <a href="{{ t.url }}" class="relative block rounded-xl overflow-hidden bg-[#39404b] shadow-lg ring-1 ring-white/5" style="aspect-ratio: 2 / 3;">
+      {% if t.image %}
+        <img src="{{ t.image }}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover transition duration-300 group-hover:scale-[1.04]">
+      {% else %}
+        <div class="w-full h-full grid place-items-center p-3 text-center text-sm text-gray-300">{{ t.title }}</div>
+      {% endif %}
+      <div class="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/85 via-black/40 to-transparent pointer-events-none"></div>
+      {% if c.seen %}
+        <span class="absolute top-2 right-2 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-600 text-white shadow">{% translate "Set" %}</span>
+      {% elif c.extra %}
+        <span class="absolute top-2 right-2 max-w-[70%] truncate text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500 text-white shadow">{{ c.extra }}</span>
+      {% endif %}
+      <div class="absolute left-2 right-12 bottom-2 text-[11px] text-gray-200 leading-tight flex flex-wrap gap-x-1.5">
+        {% if t.year %}<span>{{ t.year|unlocalize }}</span>{% endif %}
+        {% if t.runtime %}<span>· {% if t.is_movie %}{{ t.runtime }} min{% else %}{% translate "serie" %}{% endif %}</span>{% elif not t.is_movie %}<span>· {% translate "serie" %}</span>{% endif %}
+        {% if t.rating %}<span class="text-yellow-300">· ★ {{ t.rating }}</span>{% endif %}
+      </div>
+    </a>
+    {% if not c.seen and not c.extra %}
+      {# Ikke for mig: one tap, out of suggestions here and in Silo (always shown on touch screens) #}
+      <button type="button"
+              class="absolute top-2 right-2 w-7 h-7 grid place-items-center rounded-full bg-black/60 backdrop-blur text-gray-200 hover:text-white hover:bg-black/80 shadow cursor-pointer pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 focus:opacity-100 transition-opacity"
+              title="{% translate 'Ikke for mig' %}" aria-label="{% translate 'Ikke for mig' %}"
+              hx-post="{% url 'discover_hide' %}" hx-target="#dc-{{ t.content_id }}" hx-swap="outerHTML"
+              hx-vals='{"media_type": "{{ t.media_type }}", "tmdb_id": "{{ t.tmdb_id }}", "title": "{{ t.title|escapejs }}", "image": "{{ t.image }}"}'
+              hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+        {% include "app/icons/x.svg" with classes="w-3.5 h-3.5" %}
+      </button>
+    {% endif %}
+    {% if not hide_match %}
+      <button type="button" hx-get="{% url 'discover_why' %}?id={{ t.content_id }}" hx-target="body" hx-swap="beforeend"
+              class="absolute top-2 left-2 text-[11px] font-bold px-2 py-0.5 rounded-full shadow cursor-pointer hover:ring-2 hover:ring-white/60 {% if c.match >= 80 %}bg-emerald-500 text-emerald-950{% elif c.match >= 65 %}bg-lime-400 text-lime-950{% else %}bg-gray-900/80 text-gray-100{% endif %}"
+              title="{% translate 'Hvorfor dette forslag?' %}" aria-label="{% blocktranslate with m=c.match %}{{ m }}% match. Hvorfor dette forslag?{% endblocktranslate %}">{{ c.match }}%<span class="ml-1 inline-grid place-items-center w-3.5 h-3.5 rounded-full bg-black/25 text-[9px] leading-none align-[1px]" aria-hidden="true">?</span></button>
+    {% endif %}
+    <a href="{{ t.play_url }}" target="_blank" rel="noopener"
+       class="absolute right-2 bottom-2 w-9 h-9 rounded-full bg-white text-gray-900 grid place-items-center shadow-xl ring-2 ring-black/10 hover:scale-110 hover:bg-indigo-100 transition"
+       title="{% if t.is_movie %}{% translate 'Afspil i Silo' %}{% else %}{% translate 'Åbn i Silo' %}{% endif %}"
+       aria-label="{% if t.is_movie %}{% translate 'Afspil i Silo' %}{% else %}{% translate 'Åbn i Silo' %}{% endif %}">
+      {% include "app/icons/play.svg" with classes="w-4 h-4 ml-0.5" %}
+    </a>
+  </div>
+  <div class="pt-2">
+    <div class="flex items-start gap-1">
+      <a href="{{ t.url }}" class="min-w-0 flex-1 text-sm font-semibold leading-snug text-white line-clamp-2 break-words hyphens-auto hover:text-indigo-300" title="{{ t.title }}">{{ t.title }}</a>
+      <div class="flex shrink-0 gap-1 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-within:opacity-100 transition-opacity">
+        {% if not c.seen %}
+          {% include "app/components/discover_plan_button.html" with planned=c.planned media_type=t.media_type tmdb_id=t.tmdb_id %}
+        {% endif %}
+      </div>
+    </div>
+    {% if c.friends %}
+      <p class="mt-1 text-[13px] leading-snug text-amber-300 line-clamp-2" title="{{ c.friends|join:', ' }}">{{ c.friends_line }} · ★ {{ c.friends_avg }}</p>
+    {% else %}
+      {% with like=c.because %}
+        {% if like %}
+          <p class="mt-1 text-[13px] leading-snug text-indigo-300 line-clamp-3" title="{% blocktranslate with title=like.title %}Fordi du kunne lide {{ title }}{% endblocktranslate %}">{% blocktranslate with title=like.title %}Fordi du kunne lide {{ title }}{% endblocktranslate %}</p>
+        {% elif t.directors and show_director %}
+          <p class="mt-1 text-[13px] text-gray-400 truncate">{{ t.directors.0.1 }}</p>
+        {% endif %}
+      {% endwith %}
+    {% endif %}
+  </div>
+</div>
+{% endwith %}

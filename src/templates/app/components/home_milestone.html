@@ -1,0 +1,15 @@
+{% load i18n %}
+{# Home: a milestone just reached (Danish only) #}
+{% if milestone %}
+  <div class="flex items-center gap-4 rounded-lg p-4" style="background: linear-gradient(135deg, rgba(99,102,241,.25), rgba(245,158,11,.2));">
+    <span class="text-4xl" style="line-height: 1;" aria-hidden="true">{{ milestone.icon }}</span>
+    <div class="flex-1 min-w-0">
+      <p class="text-xs uppercase tracking-wide font-bold" style="color: #fde68a;">{% translate "Milepæl" %}</p>
+      <p class="text-lg font-bold text-white">{{ milestone.title }}</p>
+      <p class="text-sm text-gray-200">{{ milestone.text }}</p>
+    </div>
+    <button type="button" class="text-gray-300 hover:text-white cursor-pointer text-xl px-1" aria-label="{% translate 'Luk' %}" title="{% translate 'Luk' %}"
+            hx-post="{% url 'dismiss_milestone' %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+            hx-target="closest div.rounded-lg" hx-swap="outerHTML">×</button>
+  </div>
+{% endif %}

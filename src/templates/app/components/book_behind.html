@@ -1,0 +1,16 @@
+{% load i18n %}
+{# "Bogen bag": the book a title is based on, in BookHyggeren; empty when there is none #}
+{% if books %}
+  <h2 class="text-xl font-bold mb-4">{% translate "Bogen bag" %}</h2>
+  <div class="bg-[#2a2f35] rounded-lg overflow-hidden divide-y divide-white/5 mb-6">
+    {% for book in books %}
+      <a href="{{ book.url }}" target="_blank" rel="noopener" class="flex items-center gap-3 p-3 hover:bg-[#39404b]">
+        <span class="text-2xl" aria-hidden="true">{% if book.audio %}🎧{% else %}📖{% endif %}</span>
+        <span class="min-w-0">
+          <span class="block text-sm font-medium text-white truncate">{{ book.title }}</span>
+          <span class="block text-xs text-gray-400 truncate">{% if book.author %}{{ book.author }} · {% endif %}{% if book.audio and book.ebook %}{% translate "Lydbog og e-bog i BookHyggeren" %}{% elif book.audio %}{% translate "Lydbog i BookHyggeren" %}{% else %}{% translate "E-bog i BookHyggeren" %}{% endif %}</span>
+        </span>
+      </a>
+    {% endfor %}
+  </div>
+{% endif %}

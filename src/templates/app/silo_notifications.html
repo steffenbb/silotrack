@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% load i18n %}
+{# Danish only #}
+
+{% block title %}
+  {% blocktranslate %}Beskeder fra Silo - {{ APP_NAME }}{% endblocktranslate %}
+{% endblock title %}
+
+{% block content %}
+  <div class="space-y-6" style="max-width: 56rem;">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 class="text-3xl font-bold">{% translate "Beskeder fra Silo" %}</h1>
+        <p class="text-gray-400 mt-1">{% translate "Nye afsnit af dine serier og besked, når dine ønsker er klar." %}</p>
+      </div>
+      {% if rows %}
+        <form method="post">
+          {% csrf_token %}
+          <button type="submit" class="px-4 py-2 rounded-md bg-[#39404b] hover:bg-[#454d5a] text-sm text-white cursor-pointer">{% translate "Markér alle som læst" %}</button>
+        </form>
+      {% endif %}
+    </div>
+
+    {% if rows is None %}
+      <div class="bg-[#2a2f35] rounded-lg p-6 text-gray-300">
+        {% translate "Din Silo-nøgle må ikke læse beskeder endnu. Log ud og ind igen på TrackHyggeren med din Silo-adgangskode, så opdateres den automatisk." %}
+      </div>
+    {% elif rows %}
+      <ul class="bg-[#2a2f35] rounded-lg overflow-hidden divide-y divide-white/5">
+        {% for n in rows %}
+          <li>
+            <a {% if n.url %}href="{{ n.url }}" target="_blank" rel="noopener"{% endif %} class="flex items-center gap-4 p-3 hover:bg-[#343a40] transition-colors">
+              <div class="shrink-0 rounded-md overflow-hidden bg-[#39404b]" style="width: 46px; height: 69px;">
+                {% if n.poster %}<img src="{{ n.poster }}" alt="" loading="lazy" class="w-full h-full object-cover">{% endif %}
+              </div>
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-semibold uppercase tracking-wide {% if n.unread %}text-indigo-400{% else %}text-gray-500{% endif %}">{{ n.label }}</p>
+                <p class="font-medium text-white truncate">{{ n.title }}</p>
+                {% if n.episode is not None %}
+                  <p class="text-xs text-gray-400 truncate">S{{ n.season|stringformat:"02d" }}E{{ n.episode|stringformat:"02d" }}{% if n.episode_title %} · {{ n.episode_title }}{% endif %}</p>
+                {% endif %}
+              </div>
+              {% if n.unread %}<span class="shrink-0 rounded-full" style="width: 9px; height: 9px; background: #6366f1;"></span>{% endif %}
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="bg-[#2a2f35] rounded-lg p-6 text-gray-300">{% translate "Ingen beskeder endnu." %}</div>
+    {% endif %}
+  </div>
+{% endblock content %}

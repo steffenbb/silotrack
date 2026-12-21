@@ -415,9 +415,41 @@ def update_episode_references(episodes, user):
             )
 
 
+def _drop_orphan_episodes(episodes):
+    """Leave out episodes whose season is neither saved nor being imported.
+
+    Saving them would fail the whole import on the NOT NULL related_season
+    column; skipping them keeps every other title of the import.
+    """
+    kept, skipped = [], []
+    for episode in episodes:
+        try:
+            season = episode.related_season
+        except app.models.Season.DoesNotExist:
+            season = None
+        (kept if season is not None and season.pk else skipped).append(episode)
+    for episode in skipped:
+        logger.warning(
+            "Skipping episode %s S%sE%s: its season is not in the import",
+            episode.item.media_id,
+            episode.item.season_number,
+            episode.item.episode_number,
+        )
+    return kept
+
+
 def bulk_create_media(bulk_media_list, user):
-    """Bulk create all media objects."""
-    for media_type, bulk_media in bulk_media_list.items():
+    """Bulk create all media objects.
+
+    Media types are saved parents first (TV, season, episode, then the rest,
+    as MediaTypes lists them), not in the order the importer first added them:
+    an import whose first episode belongs to an existing season would
+    otherwise save a new season's episodes before that season, and fail with
+    "unsaved related object 'related_season'".
+    """
+    order = {media_type: index for index, media_type in enumerate(MediaTypes.values)}
+    for media_type in sorted(bulk_media_list, key=lambda t: order.get(t, len(order))):
+        bulk_media = bulk_media_list[media_type]
         if not bulk_media:
             continue
 
@@ -434,6 +466,9 @@ def bulk_create_media(bulk_media_list, user):
                 "Updating references for episodes to existing TV seasons",
             )
             update_episode_references(bulk_media, user)
+            bulk_media = _drop_orphan_episodes(bulk_media)
+            if not bulk_media:
+                continue
 
         bulk_create_with_history(
             bulk_media,

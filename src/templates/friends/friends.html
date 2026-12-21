@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% load i18n %}
+{# Danish only #}
+
+{% block title %}
+  {% blocktranslate %}Venner - {{ APP_NAME }}{% endblocktranslate %}
+{% endblock title %}
+
+{% block content %}
+  <div class="space-y-6" style="max-width: 56rem;">
+    <div>
+      <h1 class="text-3xl font-bold">{% translate "Venner" %}</h1>
+      <p class="text-gray-400 mt-1">
+        {% translate "Find andre på Hyggeren og bliv venner. Venner kan se, hvad den anden ser og giver høje karakterer, anbefale titler til hinanden og lave lister sammen." %}
+      </p>
+    </div>
+
+    {% if incoming %}
+      <section>
+        <h2 class="text-lg font-semibold mb-3">{% translate "Venter på dit svar" %}</h2>
+        <ul class="bg-[#2a2f35] rounded-lg overflow-hidden divide-y divide-white/5">
+          {% for ask in incoming %}
+            <li class="flex items-center gap-3 p-3 flex-wrap">
+              <span class="flex items-center justify-center rounded-full bg-indigo-600/20 text-indigo-300 font-bold shrink-0" style="width: 36px; height: 36px;">{{ ask.from_user.silo_profile_name|default:ask.from_user.username|first|upper }}</span>
+              <div class="min-w-0 flex-1">
+                <p class="font-medium text-white truncate">{{ ask.from_user.silo_profile_name|default:ask.from_user.username }}</p>
+                <p class="text-xs text-gray-400">{% blocktranslate with username=ask.from_user.username created_at=ask.created_at|timesince %}{{ username }} · {{ created_at }} siden{% endblocktranslate %}</p>
+              </div>
+              <form method="post" action="{% url 'friend_answer' ask.id %}" class="flex gap-2">
+                {% csrf_token %}
+                <button name="action" value="accept" class="text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-md cursor-pointer" style="padding: 6px 12px;">{% translate "Sig ja" %}</button>
+                <button name="action" value="decline" class="text-sm text-gray-300 bg-[#39404b] hover:bg-[#454d59] rounded-md cursor-pointer" style="padding: 6px 12px;">{% translate "Nej tak" %}</button>
+              </form>
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+
+    <section>
+      <h2 class="text-lg font-semibold mb-3">{% translate "Dine venner" %}</h2>
+      {% if friends %}
+        <ul class="bg-[#2a2f35] rounded-lg overflow-hidden divide-y divide-white/5">
+          {% for friend in friends %}
+            <li class="flex items-center">
+              <a href="{% url 'friend_page' friend.username %}" class="flex items-center gap-3 p-3 flex-1 min-w-0 hover:bg-[#343a40] transition-colors">
+                <span class="flex items-center justify-center rounded-full bg-indigo-600/20 text-indigo-300 font-bold shrink-0" style="width: 36px; height: 36px;">{{ friend.silo_profile_name|default:friend.username|first|upper }}</span>
+                <span class="min-w-0">
+                  <span class="block font-medium text-white truncate">{{ friend.silo_profile_name|default:friend.username }}</span>
+                  <span class="block text-xs text-gray-400">{{ friend.username }}</span>
+                </span>
+                <span class="ml-auto text-gray-400">{% include "app/icons/chevron-right.svg" with classes="w-4 h-4" %}</span>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="bg-[#2a2f35] rounded-lg p-4 text-gray-400 text-sm">{% translate "Du har ingen venner her endnu. Søg efter et brugernavn herunder." %}</p>
+      {% endif %}
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold mb-3">{% translate "Find en ven" %}</h2>
+      <form method="get" class="flex gap-2">
+        <input type="search" name="q" value="{{ query }}" placeholder="{% translate 'Brugernavn' %}" autocomplete="off"
+               class="flex-1 min-w-0 bg-[#2a2f35] text-white rounded-md border border-white/10 focus:border-indigo-500 focus:outline-none" style="padding: 8px 12px;">
+        <button class="text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-md cursor-pointer" style="padding: 8px 14px;">{% translate "Søg" %}</button>
+      </form>
+      {% if query %}
+        {% if query|length < search_min %}
+          <p class="text-sm text-gray-400 mt-2">{% blocktranslate %}Skriv mindst {{ search_min }} tegn.{% endblocktranslate %}</p>
+        {% elif results %}
+          <ul class="bg-[#2a2f35] rounded-lg overflow-hidden divide-y divide-white/5 mt-3">
+            {% for result in results %}
+              <li class="flex items-center gap-3 p-3">
+                <span class="flex items-center justify-center rounded-full bg-indigo-600/20 text-indigo-300 font-bold shrink-0" style="width: 36px; height: 36px;">{{ result.user.username|first|upper }}</span>
+                <div class="min-w-0 flex-1">
+                  <p class="font-medium text-white truncate">{{ result.user.username }}</p>
+                </div>
+                {% if result.state == "friends" %}
+                  <a href="{% url 'friend_page' result.user.username %}" class="text-sm text-indigo-300 hover:underline">{% translate "I er venner →" %}</a>
+                {% elif result.state == "sent" %}
+                  <span class="text-sm text-gray-400">{% translate "Anmodning sendt" %}</span>
+                {% else %}
+                  <form method="post" action="{% url 'friend_request' result.user.id %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button class="text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-md cursor-pointer" style="padding: 6px 12px;">
+                      {% if result.state == "received" %}{% translate "Sig ja" %}{% else %}{% translate "Tilføj som ven" %}{% endif %}
+                    </button>
+                  </form>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-sm text-gray-400 mt-2">{% blocktranslate %}Ingen brugere matcher “{{ query }}”.{% endblocktranslate %}</p>
+        {% endif %}
+      {% endif %}
+    </section>
+
+    {% if outgoing %}
+      <section>
+        <h2 class="text-lg font-semibold mb-3">{% translate "Sendt, venter på svar" %}</h2>
+        <ul class="bg-[#2a2f35] rounded-lg overflow-hidden divide-y divide-white/5">
+          {% for ask in outgoing %}
+            <li class="flex items-center gap-3 p-3">
+              <div class="min-w-0 flex-1">
+                <p class="font-medium text-white truncate">{{ ask.to_user.username }}</p>
+                <p class="text-xs text-gray-400">{% blocktranslate with created_at=ask.created_at|timesince %}Sendt for {{ created_at }} siden{% endblocktranslate %}</p>
+              </div>
+              <form method="post" action="{% url 'friend_remove' ask.to_user.id %}">
+                {% csrf_token %}
+                <button class="text-sm text-gray-300 hover:text-white cursor-pointer">{% translate "Fortryd" %}</button>
+              </form>
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+
+    <section class="bg-[#2a2f35] rounded-lg p-4">
+      <form method="post" action="{% url 'friend_sharing' %}" class="flex items-start gap-3">
+        {% csrf_token %}
+        <input type="checkbox" id="share" name="share" {% if user.share_with_friends %}checked{% endif %}
+               onchange="this.form.submit()" class="mt-1 cursor-pointer" style="width: 18px; height: 18px;">
+        <label for="share" class="cursor-pointer">
+          <span class="block font-medium text-white">{% translate "Vis min aktivitet for mine venner" %}</span>
+          <span class="block text-sm text-gray-400">{% translate "Hvad du ser, har set, vil se og dine karakterer. Slår du det fra, ser dine venner kun jeres fælles lister." %}</span>
+        </label>
+        <noscript><button class="text-sm text-indigo-300">{% translate "Gem" %}</button></noscript>
+      </form>
+    </section>
+  </div>
+{% endblock content %}

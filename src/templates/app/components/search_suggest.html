@@ -1,0 +1,28 @@
+{% load i18n %}
+{% load app_tags %}
+{% if query|length >= 2 %}
+  <div class="absolute left-0 right-0 top-full mt-1 z-30 rounded-xl bg-[#2a2f35] ring-1 ring-white/10 shadow-2xl overflow-hidden" role="listbox">
+    {% for r in results %}
+      {% if r.kind == "person" %}
+        <a href="{{ r.url }}" role="option" class="flex items-center gap-3 px-3 py-2 hover:bg-white/5 focus:bg-white/5 focus:outline-none">
+          {% if r.image %}<img src="{{ r.image }}" alt="" loading="lazy" class="w-9 h-9 rounded-full object-cover">{% else %}<span class="w-9 h-9 rounded-full bg-[#39404b] grid place-items-center text-gray-400">{% include "app/icons/person.svg" with classes="w-4 h-4" %}</span>{% endif %}
+          <span class="min-w-0">
+            <span class="block text-sm text-white truncate">{{ r.name }}</span>
+            <span class="block text-xs text-gray-400 truncate">{% translate "Person" %}{% if r.known_for %} · {{ r.known_for|join:", " }}{% endif %}</span>
+          </span>
+        </a>
+      {% else %}
+        <a href="{{ r|media_url }}" role="option" class="flex items-center gap-3 px-3 py-2 hover:bg-white/5 focus:bg-white/5 focus:outline-none">
+          <img src="{{ r.image }}" alt="" loading="lazy" class="w-9 h-[54px] rounded object-cover bg-[#39404b]">
+          <span class="min-w-0">
+            <span class="block text-sm text-white truncate">{{ r.title }}</span>
+            <span class="block text-xs text-gray-400 truncate">{% if r.kind == "tv" %}{% translate "Serie" %}{% else %}{% translate "Film" %}{% endif %}{% if r.release_year %} · {{ r.release_year }}{% endif %}{% if r.in_silo %} · <span class="text-emerald-400">{% translate "I Silo" %}</span>{% endif %}</span>
+          </span>
+        </a>
+      {% endif %}
+    {% empty %}
+      <p class="px-3 py-3 text-sm text-gray-400">{% translate "Ingen fundet" %}</p>
+    {% endfor %}
+    <a href="{% url 'search' %}?q={{ query|urlencode }}" class="block px-3 py-2 text-sm text-indigo-300 hover:bg-white/5 border-t border-white/5">{% blocktranslate %}Vis alle resultater for «{{ query }}»{% endblocktranslate %}</a>
+  </div>
+{% endif %}

@@ -3,7 +3,7 @@
 {% load i18n %}
 
 {% block title %}
-  {% trans "Search" %} - Yamtrack
+  {% trans "Search" %} - {{ APP_NAME }}
 {% endblock title %}
 
 {% block content %}
@@ -32,6 +32,11 @@
     </div>
   </div>
 
+  {% if spelled %}
+    <p id="search-spelled" class="mb-4 text-sm text-gray-400">
+      {% blocktranslate with title=spelled %}Viser også resultater for «{{ title }}».{% endblocktranslate %}
+    </p>
+  {% endif %}
   {% if data.results %}
     <div {% if layout == 'grid' %}
          class="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4">
@@ -106,5 +111,12 @@
       {% trans "We couldn't find any matches for" %} "{{ request.GET.q }}". {% trans "Try checking your spelling or using different keywords." %}
     </p>
   </div>
+{% endif %}
+{% if media_type == "movie" or media_type == "tv" %}
+  {% if not data.results or described %}
+    <div hx-get="{% url 'describe_search' %}?q={{ request.GET.q|urlencode }}&media_type={{ media_type }}" hx-trigger="load" hx-swap="outerHTML">
+      {% if not data.results %}<p class="mt-6 text-sm text-gray-400">{% translate "Leder i handlingerne …" %}</p>{% endif %}
+    </div>
+  {% endif %}
 {% endif %}
 {% endblock content %}

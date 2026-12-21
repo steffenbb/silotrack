@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import requests
 from django.core.cache import cache
@@ -130,6 +130,9 @@ def process_tv_seasons(tv_item, seasons_to_process, events_bulk):
     return processed_season_items
 
 
+UPCOMING_WINDOW = timedelta(days=730)  # a season airing later than this is not known yet
+
+
 def reopen_completed_tv_with_new_seasons(tv_item, season_items, events_bulk):
     """Reopen completed TV entries and create planning seasons when needed."""
     eligible_season_items = [
@@ -149,10 +152,15 @@ def reopen_completed_tv_with_new_seasons(tv_item, season_items, events_bulk):
 
     # Only future season events should reopen a completed show; processed
     # past-only seasons can exist when local season tracking was incomplete.
+    # Episodes with no known air date are stamped 9999-12-31: they are not
+    # upcoming, and old seasons of long-running shows have many of them.
+    now = timezone.now()
     future_season_numbers = {
         event.item.season_number
         for event in events_bulk
-        if event.item in eligible_season_items and event.datetime >= timezone.now()
+        if event.item in eligible_season_items
+        and event.datetime is not None
+        and now <= event.datetime < now + UPCOMING_WINDOW
     }
     if not future_season_numbers:
         logger.info(
@@ -196,10 +204,14 @@ def reopen_completed_tv_with_new_seasons(tv_item, season_items, events_bulk):
             for season in tv.seasons.all()
             if season.item.season_number and season.item.season_number > 0
         }
+        # Only seasons after the last one the user tracks are new. Gaps in
+        # the middle are seasons the user skipped or that their history
+        # import did not cover, not something to plan.
+        last_tracked = max(existing_season_numbers, default=0)
         missing_season_numbers = [
             season_number
             for season_number in sorted_season_numbers
-            if season_number not in existing_season_numbers
+            if season_number > last_tracked
         ]
 
         if not missing_season_numbers:

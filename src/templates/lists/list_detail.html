@@ -8,7 +8,7 @@
 {% endblock extra_head %}
 
 {% block title %}
-  {{ custom_list }} - Yamtrack
+  {{ custom_list }} - {{ APP_NAME }}
 {% endblock title %}
 
 {% block content %}
@@ -45,11 +45,14 @@
         </div>
       </div>
     </div>
+    <div class="flex flex-wrap justify-end gap-2">
+    {% include "app/components/list_silo_button.html" with shown=silo_shown can_show=silo_can_show %}
     <button @click="showModal = true"
             class="px-4 py-2 bg-[#39404b] hover:bg-[#454d5a] rounded-md transition-colors flex items-center gap-2 text-sm group cursor-pointer">
       {% include "app/icons/horizontal-sliders.svg" with classes="w-4 h-4 text-gray-400 group-hover:text-white transition-colors" %}
       <span>{% trans "Edit List" %}</span>
     </button>
+    </div>
     {% include "lists/components/list_form.html" %}
   </div>
 

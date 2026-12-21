@@ -73,10 +73,8 @@ class PageRenderingPerLanguageTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.headers["Content-Language"], language)
         catalog_url = f"{reverse('javascript-catalog')}?language={language}"
-        self.assertContains(
-            response,
-            f'<script src="{catalog_url}"></script>',
-        )
+        # The catalog URL carries a version so browsers fetch a new one after deploys
+        self.assertContains(response, f'<script src="{catalog_url}&amp;v=')
 
     def test_pages_render_for_each_language(self):
         """Render every logged-in page in each configured language."""
@@ -90,8 +88,11 @@ class PageRenderingPerLanguageTests(TestCase):
                     self._assert_renders(url, language)
 
     def test_login_page_renders_for_each_language(self):
-        """Render the login page in each language."""
-        for language, _name in settings.LANGUAGES:
+        """Render the login page in each language a browser can ask for.
+
+        Browsers get Danish or English; other languages are a user setting.
+        """
+        for language in ("da", "en"):
             with self.subTest(language=language):
                 self._assert_renders(
                     reverse("account_login"),

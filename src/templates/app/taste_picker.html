@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}
+  {% translate "Din smag" %} - {{ APP_NAME }}
+{% endblock title %}
+
+{% block content %}
+  <div class="max-w-6xl mx-auto" x-data="{ count: {{ picked_count }} }" @tastecount.window="count = $event.detail.value">
+    <div class="sticky top-0 z-20 -mx-4 px-4 py-3 bg-[#1f2328]/95 backdrop-blur mb-4 flex items-center gap-3">
+      <div class="min-w-0 flex-1">
+        <h1 class="text-xl sm:text-2xl font-bold text-white">{% translate "Hvad kan du lide?" %}</h1>
+        <p class="text-sm text-gray-400">{% translate "Tryk på titler du har set og kunne lide. Fem er nok til at komme i gang." %}</p>
+      </div>
+      <a href="{% if next_url %}{{ next_url }}{% else %}{% url 'discover' %}{% endif %}"
+         class="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition"
+         :class="count >= 5 ? 'bg-indigo-600 hover:bg-indigo-500 text-white' : 'bg-[#39404b] text-gray-200 hover:bg-[#454d59]'">
+        <span x-text="count >= 5 ? '{% translate "Færdig" %}' : '{% translate "Valgt" %} ' + count + '/5'">{% translate "Færdig" %}</span>
+      </a>
+    </div>
+
+    <section class="mb-6" aria-labelledby="taste-tags">
+      <h2 id="taste-tags" class="text-base font-semibold text-white">{% translate "Hvad er du til?" %}</h2>
+      <p class="text-sm text-gray-400 mb-2">{% translate "Vælg de slags film og serier, du holder af. Det giver forslag fra første dag." %}</p>
+      <div class="flex flex-wrap gap-2">
+        {% for tg in tag_choices %}
+          {% include "app/components/taste_tag.html" %}
+        {% endfor %}
+      </div>
+    </section>
+
+    {% if not has_index %}
+      <div class="rounded-xl bg-[#2a2f35] p-5 text-sm text-gray-300">
+        {% if user.silo_profile_id %}{% translate "Vi læser stadig hvad der er i din Silo. Prøv igen om et par minutter." %}{% else %}{% translate "Forbind Silo under Indstillinger for at vælge titler herfra." %}{% endif %}
+      </div>
+    {% else %}
+      <div class="flex gap-2 overflow-x-auto th-chips pb-3 -mx-4 px-4 sm:mx-0 sm:px-0" hx-boost="true" hx-target="body">
+        <a href="?{% if next_url %}next={{ next_url|urlencode }}{% endif %}" class="shrink-0 px-3 py-1.5 rounded-full text-sm {% if not genre %}bg-indigo-600 text-white{% else %}bg-[#2a2f35] text-gray-300 hover:bg-[#343a40]{% endif %}">{% translate "Blandet" %}</a>
+        {% for key, label in genres %}
+          <a href="?genre={{ key }}{% if next_url %}&next={{ next_url|urlencode }}{% endif %}" class="shrink-0 px-3 py-1.5 rounded-full text-sm {% if genre == key %}bg-indigo-600 text-white{% else %}bg-[#2a2f35] text-gray-300 hover:bg-[#343a40]{% endif %}">{{ label }}</a>
+        {% endfor %}
+      </div>
+      <div class="grid grid-cols-3 xs:grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 gap-2.5">
+        {% for ch in choices %}
+          {% include "app/components/taste_choice.html" %}
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+{% endblock content %}

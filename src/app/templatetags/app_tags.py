@@ -185,6 +185,26 @@ def date_format(datetime, user):
 
 
 @register.filter
+def detail_value(value):
+    """TMDB's status words in the user's language; other values as they are."""
+    words = {
+        "Ended": lambda: pgettext("media status", "Ended"),
+        "Returning Series": lambda: pgettext("media status", "Returning series"),
+        "Canceled": lambda: pgettext("media status", "Canceled"),
+        "In Production": lambda: pgettext("media status", "In production"),
+        "Planned": lambda: pgettext("media status", "Planned"),
+        "Pilot": lambda: pgettext("media status", "Pilot"),
+        "Released": lambda: pgettext("media status", "Released"),
+        "Post Production": lambda: pgettext("media status", "Post production"),
+        "Rumored": lambda: pgettext("media status", "Rumored"),
+        "Movie": lambda: pgettext("media format", "Movie"),
+        "TV": lambda: pgettext("media format", "Series"),
+    }
+    found = words.get(value) if isinstance(value, str) else None
+    return found() if found else value
+
+
+@register.filter
 def iso_date_format(value, user):
     """Format an ISO date string (YYYY-MM-DD) using user's preferred date format.
 
@@ -659,3 +679,65 @@ def seconds_to_duration(seconds):
     if minutes >= 45:  # noqa: PLR2004
         return f"{hours + 1}h"
     return f"{hours}h" if minutes < 15 else f"{hours}h 30m"  # noqa: PLR2004
+
+
+@register.simple_tag
+def push_public_key():
+    """The server's public key for push subscriptions (base64url)."""
+    from users import push  # noqa: PLC0415
+
+    return push.public_key()
+
+
+@register.simple_tag(takes_context=True)
+def page_cache_key(context):
+    """Key for page parts kept in the browser (static/js/home_cache.js)."""
+    from app.views import home_cache_key  # noqa: PLC0415
+
+    return home_cache_key(context["request"])
+
+
+# Sidebar section for a path: exact pages, then pages under a prefix
+_SIDEBAR_EXACT = {
+    "home": ("home",),
+    "messages": ("silo_notifications",),
+    "planned": ("planned",),
+    "lists": ("lists",),
+    "requests": ("silo_my_requests",),
+    "latest": ("latest_tracked",),
+    "stats": ("statistics",),
+    "settings": ("account", "notifications", "integrations", "import_data", "export_data"),
+}
+_SIDEBAR_PREFIX = {"discover": ("/opdag", "/person/"), "friends": ("/venner",), "stats": ("/wrapped",)}
+
+
+@register.simple_tag
+def sidebar_section(path):
+    """Which sidebar link a page belongs to ("" when none)."""
+    for section, names in _SIDEBAR_EXACT.items():
+        if any(path == reverse(name) for name in names):
+            return section
+    for section, prefixes in _SIDEBAR_PREFIX.items():
+        if path.startswith(prefixes):
+            return section
+    return ""
+
+
+@register.filter
+def get_item(mapping, key):
+    """mapping[key] in a template, for keys that are not names (None when missing)."""
+    try:
+        return mapping.get(key)
+    except AttributeError:
+        return None
+
+
+@register.filter
+def row_line(heading):
+    """The short line written for a row's heading (app.ai_text), or ""; never waits for the model."""
+    from app import ai_text  # noqa: PLC0415
+
+    try:
+        return ai_text.row_description(heading, write=False) or ""
+    except Exception:  # noqa: BLE001 - only a line
+        return ""

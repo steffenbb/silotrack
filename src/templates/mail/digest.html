@@ -1,0 +1,148 @@
+{% extends "mail/base.html" %}
+{% load i18n %}
+{% block body %}
+<p style="margin:0 0 4px;font-size:13px;color:#6b7280;text-transform:uppercase;letter-spacing:.04em;">{{ start|date:"j. M" }} – {{ end|date:"j. M Y" }}</p>
+<h1 style="margin:0 0 18px;font-size:22px;">{% translate "Din uge på Hyggeren" %}</h1>
+
+{% if wrapped %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px;background:linear-gradient(135deg,#6366f1,#ec4899);background-color:#6366f1;border-radius:12px;">
+  <tr><td style="padding:20px 20px;color:#ffffff;">
+    <p style="margin:0 0 4px;font-size:13px;opacity:.9;">{% translate "Nu er den her" %}</p>
+    <p style="margin:0 0 12px;font-size:20px;font-weight:700;">{% blocktranslate with year=wrapped.year %}Hyggeren Wrapped {{ year }}{% endblocktranslate %}</p>
+    <p style="margin:0 0 14px;font-size:15px;line-height:1.5;">{% translate "Dit år i film og serier: timer, favoritter og dine skøreste maratondage." %}</p>
+    <a href="{{ wrapped.url }}" style="display:inline-block;background:#ffffff;color:#4338ca;font-weight:700;padding:10px 18px;border-radius:9px;text-decoration:none;">{% translate "Se dit Wrapped" %}</a>
+  </td></tr>
+</table>
+{% endif %}
+
+{% if stats.total %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;">
+  <tr>
+    <td width="33%" align="center" style="padding:14px 6px;background:#eef2ff;border-radius:10px;">
+      <div style="font-size:26px;font-weight:700;color:#4338ca;">{{ stats.episode_count }}</div>
+      <div style="font-size:12px;color:#4b5563;">{% translate "afsnit" %}</div>
+    </td>
+    <td width="4"></td>
+    <td width="33%" align="center" style="padding:14px 6px;background:#fdf2f8;border-radius:10px;">
+      <div style="font-size:26px;font-weight:700;color:#be185d;">{{ stats.movie_count }}</div>
+      <div style="font-size:12px;color:#4b5563;">{% translate "film" %}</div>
+    </td>
+    <td width="4"></td>
+    <td width="33%" align="center" style="padding:14px 6px;background:#fffbeb;border-radius:10px;">
+      <div style="font-size:26px;font-weight:700;color:#b45309;">{{ stats.hours|floatformat:"-1" }}</div>
+      <div style="font-size:12px;color:#4b5563;">{% translate "timer (ca.)" %}</div>
+    </td>
+  </tr>
+</table>
+<p style="margin:0 0 18px;font-size:14px;color:#4b5563;">
+  {% if stats.previous == 0 %}{% translate "Godt gået, ugen før så du ingenting." %}
+  {% elif stats.total > stats.previous %}{% blocktranslate with previous=stats.previous %}Mere end ugen før ({{ previous }}).{% endblocktranslate %}
+  {% elif stats.total < stats.previous %}{% blocktranslate with previous=stats.previous %}Lidt roligere end ugen før ({{ previous }}).{% endblocktranslate %}
+  {% else %}{% translate "Præcis som ugen før." %}{% endif %}
+</p>
+
+{% if stats.series %}
+<h2 style="margin:0 0 10px;font-size:16px;">{% translate "Dine serier" %}</h2>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;">
+  {% for row in stats.series %}
+  <tr>
+    <td width="48" style="padding:6px 10px 6px 0;">{% if row.item.image %}<img src="{{ row.item.image }}" width="40" height="60" alt="" style="border-radius:5px;display:block;object-fit:cover;">{% endif %}</td>
+    <td style="padding:6px 0;font-size:15px;"><strong>{{ row.item.title }}</strong><br><span style="color:#6b7280;font-size:13px;">{% blocktranslate with count=row.count %}{{ count }} afsnit{% endblocktranslate %}</span></td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+{% if stats.movies %}
+<h2 style="margin:0 0 10px;font-size:16px;">{% translate "Dine film" %}</h2>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;">
+  {% for item in stats.movies %}
+  <tr>
+    <td width="48" style="padding:6px 10px 6px 0;">{% if item.image %}<img src="{{ item.image }}" width="40" height="60" alt="" style="border-radius:5px;display:block;object-fit:cover;">{% endif %}</td>
+    <td style="padding:6px 0;font-size:15px;"><strong>{{ item.title }}</strong></td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+{% else %}
+<p style="margin:0 0 18px;font-size:16px;line-height:1.55;">{% translate "Du så ikke noget i denne uge. Måske er der noget nedenfor, der frister?" %}</p>
+{% endif %}
+
+{% if friends %}
+<h2 style="margin:0 0 10px;font-size:16px;">{% translate "Dine venner" %}</h2>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;">
+  {% for row in friends.recommended %}
+  <tr>
+    <td width="48" style="padding:6px 10px 6px 0;">{% if row.item.image %}<a href="{{ row.url }}"><img src="{{ row.item.image }}" width="40" height="60" alt="" style="border-radius:5px;display:block;object-fit:cover;"></a>{% endif %}</td>
+    <td style="padding:6px 0;font-size:15px;"><a href="{{ row.url }}" style="color:#111827;text-decoration:none;"><strong>{{ row.item.title }}</strong></a><br><span style="color:#6366f1;font-size:13px;">{% blocktranslate with by=row.by %}{{ by }} anbefaler den til dig{% endblocktranslate %}</span>{% if row.note %}<br><span style="color:#6b7280;font-size:13px;">“{{ row.note }}”</span>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  {% for row in friends.watched %}
+  <tr>
+    <td width="48" style="padding:6px 10px 6px 0;">{% if row.item.image %}<a href="{{ row.url }}"><img src="{{ row.item.image }}" width="40" height="60" alt="" style="border-radius:5px;display:block;object-fit:cover;"></a>{% endif %}</td>
+    <td style="padding:6px 0;font-size:15px;"><a href="{{ row.url }}" style="color:#111827;text-decoration:none;"><strong>{{ row.item.title }}</strong></a><br><span style="color:#6b7280;font-size:13px;">{% if row.episodes %}{% blocktranslate count count=row.episodes with who=row.who %}{{ who }} så {{ count }} afsnit{% plural %}{{ who }} så {{ count }} afsnit{% endblocktranslate %}{% else %}{% blocktranslate with who=row.who %}Set af {{ who }}{% endblocktranslate %}{% endif %}</span></td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+{% if books %}
+<h2 style="margin:0 0 4px;font-size:16px;">{% translate "Lyt eller læs" %}</h2>
+<p style="margin:0 0 10px;font-size:13px;color:#6b7280;">{% translate "Bøger i BookHyggeren, valgt ud fra det, du ser." %}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;">
+  {% for book in books %}
+  <tr>
+    <td width="48" style="padding:6px 10px 6px 0;">{% if book.cover %}<a href="{{ book.url }}"><img src="{{ book.cover }}" width="40" height="40" alt="" style="border-radius:5px;display:block;object-fit:cover;"></a>{% endif %}</td>
+    <td style="padding:6px 0;font-size:15px;"><a href="{{ book.url }}" style="color:#111827;text-decoration:none;"><strong>{{ book.title }}</strong></a>{% if book.author %}<br><span style="color:#6b7280;font-size:13px;">{{ book.author }}</span>{% endif %}{% if book.reason %}<br><span style="color:#b45309;font-size:13px;">{{ book.reason }}</span>{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+{% if new_for_you %}
+<h2 style="margin:0 0 4px;font-size:16px;">{% translate "Nyt på Hyggeren til dig" %}</h2>
+<p style="margin:0 0 10px;font-size:13px;color:#6b7280;">{% translate "Tilføjet i ugen og valgt ud fra det, du plejer at se." %}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;">
+  {% for card in new_for_you %}
+  <tr>
+    <td width="48" style="padding:6px 10px 6px 0;">{% if card.image %}<a href="{{ card.url }}"><img src="{{ card.image }}" width="40" height="60" alt="" style="border-radius:5px;display:block;object-fit:cover;"></a>{% endif %}</td>
+    <td style="padding:6px 0;font-size:15px;"><a href="{{ card.url }}" style="color:#111827;text-decoration:none;"><strong>{{ card.title }}</strong></a>{% if card.year %} <span style="color:#6b7280;">({{ card.year }})</span>{% endif %}<br><span style="color:#6b7280;font-size:13px;">{{ card.kind|capfirst }}{% if card.reason %} · {{ card.reason }}{% endif %}</span> · <a href="{{ card.silo_url }}" style="color:#6366f1;font-size:13px;">{% translate "Se i Silo" %}</a></td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+{% if because %}
+<h2 style="margin:0 0 4px;font-size:16px;">{% translate "Til dig fra det, du så i ugen" %}</h2>
+<p style="margin:0 0 10px;font-size:13px;color:#6b7280;">{% translate "Valgt ud fra det, du har set på det seneste." %}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;">
+  {% for card in because %}
+  <tr>
+    <td width="48" style="padding:6px 10px 6px 0;">{% if card.image %}<a href="{{ card.url }}"><img src="{{ card.image }}" width="40" height="60" alt="" style="border-radius:5px;display:block;object-fit:cover;"></a>{% endif %}</td>
+    <td style="padding:6px 0;font-size:15px;"><a href="{{ card.url }}" style="color:#111827;text-decoration:none;"><strong>{{ card.title }}</strong></a>{% if card.year %} <span style="color:#6b7280;">({{ card.year }})</span>{% endif %}<br><span style="color:#6b7280;font-size:13px;">{% blocktranslate with title=card.seed %}Fordi du så {{ title }}{% endblocktranslate %}</span> · <a href="{{ card.silo_url }}" style="color:#6366f1;font-size:13px;">{% translate "Se i Silo" %}</a></td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+{% if popular %}
+<h2 style="margin:0 0 10px;font-size:16px;">{% translate "Populært på Hyggeren" %}</h2>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;">
+  {% for row in popular %}
+  <tr>
+    <td width="48" style="padding:6px 10px 6px 0;">{% if row.item.image %}<img src="{{ row.item.image }}" width="40" height="60" alt="" style="border-radius:5px;display:block;object-fit:cover;">{% endif %}</td>
+    <td style="padding:6px 0;font-size:15px;"><strong>{{ row.item.title }}</strong><br><span style="color:#6b7280;font-size:13px;">{% blocktranslate with viewers=row.viewers %}set af {{ viewers }}{% endblocktranslate %}</span></td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 6px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;">
+  <tr><td style="padding:14px 16px;font-size:14px;line-height:1.5;">
+    <strong>{% translate "Vidste du, at du kan se dette i TrackHyggeren?" %}</strong><br>
+    {{ tip.text }} <a href="{{ tip.url }}" style="color:#6366f1;">{% translate "Prøv det" %}</a>
+  </td></tr>
+</table>
+
+{% include "mail/_button.html" with url=statistics_url label=_("Se din statistik") %}
+{% endblock %}

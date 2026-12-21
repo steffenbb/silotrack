@@ -1,0 +1,128 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+  <div class="module th-box th-form" id="manager">
+    <h2>Silo-administratorlogin</h2>
+    <p class="th-quiet">
+      TrackHyggeren bruger dette login til at oprette brugere og styre grupper i
+      Silo, så alle TrackHyggeren-administratorer kan gøre det uden selv at være
+      Silo-administrator. Adgangskoden gemmes krypteret med en nøgle, der kun
+      findes på serveren (ikke i databasen eller dens backups), og vises aldrig.
+    </p>
+    {% if manager %}
+      <div class="th-status {% if manager.last_error %}th-status-bad{% else %}th-status-ok{% endif %}">
+        <strong>{{ manager.username }}</strong>{% if manager.organization_name %} · {{ manager.organization_name }}{% endif %}
+        <br>
+        {% if manager.last_error %}
+          Fejlede sidst: {{ manager.last_error }}
+        {% elif manager.last_ok_at %}
+          Virkede sidst {{ manager.last_ok_at|date:"j. M H:i" }}
+        {% endif %}
+        <br><small class="th-quiet">Gemt {{ manager.saved_at|date:"j. M Y H:i" }}{% if manager.saved_by %} af {{ manager.saved_by.username }}{% endif %}</small>
+      </div>
+      <form method="post" class="th-row">
+        {% csrf_token %}
+        <button type="submit" name="action" value="manager_test">Test login</button>
+        <button type="submit" name="action" value="manager_remove" onclick="return confirm('Fjerne Silo-administratorlogin? Så kan der ikke oprettes brugere eller ændres grupper.')">Fjern</button>
+      </form>
+    {% else %}
+      <p class="th-status th-status-bad">Der er ikke gemt noget login endnu.</p>
+    {% endif %}
+    <details class="th-fold-inner" {% if not manager %}open{% endif %}>
+      <summary>{% if manager %}Erstat login{% else %}Gem login{% endif %}</summary>
+      <form method="post" autocomplete="off">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="manager_save">
+        <p>
+          <label class="th-l" for="th-m-user">Silo-brugernavn</label>
+          <input type="text" name="manager_username" id="th-m-user" required autocomplete="off">
+        </p>
+        <p>
+          <label class="th-l" for="th-m-pass">Silo-adgangskode</label>
+          <input type="password" name="manager_password" id="th-m-pass" required autocomplete="new-password">
+        </p>
+        <p><input type="submit" class="default th-wide" value="Test og gem"></p>
+      </form>
+    </details>
+  </div>
+
+  {% if manager %}
+    <div class="module th-box" id="server">
+      <h2>Serverdata</h2>
+      <p class="th-quiet">
+        Med loginnet læser TrackHyggeren hvem der ser hvad lige nu og den
+        færdige afspilningshistorik for alle brugere på én gang. Tillader Silo
+        det ikke, eller er der intet, bruges hver brugers egen nøgle som før.
+      </p>
+      <p>
+        {% if not server_status %}
+          <span class="th-chip th-quiet">Ikke prøvet endnu</span>
+        {% elif server_status.state == "ok" %}
+          <span class="th-chip ok">Virker</span>
+        {% elif server_status.state == "refused" %}
+          <span class="th-chip warn">Silo tillader det ikke</span>
+        {% else %}
+          <span class="th-chip bad">Fejl</span>
+        {% endif %}
+        {% if server_status %}<small class="th-quiet">{{ server_status.at|date:"j. M H:i" }}{% if server_status.state != "ok" %} · {{ server_status.detail }}{% endif %}</small>{% endif %}
+      </p>
+      <form method="post">
+        {% csrf_token %}
+        <button type="submit" name="action" value="server_check" class="button">Tjek igen</button>
+      </form>
+    </div>
+  {% endif %}
+
+  <div class="module th-box th-form" id="realtime">
+    <h2>Live opdateringer fra Silo</h2>
+    <p class="th-quiet">
+      Tester hvilken slags Silo-login der må få live opdateringer. Logger ind som
+      dig, laver nogle midlertidige nøgler, prøver dem og sletter dem igen.
+    </p>
+    {% if realtime_probe %}
+      <ul class="th-list">
+        {% for row in realtime_probe.rows %}
+          <li class="th-item"><div>
+            <strong>{{ row.name }}</strong>
+            <span class="th-chip {% if row.ok %}ok{% else %}bad{% endif %}">{% if row.ok %}Virker{% else %}Nej{% endif %}</span>
+            <div class="th-quiet">{% if row.scopes %}{{ row.scopes }} · {% endif %}{{ row.detail }}</div>
+          </div></li>
+        {% endfor %}
+      </ul>
+      <p class="th-quiet">Kørt som {{ realtime_probe.username }} {{ realtime_probe.at|date:"j. M H:i" }}.</p>
+    {% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <button type="submit" name="action" value="realtime_probe" class="button">Test live opdateringer</button>
+    </form>
+  </div>
+
+  <details class="module th-box th-form th-fold" id="snapshot" {% if snapshot %}open{% endif %}>
+    <summary>Læs en brugers Silo-opsætning (kun læsning)</summary>
+    <p class="th-quiet">
+      Læser en brugers startskærm, biblioteksrækker og plakatindstillinger fra
+      Silo uden at ændre noget. Bruges til at designe standardopsætningen.
+    </p>
+    <form method="post" autocomplete="off">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="snapshot">
+      {% if snapshot_users %}
+        <p>
+          <label class="th-l" for="th-snap-link">Bruger med aktivt velkomstlink</label>
+          <select name="onboarding_id" id="th-snap-link">
+            {% for link in snapshot_users %}<option value="{{ link.id }}">{{ link.silo_username }}</option>{% endfor %}
+          </select>
+        </p>
+        <p class="th-quiet">… eller et andet login:</p>
+      {% endif %}
+      <p><input type="text" name="username" placeholder="Silo-brugernavn" autocomplete="off"></p>
+      <p><input type="password" name="password" placeholder="Silo-adgangskode" autocomplete="new-password"></p>
+      <p><input type="submit" class="button" value="Læs opsætning"></p>
+    </form>
+    {% if snapshot %}
+      <pre style="max-height: 480px; overflow: auto; font-size: 11px; margin-top: 12px;">{{ snapshot }}</pre>
+    {% endif %}
+  </details>
+{% endblock content %}

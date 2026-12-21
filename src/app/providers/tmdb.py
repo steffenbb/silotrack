@@ -221,6 +221,7 @@ def movie(media_id):
             "title": response["title"],
             "max_progress": 1,
             "image": get_image_url(response["poster_path"]),
+            "backdrop": get_backdrop_url(response.get("backdrop_path")),
             "synopsis": get_synopsis(response["overview"]),
             "genres": get_genres(response["genres"]),
             "score": get_score(response["vote_average"]),
@@ -236,6 +237,7 @@ def movie(media_id):
             },
             "cast": filtered_cast,
             "total_cast_count": len(cast),
+            "collection_id": str(collection_response.get("id") or ""),
             "related": {
                 collection_response.get("name", "collection"): collection_items,
                 "recommendations": get_related(
@@ -437,6 +439,7 @@ def process_tv(response):
         "title": response["name"],
         "max_progress": num_episodes,
         "image": get_image_url(response["poster_path"]),
+        "backdrop": get_backdrop_url(response.get("backdrop_path")),
         "synopsis": get_synopsis(response["overview"]),
         "genres": get_genres(response["genres"]),
         "score": get_score(response["vote_average"]),
@@ -528,6 +531,11 @@ def get_image_url(path):
     if path:
         return f"https://image.tmdb.org/t/p/w500{path}"
     return settings.IMG_NONE
+
+
+def get_backdrop_url(path):
+    """A wide still for the title page's top, or "" without one."""
+    return f"https://image.tmdb.org/t/p/w1280{path}" if path else ""
 
 
 def get_title(response):

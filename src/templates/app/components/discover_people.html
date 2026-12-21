@@ -1,0 +1,43 @@
+{% load i18n %}
+{% if alerts or followed or book_follows %}
+  <div>
+    <div class="flex items-end justify-between gap-3">
+      <div>
+        <h2 class="text-lg font-semibold text-white">{% translate "Folk du følger" %}</h2>
+        <p class="text-sm text-gray-400">{% if alerts %}{% translate "Nyt i Silo fra dem, siden du begyndte at følge dem." %}{% else %}{% translate "Du får besked, når der kommer noget nyt med dem i Silo." %}{% endif %}</p>
+      </div>
+    </div>
+    {% if alerts %}
+      <div class="th-row flex gap-3 overflow-x-auto pt-3 pb-3 -mx-4 px-4 sm:mx-0 sm:px-0">
+        {% for a in alerts %}
+          <div class="shrink-0 w-[132px] sm:w-[150px] relative" id="pa-{{ a.alert.id }}">
+            {% include "app/components/discover_card.html" with c=a.card hide_match=True %}
+            <button type="button" class="absolute -top-1.5 -left-1.5 z-10 w-6 h-6 grid place-items-center rounded-full bg-[#1f2328] text-gray-400 hover:text-white ring-1 ring-white/10 cursor-pointer"
+                    aria-label="{% translate 'Luk' %}" title="{% translate 'Luk' %}"
+                    hx-post="{% url 'discover_dismiss' %}" hx-vals='{"kind": "person-alert", "key": "{{ a.alert.id }}"}'
+                    hx-target="#pa-{{ a.alert.id }}" hx-swap="outerHTML" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>{% include "app/icons/x.svg" with classes="w-3 h-3" %}</button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    <div class="flex gap-2 overflow-x-auto th-chips mt-3 -mx-4 px-4 sm:mx-0 sm:px-0">
+      {% for p in followed %}
+        <a href="{% url 'person_short' p.person_id %}" class="shrink-0 flex items-center gap-2 pr-3 rounded-full bg-[#2a2f35] hover:bg-[#343a40] ring-1 ring-white/5">
+          {% if p.image %}<img src="{{ p.image }}" alt="" loading="lazy" class="w-8 h-8 rounded-full object-cover">{% else %}<span class="w-8 h-8 rounded-full bg-[#39404b] grid place-items-center text-gray-400">{% include "app/icons/person.svg" with classes="w-4 h-4" %}</span>{% endif %}
+          <span class="text-sm text-gray-200 whitespace-nowrap">{{ p.name }}</span>
+        </a>
+      {% endfor %}
+    </div>
+    {% if book_follows %}
+      <p class="text-sm text-gray-400 mt-4">{% translate "I BookHyggeren" %}</p>
+      <div class="flex gap-2 overflow-x-auto th-chips mt-2 -mx-4 px-4 sm:mx-0 sm:px-0">
+        {% for f in book_follows %}
+          <a href="{{ f.url }}" target="_blank" rel="noopener" class="shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#2a2f35] hover:bg-[#343a40] ring-1 ring-amber-400/20">
+            <span aria-hidden="true">{% if f.kind == "narrator" %}🎙️{% elif f.kind == "series" %}📚{% else %}✍️{% endif %}</span>
+            <span class="text-sm text-gray-200 whitespace-nowrap">{{ f.name }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+{% endif %}

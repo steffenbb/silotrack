@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load i18n app_tags %}
+
+{% block title %}
+  {% trans "Latest tracked" %} - {{ APP_NAME }}
+{% endblock title %}
+
+{% block content %}
+  <div class="space-y-6">
+    <div>
+      <h1 class="text-3xl font-bold">{% trans "Latest tracked" %}</h1>
+      <p class="text-gray-400 mt-1">
+        {% blocktrans trimmed %}
+          The last {{ limit }} movies and episodes you watched, newest first. Something you finish in Silo shows up here within about a minute.
+        {% endblocktrans %}
+      </p>
+    </div>
+
+    {% if entries %}
+      <ul class="rounded-lg bg-[#2a2f35] overflow-hidden">
+        {% for entry in entries %}
+          {% with item=entry.item %}
+            <li class="flex items-center gap-3 px-3 py-2 {% if not forloop.last %}border-b border-[#2c3136]{% endif %}">
+              <img src="{{ entry.poster }}"
+                   alt=""
+                   loading="lazy"
+                   class="w-8 rounded shrink-0 bg-[#39404b]">
+              {% if entry.kind == "episode" %}
+                <a class="flex-1 min-w-0 truncate text-white hover:text-indigo-300"
+                   href="{% url 'season_details' source=item.source media_id=item.media_id title=item.title|slug season_number=item.season_number %}">
+                  {{ item.title }} <span class="text-gray-400">– S{{ item.season_number|stringformat:"02d" }}E{{ item.episode_number|stringformat:"02d" }}</span>
+                </a>
+              {% else %}
+                <a class="flex-1 min-w-0 truncate text-white hover:text-indigo-300"
+                   href="{% url 'media_details' source=item.source media_type=item.media_type media_id=item.media_id title=item.title|slug %}">
+                  {{ item.title }}
+                </a>
+              {% endif %}
+              <time class="text-sm text-gray-400 shrink-0"
+                    datetime="{{ entry.watched_at|date:'c' }}">{{ entry.watched_at|date:"j. M Y H:i" }}</time>
+            </li>
+          {% endwith %}
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="rounded-lg bg-[#2a2f35] p-8 text-center text-gray-400">
+        {% trans "Nothing tracked yet. Finish a movie or an episode in Silo and it shows up here." %}
+      </div>
+    {% endif %}
+  </div>
+{% endblock content %}

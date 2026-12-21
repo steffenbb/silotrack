@@ -1,5 +1,7 @@
 import logging
 
+from django.utils import timezone
+
 from app.models import MediaTypes
 from app.providers import tvdb as tvdb_provider  # noqa: F401
 
@@ -53,6 +55,10 @@ class BaseWebhookProcessor(TVWebhookMixin, MovieWebhookMixin, AnimeWebhookMixin)
     def _get_episode_number(self, payload):
         """Get episode number from payload."""
         raise NotImplementedError
+
+    def _watch_time(self, _payload):
+        """Return when the watch happened; webhooks report it as it happens."""
+        return timezone.now().replace(second=0, microsecond=0)
 
     def _process_media(self, payload, user, ids):
         """Route processing based on media type."""

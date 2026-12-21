@@ -1,0 +1,22 @@
+{% load i18n %}
+{% load app_tags %}
+{# "Fordi du kan lide …" / "Du har set … på det seneste": the themes that fit the user now #}
+{% if rows %}
+  <div class="space-y-9">
+    {% for row in rows %}
+      <div>
+        {% if row.heading %}
+          {% include "app/components/discover_row_head.html" with heading=row.heading more=row.query sub=row.heading|row_line %}
+        {% else %}{# a snapshot from before rows had headings of their own #}
+          {% if row.recent %}
+            {% blocktranslate with theme=row.label asvar heading %}Du har set {{ theme }} på det seneste{% endblocktranslate %}
+          {% else %}
+            {% blocktranslate with theme=row.label asvar heading %}Fordi du kan lide {{ theme }}{% endblocktranslate %}
+          {% endif %}
+          {% include "app/components/discover_row_head.html" with heading=heading more=row.query sub="" %}
+        {% endif %}
+        {% include "app/components/discover_row.html" with cards=row.cards %}
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}

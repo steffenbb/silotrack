@@ -1,0 +1,6 @@
+{% load i18n %}
+{% if ok %}
+  <span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-300" title="{{ message }}">{% include "app/icons/checkmark.svg" with classes="w-3.5 h-3.5" %}{% translate "Ønsket" %}</span>
+{% else %}
+  <span class="text-xs text-amber-300" title="{{ message }}">{{ message|truncatechars:60 }}</span>
+{% endif %}

@@ -1,0 +1,13 @@
+{% extends "mail/base.html" %}
+{% load i18n %}
+{% block body %}
+<h1 style="margin:0 0 12px;font-size:22px;">{% translate "Vidste du, at Hyggeren også har lydbøger og e-bøger?" %}</h1>
+<p style="margin:0 0 12px;font-size:16px;line-height:1.55;">{% blocktranslate %}Hej {{ name }}. BookHyggeren er Hyggerens app til lydbøger og e-bøger, og du logger ind med det samme login som i Silo.{% endblocktranslate %}</p>
+<ul style="margin:0 0 12px;padding-left:20px;font-size:15px;line-height:1.6;">
+<li>{% translate "Lyt til lydbøger og læs e-bøger fra Silos bibliotek." %}</li>
+<li>{% translate "Hent dem til telefonen, så de også virker uden net." %}</li>
+<li>{% translate "Skift mellem e-bog og lydbog samme sted i bogen." %}</li>
+</ul>
+{% include "mail/_button.html" with url=url label=_("Åbn BookHyggeren") %}
+<p style="margin:16px 0 0;font-size:13px;line-height:1.5;color:#6b7280;">{% translate "Virker knappen ikke? Kopiér dette link:" %} <br><a href="{{ url }}" style="color:#6366f1;word-break:break-all;">{{ url }}</a></p>
+{% endblock %}

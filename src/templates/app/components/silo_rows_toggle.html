@@ -1,0 +1,15 @@
+{% load i18n %}
+{% if can_show %}
+  <section class="bg-[#2a2f35] rounded-lg p-6 flex flex-col sm:flex-row sm:items-center gap-4" id="silo-rows">
+    <div class="flex-1">
+      <h2 class="text-xl font-semibold">{% translate "Hyggerens rækker i Silo" %}</h2>
+      <p class="text-gray-300 mt-2">{% translate "Fire rækker på din Silo-startskærm, som TrackHyggeren fylder hver dag: Fordi du så …, Dine venner anbefaler, en række til årstiden og Bedst på Hyggeren. Fjerner du en af dem i Silo, bliver den væk." %}</p>
+    </div>
+    <button type="button" role="switch" aria-checked="{% if rows_on %}true{% else %}false{% endif %}"
+            class="shrink-0 relative inline-flex h-7 w-12 items-center rounded-full transition-colors cursor-pointer {% if rows_on %}bg-indigo-600{% else %}bg-gray-600{% endif %}"
+            hx-post="{% url 'silo_rows_toggle' %}" hx-target="#silo-rows" hx-swap="outerHTML" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+            aria-label="{% translate 'Hyggerens rækker i Silo' %}">
+      <span class="inline-block h-5 w-5 transform rounded-full bg-white shadow transition {% if rows_on %}translate-x-6{% else %}translate-x-1{% endif %}"></span>
+    </button>
+  </section>
+{% endif %}

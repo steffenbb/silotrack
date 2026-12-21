@@ -1,6 +1,7 @@
 {% load static %}
 {% load app_tags %}
 {% load i18n %}
+{% load badges %}
 
 <!DOCTYPE html>
 <html lang="{{ LANGUAGE_CODE }}" class="scheme-dark bg-[#212529]">
@@ -8,16 +9,16 @@
     {# Required meta tags #}
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="keywords" content="Yamtrack, Media Tracker">
-    <meta name="description" content="Search and track media on Yamtrack.">
+    <meta name="keywords" content="{{ APP_NAME }}, Media Tracker">
+    <meta name="description" content="Search and track media on {{ APP_NAME }}.">
 
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="mobile-web-app-title" content="Yamtrack">
+    <meta name="mobile-web-app-title" content="{{ APP_NAME }}">
 
     <title>
       {% block title %}
-        Yamtrack
+        {{ APP_NAME }}
       {% endblock title %}
     </title>
 
@@ -30,12 +31,14 @@
 
     <script src="{% static 'js/libraries/htmx-2.0.4.min.js' %}"></script>
     <script defer src="{% static 'js/libraries/alpinejs-3.14.9.min.js' %}"></script>
+    {# Home rows from the last visit; also forgets them on logout #}
+    <script defer src="{% static 'js/home_cache.js' %}{% get_static_file_mtime 'js/home_cache.js' %}"></script>
     <script src="{% static 'js/libraries/lazysizes-5.3.2.min.js' %}" async></script>
-    <script src="{% url 'javascript-catalog' %}?language={{ LANGUAGE_CODE }}"></script>
+    <script src="{% url 'javascript-catalog' %}?language={{ LANGUAGE_CODE }}&amp;v={{ JS_CATALOG_VERSION }}"></script>
 
     <link rel="apple-touch-icon"
           sizes="180x180"
-          href="{% static "favicon/apple-touch-icon.png" %}">
+          href="{% static "favicon/apple-touch-icon.png" %}?v=2">
     <link rel="icon"
           type="image/png"
           sizes="32x32"
@@ -44,7 +47,7 @@
           type="image/png"
           sizes="16x16"
           href="{% static "favicon/favicon-16x16.png" %}">
-    <link rel="manifest" href="{% static "favicon/site.webmanifest" %}">
+    <link rel="manifest" href="{% url 'web_manifest' %}?v=2">
     <link rel="mask-icon"
           href="{% static "favicon/safari-pinned-tab.svg" color="#181a1b" %}">
     <link rel="shortcut icon" href="{% static "favicon/favicon.ico" %}">
@@ -52,6 +55,11 @@
     <meta name="msapplication-config"
           content="{% static "favicon/browserconfig.xml" %}">
     <meta name="theme-color" content="#181a1b">
+    {# Installed on an iPhone's home screen: its name and a full-screen app #}
+    <meta name="apple-mobile-web-app-title" content="TrackHyggeren">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
 
   </head>
 
@@ -67,46 +75,55 @@
              @click="isMobileMenuOpen = false"></div>
 
         {# Sidebar #}
-        <aside class="fixed top-0 left-0 z-40 h-screen w-64 bg-[#1a1d20] transform transition-transform duration-300 ease-in-out border-r border-[#2c3136] -translate-x-full lg:translate-x-0 lg:sticky flex flex-col"
+        <aside class="fixed top-0 left-0 z-50 lg:z-40 h-dvh lg:h-screen w-64 bg-[#1a1d20] transform transition-transform duration-300 ease-in-out border-r border-[#2c3136] -translate-x-full lg:translate-x-0 lg:sticky flex flex-col"
                :class="isMobileMenuOpen ? 'translate-x-0' : ''">
           <div class="h-16 flex items-center px-6">
-            <h1 class="text-2xl font-semibold text-gray-100">Yamtrack</h1>
+            <h1 class="flex items-center gap-2 text-2xl font-semibold text-gray-100">
+              <img src="{% static 'img/hyggeren-logo.png' %}" alt="" class="w-8 h-8 rounded-md">
+              {{ APP_NAME }}
+            </h1>
           </div>
           <nav class="p-4 border-t border-[#2c3136] flex-1 overflow-y-auto">
             {% block sidebar_own_media %}
-              <ul class="space-y-1 mb-6">
-                <li>
-                  <a href="{% url 'home' %}"
-                     class="flex items-center space-x-3 px-4 py-2 rounded-md transition-colors duration-200 text-sm {% if request.path == "/" %}text-white bg-[#2c3136]{% else %}text-gray-400 hover:text-white hover:bg-[#23272b]{% endif %}">
-                    {% if request.path|str_equals:"/" %}
-                      {% include "app/icons/house.svg" with classes="w-5 h-5 text-indigo-400 " %}
+              {% url 'home' as home_url %}{% url 'discover' as discover_url %}{% url 'silo_notifications' as silo_notifications_url %}{% url 'friends' as friends_url %}
+              {% url 'planned' as planned_url %}{% url 'lists' as lists_url %}{% url 'latest_tracked' as latest_tracked_url %}{% url 'statistics' as statistics_url %}{% url 'silo_my_requests' as silo_requests_url %}
+              {% sidebar_section request.path as section %}
+              <ul class="space-y-0.5">
+                {% include "app/components/sidebar_link.html" with url=home_url label=_("Home") icon="app/icons/house.svg" active=section|str_equals:"home" %}
+                {% include "app/components/sidebar_link.html" with url=discover_url label=_("Opdag") icon="app/icons/compass.svg" active=section|str_equals:"discover" %}
+                {% if user.silo_profile_id %}
+                  {% include "app/components/sidebar_link.html" with url=silo_notifications_url label=_("Beskeder") icon="app/icons/bell.svg" active=section|str_equals:"messages" badge="silo" %}
+                {% endif %}
+                {% include "app/components/sidebar_link.html" with url=friends_url label=_("Venner") icon="app/icons/persons.svg" active=section|str_equals:"friends" badge="friends" %}
+              </ul>
 
-                    {% else %}
-                      {% include "app/icons/house.svg" with classes="w-5 h-5" %}
-
-                    {% endif %}
-                    <span>{% trans "Home" %}</span>
-                  </a>
-                </li>
-
+              <p class="mt-5 mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-500">{% translate "Dit bibliotek" %}</p>
+              <ul class="space-y-0.5">
                 {% get_sidebar_media_types user as sidebar_media_types %}
                 {% for item in sidebar_media_types %}
                   <li>
                     {% if target_user is None or target_user == request.user %}
                       <a href="{% url 'medialist' username=user.username media_type=item.media_type %}"
-                         class="flex items-center space-x-3 px-4 py-2 rounded-md transition-colors duration-200 text-sm {% if media_type == item.media_type %}text-white bg-[#2c3136]{% else %}text-gray-400 hover:text-white hover:bg-[#23272b]{% endif %}">
+                         class="flex items-center gap-3 px-3 py-[7px] rounded-md transition-colors duration-200 text-sm {% if media_type == item.media_type %}text-white bg-[#2c3136]{% else %}text-gray-400 hover:text-white hover:bg-[#23272b]{% endif %}">
                         {% icon item.media_type is_active=media_type|str_equals:item.media_type %}
                         <span>{{ item.display_name }}</span>
                       </a>
                     {% else %}
                       <a href="{% url 'medialist' username=user.username media_type=item.media_type %}"
-                         class="flex items-center space-x-3 px-4 py-2 rounded-md transition-colors duration-200 text-sm text-gray-400 hover:text-white hover:bg-[#23272b]">
+                         class="flex items-center gap-3 px-3 py-[7px] rounded-md transition-colors duration-200 text-sm text-gray-400 hover:text-white hover:bg-[#23272b]">
                         {% icon item.media_type is_active=False %}
                         <span>{{ item.display_name }}</span>
                       </a>
                     {% endif %}
                   </li>
                 {% endfor %}
+                {% include "app/components/sidebar_link.html" with url=planned_url label=_("Planlagt") icon="app/icons/calendar.svg" active=section|str_equals:"planned" %}
+                {% include "app/components/sidebar_link.html" with url=lists_url label=_("Lists") icon="app/icons/folder-plus.svg" active=section|str_equals:"lists" %}
+                {% if user.silo_profile_id %}
+                  {% include "app/components/sidebar_link.html" with url=silo_requests_url label=_("Dine ønsker") icon="app/icons/list-add.svg" active=section|str_equals:"requests" %}
+                {% endif %}
+                {% include "app/components/sidebar_link.html" with url=latest_tracked_url label=_("Latest tracked") icon="app/icons/circle-check.svg" active=section|str_equals:"latest" %}
+                {% include "app/components/sidebar_link.html" with url=statistics_url label=_("Statistik og Wrapped") icon="app/icons/bars-pyramid.svg" active=section|str_equals:"stats" %}
               </ul>
             {% endblock sidebar_own_media %}
 
@@ -114,117 +131,35 @@
             {% endblock sidebar_external_media_view %}
 
             {% block sidebar_utilities %}
-              <div class="border-t border-[#2c3136] pt-4">
-                <ul class="space-y-1">
-                  {% url 'create_entry' as create_entry_url %}
-                  <li>
-                    <a href="{{ create_entry_url }}"
-                       class="flex items-center space-x-3 px-4 py-2 rounded-md transition-colors duration-200 text-sm {% if request.path == create_entry_url %}text-white bg-[#2c3136]{% else %}text-gray-400 hover:text-white hover:bg-[#23272b]{% endif %}">
-                      {% if request.path|str_equals:create_entry_url %}
-                        {% include "app/icons/circle-plus.svg" with classes="w-5 h-5 text-indigo-400 " %}
-
-                      {% else %}
-                        {% include "app/icons/circle-plus.svg" with classes="w-5 h-5" %}
-
-                      {% endif %}
-                      <span>{% trans "Create Custom" %}</span>
-                    </a>
-                  </li>
-
-                  {% url 'statistics' as statistics_url %}
-                  <li>
-                    <a href="{{ statistics_url }}"
-                       class="flex items-center space-x-3 px-4 py-2 rounded-md transition-colors duration-200 text-sm {% if request.path == statistics_url %}text-white bg-[#2c3136]{% else %}text-gray-400 hover:text-white hover:bg-[#23272b]{% endif %}">
-                      {% if request.path|str_equals:statistics_url %}
-                        {% include "app/icons/bars-pyramid.svg" with classes="w-5 h-5 text-indigo-400 " %}
-
-                      {% else %}
-                        {% include "app/icons/bars-pyramid.svg" with classes="w-5 h-5" %}
-
-                      {% endif %}
-                      <span>{% trans "Statistics" %}</span>
-                    </a>
-                  </li>
-
-                  {% url 'journal' as journal_url %}
-                  <li>
-                    <a href="{{ journal_url }}"
-                       class="flex items-center space-x-3 px-4 py-2 rounded-md transition-colors duration-200 text-sm {% if request.path == journal_url %}text-white bg-[#2c3136]{% else %}text-gray-400 hover:text-white hover:bg-[#23272b]{% endif %}">
-                      {% if request.path|str_equals:journal_url %}
-                        {% include "app/icons/history.svg" with classes="w-5 h-5 text-indigo-400 " %}
-
-                      {% else %}
-                        {% include "app/icons/history.svg" with classes="w-5 h-5" %}
-
-                      {% endif %}
-                      <span>{% trans "Journal" %}</span>
-                    </a>
-                  </li>
-
-                  {% url 'lists' as lists_url %}
-                  <li>
-                    <a href="{{ lists_url }}"
-                       class="flex items-center space-x-3 px-4 py-2 rounded-md transition-colors duration-200 text-sm {% if request.path == lists_url %}text-white bg-[#2c3136]{% else %}text-gray-400 hover:text-white hover:bg-[#23272b]{% endif %}">
-                      {% if request.path|str_equals:lists_url %}
-                        {% include "app/icons/folder-plus.svg" with classes="w-5 h-5 text-indigo-400 " %}
-
-                      {% else %}
-                        {% include "app/icons/folder-plus.svg" with classes="w-5 h-5" %}
-
-                      {% endif %}
-                      <span>{% trans "Lists" %}</span>
-                    </a>
-                  </li>
-
-                  {% url 'calendar' as calendar_url %}
-                  <li>
-                    <a href="{{ calendar_url }}"
-                       class="flex items-center space-x-3 px-4 py-2 rounded-md transition-colors duration-200 text-sm {% if request.path == calendar_url %}text-white bg-[#2c3136]{% else %}text-gray-400 hover:text-white hover:bg-[#23272b]{% endif %}">
-                      {% if request.path|str_equals:calendar_url %}
-                        {% include "app/icons/calendar.svg" with classes="w-5 h-5 text-indigo-400 " %}
-
-                      {% else %}
-                        {% include "app/icons/calendar.svg" with classes="w-5 h-5" %}
-
-                      {% endif %}
-                      <span>{% trans "Calendar" %}</span>
-                    </a>
-                  </li>
-                </ul>
-              </div>
             {% endblock sidebar_utilities %}
           </nav>
 
           {% block sidebar_logout %}
-            <div class="p-4 border-t border-[#2c3136] mt-auto">
-              <div class="space-y-2">
-                {% url 'account' as account_url %}
-                {% url 'notifications' as notifications_url %}
-                {% url 'sidebar' as sidebar_url %}
-                {% url 'integrations' as integrations_url %}
-                {% url 'import_data' as import_url %}
-                {% url 'export_data' as export_url %}
-                <a href="{{ account_url }}"
-                   class="flex items-center space-x-3 px-4 py-2 rounded-md transition-colors duration-200 text-sm {% if request.path == account_url or request.path == notifications_url or request.path == sidebar_url or request.path == integrations_url or request.path == import_url or request.path == export_url %}text-white bg-[#2c3136]{% else %}text-gray-400 hover:text-white hover:bg-[#23272b]{% endif %}">
-                  {% if request.path == account_url or request.path == notifications_url or request.path == sidebar_url or request.path == integrations_url or request.path == import_url or request.path == export_url %}
-                    {% include "app/icons/settings.svg" with classes="w-5 h-5 text-indigo-400 " %}
-
-                  {% else %}
-                    {% include "app/icons/settings.svg" with classes="w-5 h-5" %}
-
-                  {% endif %}
-                  <span>{% trans "Settings" %}</span>
-                </a>
-
-                <form method="post" action="{% url 'account_logout' %}" class="w-full">
+            <div class="px-4 pt-3 pb-4 border-t border-[#2c3136] mt-auto">
+              {% url 'account' as account_url %}
+              {% url 'getting_started' as getting_started_url %}
+              {% url 'faq' as faq_url %}
+              {% sidebar_section request.path as section %}
+              <div class="flex items-center gap-1">
+                <ul class="flex-1 min-w-0">
+                  {% include "app/components/sidebar_link.html" with url=account_url label=_("Settings") icon="app/icons/settings.svg" active=section|str_equals:"settings" %}
+                </ul>
+                <form method="post" action="{% url 'account_logout' %}">
                   {% csrf_token %}
-                  <button type="submit"
-                          class="w-full flex items-center space-x-3 px-4 py-2 rounded-md text-gray-400 hover:bg-[#23272b] hover:text-white transition-colors duration-200 text-sm cursor-pointer">
+                  <button type="submit" title="{% trans "Logout" %}" aria-label="{% trans "Logout" %}"
+                          class="w-9 h-9 grid place-items-center rounded-md text-gray-400 hover:bg-[#23272b] hover:text-white transition-colors duration-200 cursor-pointer">
                     {% include "app/icons/logout.svg" with classes="w-5 h-5" %}
-
-                    <span>{% trans "Logout" %}</span>
                   </button>
                 </form>
+              </div>
+              <div class="mt-2 px-3 flex items-center gap-2 text-xs text-gray-500">
+                <a href="{{ getting_started_url }}" class="hover:text-white {% if request.path == getting_started_url %}text-indigo-300{% endif %}">{% translate "Kom i gang" %}</a>
+                <span aria-hidden="true">·</span>
+                <a href="{{ faq_url }}" class="hover:text-white {% if request.path == faq_url %}text-indigo-300{% endif %}">{% trans "FAQ" %}</a>
+                {% if ADMIN_ENABLED and request.user.is_staff %}
+                  <span aria-hidden="true">·</span>
+                  <a href="{% url 'admin:index' %}" class="hover:text-white">{% translate "Admin" %}</a>
+                {% endif %}
               </div>
             </div>
           {% endblock sidebar_logout %}
@@ -246,62 +181,37 @@
 
                 </button>
 
-                {# Define search type from current media type (if it exists) or last search type #}
-                {% if media_type == MediaTypes.SEASON.value %}
-                  {% firstof MediaTypes.TV.value as search_type %}
-                {% else %}
-                  {% firstof media_type user.last_search_type as search_type %}
-                {% endif %}
-
                 {# Search bar #}
                 {% block search_bar %}
-                  <div class="relative w-full max-w-2xl">
-                    <form method="get"
-                          action="{% url 'search' %}"
-                          x-data=" { isOpen: false, selectedType: { display: '{{ search_type|media_type_readable_plural }}', value: '{{ search_type }}' }, mediaTypes: {% get_search_media_types user as search_types %}{{ search_types }}, getPlaceholder() { return `Search ${this.selectedType.display.toLowerCase()}...` } }">
-                      <div class="flex">
-                        <div class="relative grow">
-                          {# Search input #}
-                          <input type="search"
-                                 id="global-search"
-                                 name="q"
-                                 value="{{ request.GET.q }}"
-                                 :placeholder="getPlaceholder()"
-                                 class="w-full py-2 pl-10 pr-4 text-sm text-gray-300 bg-[#272c31] rounded-l-md focus:outline-none focus:ring-2 focus:ring-[#4a9eff] focus:ring-inset placeholder-gray-500">
-                          <button type="submit"
-                                  class="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-white transition-colors duration-200 focus:outline-none cursor-pointer">
-                            {% include "app/icons/magnifying-glass.svg" with classes="w-5 h-5" %}
-
-                          </button>
-                        </div>
-
-                        <input type="hidden" name="media_type" :value="selectedType.value">
-
-                        {# Media type dropdown #}
-                        <button type="button"
-                                @click="isOpen = !isOpen"
-                                @click.away="isOpen = false"
-                                class="flex items-center justify-between max-w-27.5 sm:max-w-none sm:w-32 px-2 sm:px-4 py-2 text-sm text-gray-300 bg-[#272c31] rounded-r-md focus:outline-none focus:ring-2 focus:ring-[#4a9eff] focus:ring-inset hover:bg-[#2a2e33] transition-colors duration-200 cursor-pointer">
-                          <span class="truncate sm:whitespace-normal" x-text="selectedType.display"></span>
-                          {% include "app/icons/chevron-down.svg" with classes="w-4 h-4 ml-2" %}
-
+                  {% trans "Search" as search_placeholder_prefix %}
+                  <div class="relative w-full max-w-2xl"
+                       x-data="{ open: false }"
+                       @click.outside="open = false"
+                       @keydown.escape="open = false">
+                    <form method="get" action="{% url 'search' %}" role="search">
+                      <div class="relative">
+                        {# One box for films, series and people; the results page filters #}
+                        <input type="search"
+                               id="global-search"
+                               name="q"
+                               value="{{ request.GET.q }}"
+                               autocomplete="off"
+                               placeholder="{% translate 'Søg film, serier og personer …' %}"
+                               aria-label="{% trans 'Search' %}"
+                               hx-get="{% url 'search_suggest' %}"
+                               hx-trigger="input changed delay:250ms, focus once"
+                               hx-target="#search-suggest"
+                               hx-swap="innerHTML"
+                               hx-sync="this:replace"
+                               @input="open = true"
+                               @focus="open = true"
+                               class="w-full py-2 pl-10 pr-4 text-sm text-gray-300 bg-[#272c31] rounded-md focus:outline-none focus:ring-2 focus:ring-[#4a9eff] focus:ring-inset placeholder-gray-500">
+                        <button type="submit"
+                                aria-label="{% trans 'Search' %}"
+                                class="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-white transition-colors duration-200 focus:outline-none cursor-pointer">
+                          {% include "app/icons/magnifying-glass.svg" with classes="w-5 h-5" %}
                         </button>
-                        <ul x-cloak
-                            x-show="isOpen"
-                            @keydown.escape.window="isOpen = false"
-                            x-transition:enter="transition ease-out duration-100"
-                            x-transition:enter-start="transform opacity-0 scale-95"
-                            x-transition:enter-end="transform opacity-100 scale-100"
-                            x-transition:leave="transition ease-in duration-75"
-                            x-transition:leave-start="transform opacity-100 scale-100"
-                            x-transition:leave-end="transform opacity-0 scale-95"
-                            class="absolute z-20 py-1 mt-12 overflow-auto text-sm text-gray-300 bg-[#2a2e33] rounded-md shadow-lg right-0 w-32">
-                          <template x-for="type in mediaTypes" :key="type.value">
-                            <li @click="selectedType = type; isOpen = false"
-                                class="px-4 py-2 cursor-pointer hover:bg-[#343a40] transition duration-150 ease-in-out"
-                                x-text="type.display"></li>
-                          </template>
-                        </ul>
+                        <div id="search-suggest" x-show="open" x-cloak></div>
                       </div>
                     </form>
                   </div>
@@ -316,6 +226,41 @@
               {% endblock content %}
             </div>
           </main>
+          {% if user.is_authenticated %}
+            {# Phones: the main pages one tap away at the bottom of the screen #}
+            <style>
+              .th-bottom-nav { display: none; }
+              @media (max-width: 1023px) {
+                .th-bottom-nav {
+                  display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+                  background: rgba(24, 26, 27, 0.96); border-top: 1px solid #2c3136;
+                  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+                  backdrop-filter: blur(8px);
+                }
+                .th-bottom-nav a {
+                  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
+                  font-size: 10px; color: #9ca3af; padding: 4px 0; position: relative;
+                }
+                .th-bottom-nav a.on { color: #fff; }
+                .th-bottom-nav a.on svg { color: #818cf8; }
+                .th-bottom-nav .th-dot { position: absolute; top: 3px; left: calc(50% + 8px); width: 8px; height: 8px; border-radius: 9999px; background: #818cf8; box-shadow: 0 0 0 2px #181a1b; }
+                main { padding-bottom: 72px; }
+              }
+            </style>
+            {% url 'home' as nav_home %}{% url 'latest_tracked' as nav_latest %}{% url 'silo_notifications' as nav_notes %}{% url 'statistics' as nav_stats %}{% url 'getting_started' as nav_start %}{% url 'discover' as nav_discover %}
+            {% url 'planned' as nav_planned %}{% url 'friends' as nav_friends %}
+            {% sidebar_section request.path as nav_section %}
+            <nav class="th-bottom-nav" aria-label="{% translate 'Hovedmenu' %}">
+              <a href="{{ nav_home }}" class="{% if nav_section == 'home' %}on{% endif %}">{% include "app/icons/house.svg" with classes="w-5 h-5" %}<span>{% translate "Hjem" %}</span></a>
+              <a href="{{ nav_discover }}" class="{% if nav_section == 'discover' %}on{% endif %}">{% include "app/icons/compass.svg" with classes="w-5 h-5" %}<span>{% translate "Opdag" %}</span></a>
+              <a href="{{ nav_planned }}" class="{% if nav_section == 'planned' %}on{% endif %}">{% include "app/icons/calendar.svg" with classes="w-5 h-5" %}<span>{% translate "Planlagt" %}</span></a>
+              <a href="{{ nav_friends }}" class="{% if nav_section == 'friends' %}on{% endif %}">{% include "app/icons/persons.svg" with classes="w-5 h-5" %}<span>{% translate "Venner" %}</span>
+                {% friend_requests_badge as nav_friend_badge %}{% if nav_friend_badge %}<span class="th-dot" aria-hidden="true"></span>{% endif %}</a>
+              {# Mig: the rest (library, messages, statistics, settings) in the side menu #}
+              <a href="#" role="button" @click.prevent="isMobileMenuOpen = true" class="{% if nav_section and nav_section in 'messages,stats,latest,lists,requests,settings' %}on{% endif %}">{% include "app/icons/person.svg" with classes="w-5 h-5" %}<span>{% translate "Mig" %}</span>
+                {% if user.silo_profile_id %}{% silo_unread_badge as nav_silo_badge %}{% if nav_silo_badge %}<span class="th-dot" aria-hidden="true"></span>{% endif %}{% endif %}</a>
+            </nav>
+          {% endif %}
         </div>
       </div>
     {% endblock body %}
@@ -335,7 +280,7 @@
     <script>
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/static/js/serviceworker.js')
+          navigator.serviceWorker.register('/serviceworker.js', { scope: '/' })
             .then((registration) => {
               console.log('SW registered: ', registration);
             })
@@ -348,5 +293,26 @@
 
     <script src="{% static 'js/mediaStatusDateHandler.js' %}{% get_static_file_mtime 'js/mediaStatusDateHandler.js' %}"></script>
     <script src="{% static 'js/searchShortcut.js' %}{% get_static_file_mtime 'js/searchShortcut.js' %}"></script>
+    {% if user.is_authenticated %}
+      {# Chrome/Edge load a page when a link is hovered or touched, so it opens at once. Only plain pages: nothing that changes anything, no admin, no downloads. #}
+      <script type="speculationrules">
+        {
+          "prefetch": [{
+            "where": {"and": [
+              {"href_matches": "/*"},
+              {"not": {"href_matches": [
+                "/*\\?*", "/*#*",
+                "/logout*", "/accounts/*", "/admin/*", "/api/*", "/bridge/*", "/mail/*",
+                "/test_notification*", "/push/*", "/export/*", "/import/*",
+                "/silo/import*", "/silo/export*", "/velkommen/*", "/signup/*",
+                "/settings/import*", "/settings/export*", "/select2/*", "/static/*"
+              ]}},
+              {"not": {"selector_matches": "[download], [target=_blank], [hx-get], [hx-post], [data-no-prefetch]"}}
+            ]},
+            "eagerness": "moderate"
+          }]
+        }
+      </script>
+    {% endif %}
   </body>
 </html>

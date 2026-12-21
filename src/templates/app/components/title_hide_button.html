@@ -1,0 +1,13 @@
+{% load i18n %}
+<button type="button" id="title-hide"
+        class="w-full flex items-center gap-x-3 px-4 py-3 text-sm text-gray-200 hover:bg-[#343a40] transition-colors duration-200 cursor-pointer"
+        hx-post="{% url 'discover_hide' %}" hx-target="this" hx-swap="outerHTML"
+        hx-vals='{"media_type": "{{ media_type }}", "tmdb_id": "{{ tmdb_id }}", "title": "{{ title|escapejs }}", "page": "1"{% if hidden %}, "undo": "1"{% endif %}}'
+        hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <span class="flex items-center justify-center w-8 h-8 rounded-md {% if hidden %}bg-amber-500/15 text-amber-400{% else %}bg-gray-500/15 text-gray-400{% endif %} shrink-0">
+    {% include "app/icons/eye-off.svg" with classes="w-4 h-4" %}
+  </span>
+  <span class="font-medium text-left">
+    {% if hidden %}{% translate "Ikke interesseret" %}<span class="block text-xs text-gray-400 font-normal">{% translate "Vises ikke i forslag. Tryk for at fortryde." %}</span>{% else %}{% translate "Ikke interesseret" %}{% endif %}
+  </span>
+</button>

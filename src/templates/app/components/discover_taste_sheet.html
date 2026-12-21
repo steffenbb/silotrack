@@ -1,0 +1,97 @@
+{% load i18n l10n %}
+{% url 'discover' as discover_url %}
+{# "Din smag": what Opdag knows about the user's taste, and how to change it #}
+<div class="space-y-6 text-sm">
+  {% if welcome %}
+    <div class="rounded-xl p-4 bg-gradient-to-br from-indigo-600/30 to-fuchsia-600/20 ring-1 ring-indigo-400/30">
+      <p class="text-base font-bold text-white">{% translate "Velkommen til Opdag" %}</p>
+      <p class="mt-1 text-gray-200">{% translate "Opdag foreslår titler fra din Silo ud fra det du har set og givet stjerner. Her kan du se hvad vi har lært om din smag, og gøre forslagene endnu bedre. Du finder det igen under Din smag øverst." %}</p>
+    </div>
+  {% endif %}
+
+  <div class="rounded-xl p-4 bg-[#2a2f35] ring-1 ring-white/5 flex items-center gap-4">
+    <div class="min-w-0 flex-1">
+      <p class="font-semibold text-white">{% translate "Hurtig smagstest" %}</p>
+      <p class="text-gray-400">{% translate "Ti kendte titler: tommel op eller ned. Det tager et minut og gør forslagene meget bedre." %}</p>
+    </div>
+    <button type="button" hx-get="{% url 'discover_quick' %}" hx-target="#taste-body" hx-swap="innerHTML"
+            class="shrink-0 px-4 py-2 rounded-lg bg-gradient-to-r from-indigo-600 to-fuchsia-600 hover:from-indigo-500 hover:to-fuchsia-500 font-semibold text-white cursor-pointer">{% translate "Start" %}</button>
+  </div>
+
+  {% if taste.ready %}
+    {% if taste.genres %}
+      <div>
+        <p class="text-xs uppercase tracking-wide text-gray-500 mb-2">{% translate "Dine genrer" %}</p>
+        <div class="space-y-1.5">
+          {% for g in taste.genres %}
+            <a href="{{ discover_url }}?genre={{ g.key }}" class="group flex items-center gap-3">
+              <span class="w-28 shrink-0 text-gray-200 group-hover:text-white truncate">{{ g.label }}</span>
+              <span class="flex-1 h-2 rounded-full bg-white/5 overflow-hidden"><span class="block h-full rounded-full bg-gradient-to-r from-indigo-500 to-fuchsia-500" style="width: {{ g.strength|unlocalize }}%;"></span></span>
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+    {% if themes %}
+      <div>
+        <p class="text-xs uppercase tracking-wide text-gray-500 mb-2">{% translate "Temaer du vender tilbage til" %}</p>
+        <div class="flex flex-wrap gap-2">
+          {% for key, label, recent in themes %}<a href="{{ discover_url }}?tema={{ key }}" class="px-3 py-1 rounded-full bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-100"{% if recent %} title="{% translate 'Mere af det på det seneste' %}"{% endif %}>{{ label }}{% if recent %} <span class="text-indigo-300" aria-label="{% translate 'mere på det seneste' %}">↑</span>{% endif %}</a>{% endfor %}
+        </div>
+      </div>
+    {% endif %}
+    <div class="grid gap-5 sm:grid-cols-2">
+      {% if taste.decades %}
+        <div>
+          <p class="text-xs uppercase tracking-wide text-gray-500 mb-2">{% translate "Årtier" %}</p>
+          <div class="flex flex-wrap gap-2">{% for d in taste.decades %}<a href="{{ discover_url }}?decade={{ d.key|unlocalize }}" class="px-3 py-1 rounded-full bg-white/5 hover:bg-white/10 text-gray-200">{{ d.label }}</a>{% endfor %}</div>
+        </div>
+      {% endif %}
+      {% if taste.countries %}
+        <div>
+          <p class="text-xs uppercase tracking-wide text-gray-500 mb-2">{% translate "Lande" %}</p>
+          <div class="flex flex-wrap gap-2">{% for c in taste.countries %}<a href="{{ discover_url }}?country={{ c.key }}" class="px-3 py-1 rounded-full bg-white/5 hover:bg-white/10 text-gray-200">{{ c.label }}</a>{% endfor %}</div>
+        </div>
+      {% endif %}
+    </div>
+    {% if taste.directors %}
+      <div>
+        <p class="text-xs uppercase tracking-wide text-gray-500 mb-2">{% translate "Dine instruktører" %}</p>
+        <div class="flex flex-wrap gap-2">{% for d in taste.directors %}<a href="{% url 'person_short' d.id %}" class="px-3 py-1 rounded-full bg-white/5 hover:bg-white/10 text-gray-200">{{ d.name }} <span class="text-gray-500">{{ d.count }}</span></a>{% endfor %}</div>
+      </div>
+    {% endif %}
+  {% else %}
+    <p class="text-gray-400">{% translate "Vi kender ikke din smag så godt endnu. Tag smagstesten, eller vælg et par titler du kan lide." %}</p>
+  {% endif %}
+
+  <div>
+    <p class="text-xs uppercase tracking-wide text-gray-500 mb-1">{% translate "Aldrig vis mig" %}</p>
+    <p class="text-gray-400 mb-2">{% translate "Tryk på en genre, så foreslår Opdag den aldrig. Tryk igen for at fortryde." %}</p>
+    <div class="flex flex-wrap gap-2">
+      {% for g in genres %}{% include "app/components/discover_never_chip.html" %}{% endfor %}
+    </div>
+  </div>
+
+  {% if hidden %}
+    <div>
+      <p class="text-xs uppercase tracking-wide text-gray-500 mb-2">{% translate "Titler du har skjult" %}</p>
+      <div class="divide-y divide-white/5 rounded-xl bg-[#2a2f35] ring-1 ring-white/5">
+        {% for h in hidden %}
+          <div class="flex items-center gap-3 px-3 py-2">
+            {% if h.image %}<img src="{{ h.image }}" alt="" class="w-7 h-10 rounded object-cover">{% else %}<span class="w-7 h-10 rounded bg-white/5"></span>{% endif %}
+            <span class="min-w-0 flex-1 truncate text-gray-200">{{ h.title|default:h.tmdb_id }}</span>
+            <button type="button" class="shrink-0 text-indigo-300 hover:text-white cursor-pointer"
+                    hx-post="{% url 'discover_hide' %}" hx-target="closest div" hx-swap="outerHTML"
+                    hx-vals='{"media_type": "{{ h.media_type }}", "tmdb_id": "{{ h.tmdb_id }}", "undo": "1", "sheet": "1"}'
+                    hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>{% translate "Vis igen" %}</button>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/5">
+    <a href="{% url 'taste_picker' %}?next={{ discover_url|urlencode }}" class="font-semibold text-indigo-300 hover:text-white">{% translate "Vælg titler du kan lide →" %}</a>
+    <a href="{{ discover_url }}" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold">{% translate "Færdig" %}</a>
+  </div>
+</div>

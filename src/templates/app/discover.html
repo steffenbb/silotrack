@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+{% load app_tags i18n %}
+
+{% block title %}
+  {% translate "Opdag" %} - {{ APP_NAME }}
+{% endblock title %}
+
+{% block content %}
+  <div class="max-w-7xl mx-auto space-y-6" data-home-cache-key="{% page_cache_key %}"
+       x-data="{ surprise: false, filters: false, taste: {{ open_taste|yesno:'true,false' }} }"
+       @keydown.escape.window="surprise = false; filters = false; taste = false">
+
+    {# Header: title, search, filters, taste and the dice #}
+    <div class="space-y-3">
+      <div class="flex items-center justify-between gap-3">
+        <h1 class="text-2xl sm:text-3xl font-bold text-white flex items-center gap-3">
+          {% include "app/icons/compass.svg" with classes="w-7 h-7 text-indigo-400" %}{% translate "Opdag" %}
+        </h1>
+        {% if has_index %}
+          <button type="button" @click="taste = true"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-semibold text-indigo-200 bg-indigo-500/15 ring-1 ring-indigo-400/30 hover:bg-indigo-500/25 cursor-pointer"
+                  hx-get="{% url 'discover_taste_sheet' %}" hx-target="#taste-body" hx-swap="innerHTML">
+            {% include "app/icons/sparkles.svg" with classes="w-4 h-4" %}{% translate "Din smag" %}
+          </button>
+        {% endif %}
+      </div>
+      <div class="flex gap-2">
+        <div class="relative flex-1 md:max-w-sm" x-data="{ open: false }" @click.outside="open = false">
+          <input type="search" name="q" placeholder="{% translate 'Find instruktør eller skuespiller' %}"
+                 class="w-full bg-[#2a2f35] text-sm text-white placeholder-gray-500 rounded-lg pl-9 pr-3 py-2.5 ring-1 ring-white/5 focus:ring-indigo-500 focus:outline-none"
+                 hx-get="{% url 'people_search' %}" hx-trigger="input changed delay:300ms, search" hx-target="#people-found"
+                 @focus="open = true" @input="open = true" autocomplete="off">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">{% include "app/icons/person.svg" with classes="w-4 h-4" %}</span>
+          <div id="people-found" x-show="open" x-cloak class="absolute z-30 mt-2 w-full"></div>
+        </div>
+        {% if has_index %}
+          <button type="button" @click="filters = true"
+                  class="relative shrink-0 inline-flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-semibold ring-1 cursor-pointer {% if filter_count %}bg-indigo-600/20 ring-indigo-500 text-indigo-100{% else %}bg-[#2a2f35] ring-white/5 text-gray-200 hover:text-white{% endif %}">
+            {% include "app/icons/horizontal-sliders.svg" with classes="w-4 h-4" %}<span class="hidden xs:inline">{% translate "Filtre" %}</span>
+            {% if filter_count %}<span class="min-w-5 h-5 px-1 grid place-items-center rounded-full bg-indigo-500 text-[11px] text-white">{{ filter_count }}</span>{% endif %}
+          </button>
+          <button type="button" @click="surprise = true" title="{% translate 'Overrask mig' %}" aria-label="{% translate 'Overrask mig' %}"
+                  class="shrink-0 inline-flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-lg text-sm font-semibold text-white shadow-lg cursor-pointer bg-gradient-to-r from-indigo-600 to-fuchsia-600 hover:from-indigo-500 hover:to-fuchsia-500"
+                  hx-get="{% url 'discover_surprise' %}?{{ filters.query }}" hx-target="#surprise-body" hx-swap="innerHTML">
+            {% include "app/icons/dice.svg" with classes="w-4 h-4" %}<span class="hidden sm:inline">{% translate "Overrask mig" %}</span>
+          </button>
+        {% endif %}
+      </div>
+
+      {% if has_index %}
+        {# Search by mood, in the user's own words (app.mood_search) #}
+        <form method="get" action="{% url 'discover' %}" class="space-y-2" hx-boost="true" hx-target="body" hx-swap="outerHTML show:none">
+          <div class="relative max-w-xl">
+            <input type="search" name="stemning" value="{{ filters.asked|default:filters.mood }}" maxlength="80"
+                   placeholder="{% translate 'Hvad er du i humør til? Fx noget hyggeligt med hunde' %}"
+                   class="w-full bg-[#2a2f35] text-sm text-white placeholder-gray-500 rounded-lg pl-9 pr-3 py-2.5 ring-1 ring-white/5 focus:ring-indigo-500 focus:outline-none">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-indigo-300">{% include "app/icons/sparkles.svg" with classes="w-4 h-4" %}</span>
+          </div>
+          {% if not filters.mood %}
+            <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-400">
+              <span>{% translate "Prøv:" %}</span>
+              {% for example in mood_examples %}<a href="?stemning={{ example|urlencode }}" class="text-indigo-300 hover:text-indigo-200">{{ example }}</a>{% endfor %}
+            </div>
+          {% endif %}
+        </form>
+        {# Moods and the user's saved filter sets: one swipeable line #}
+        <div class="th-chips flex gap-2 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 pb-1" hx-boost="true" hx-target="body" hx-swap="outerHTML show:none">
+          {% for s in saved %}
+            <a href="?{{ s.query }}" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm ring-1 {% if s.query == filters.query %}bg-indigo-500 ring-indigo-400 text-white font-semibold{% else %}bg-amber-500/10 ring-amber-400/30 text-amber-200 hover:bg-amber-500/20{% endif %}">
+              {% include "app/icons/star.svg" with classes="w-3.5 h-3.5" %}{{ s.name }}
+            </a>
+          {% endfor %}
+          {% for m in moods %}
+            <a href="{% if filters.preset == m.key %}{% url 'discover' %}{% else %}?{{ m.query }}{% endif %}"
+               class="shrink-0 px-3 py-1.5 rounded-full text-sm ring-1 transition {% if filters.preset == m.key %}bg-indigo-600 ring-indigo-500 text-white font-semibold{% else %}bg-[#2a2f35] ring-white/5 text-gray-300 hover:text-white hover:ring-white/20{% endif %}">{{ m.label }}</a>
+          {% endfor %}
+        </div>
+        {# Themes from the plots (integrations.tags): a second line #}
+        <div class="th-chips flex items-center gap-2 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 pb-1" hx-boost="true" hx-target="body" hx-swap="outerHTML show:none">
+          <span class="shrink-0 text-xs uppercase tracking-wide text-gray-500">{% translate "Temaer" %}</span>
+          {% for m in theme_chips %}
+            <a href="{% if filters.preset == m.key %}{% url 'discover' %}{% else %}?{{ m.query }}{% endif %}"
+               class="shrink-0 px-3 py-1 rounded-full text-xs ring-1 transition {% if filters.preset == m.key %}bg-indigo-600 ring-indigo-500 text-white font-semibold{% else %}bg-[#2a2f35] ring-white/5 text-gray-400 hover:text-white hover:ring-white/20{% endif %}">{{ m.label }}</a>
+          {% endfor %}
+        </div>
+        {% if snapshot_made and not filters.active %}
+          <p id="opdag-snapshot" class="text-xs text-gray-500">{% blocktranslate trimmed with made=snapshot_made|date:"H:i" next=snapshot_next|date:"H:i" %}Dine forslag er fra kl. {{ made }} og opdateres igen kl. {{ next }}.{% endblocktranslate %}</p>
+        {% endif %}
+      {% endif %}
+    </div>
+
+    {% if not connected %}
+      <div class="rounded-xl bg-[#2a2f35] p-5 text-sm text-gray-300">
+        {% translate "Forbind Silo under Indstillinger, så viser Opdag hvad du kan se, med en afspil-knap på hver titel." %}
+      </div>
+    {% elif not has_index %}
+      <div class="rounded-xl bg-[#2a2f35] p-5 flex items-center gap-4">
+        <div class="w-8 h-8 rounded-full border-2 border-indigo-400 border-t-transparent animate-spin"></div>
+        <div class="text-sm text-gray-300">
+          <p class="font-semibold text-white">{% translate "Vi læser hvad der er i din Silo" %}</p>
+          <p>{% translate "Første gang tager det et par minutter. Siden opdaterer sig selv." %}</p>
+        </div>
+        <div hx-get="{% url 'discover' %}" hx-trigger="every 20s" hx-target="body" hx-select="body" hx-swap="outerHTML"></div>
+      </div>
+    {% endif %}
+
+    {% if has_index %}
+      <div id="discover-main">
+        {% if filters.active %}
+          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4" x-data="{ saving: false }">
+            <h2 class="text-lg font-semibold text-white">
+              {% if filters.mood %}“{{ filters.mood }}” · {% endif %}{% if theme_label %}{% blocktranslate with theme=theme_label %}Fordi du kan lide {{ theme }}{% endblocktranslate %} · {% elif preset_label %}{{ preset_label }} · {% endif %}{% if filters.where == "missing" %}{% translate "Kan ønskes" %}{% else %}{% blocktranslate count total=total %}{{ total }} titel{% plural %}{{ total }} titler{% endblocktranslate %}{% endif %}
+            </h2>
+            <div class="flex items-center gap-3 text-sm">
+              <button type="button" x-show="!saving" @click="saving = true; $nextTick(() => $refs.name.focus())" class="inline-flex items-center gap-1.5 text-amber-300 hover:text-amber-200 cursor-pointer">
+                {% include "app/icons/star.svg" with classes="w-4 h-4" %}{% translate "Gem som genvej" %}
+              </button>
+              <form x-show="saving" x-cloak method="post" action="{% url 'discover_save_filters' %}" class="flex items-center gap-2">
+                {% csrf_token %}
+                <input type="hidden" name="query" value="{{ filters.query }}">
+                <input x-ref="name" name="name" maxlength="40" required placeholder="{% translate 'Fx Fredagsfilm' %}"
+                       class="w-36 bg-[#2a2f35] text-sm text-white placeholder-gray-500 rounded-lg px-3 py-1.5 ring-1 ring-white/10 focus:ring-indigo-500 focus:outline-none">
+                <button class="px-3 py-1.5 rounded-lg bg-indigo-500 text-white font-semibold cursor-pointer">{% translate "Gem" %}</button>
+              </form>
+              <a href="{% url 'discover' %}" class="text-indigo-400 hover:underline" hx-boost="true">{% translate "Nulstil" %}</a>
+            </div>
+          </div>
+          {% if filters.understood %}
+            <p class="mb-2 text-xs text-gray-400" id="mood-understood">{% translate "Forstået som:" %} {% for label in filters.understood_labels %}<span class="inline-block px-2 py-0.5 mr-1 rounded-full bg-[#2a2f35] ring-1 ring-white/5 text-gray-300">{{ label }}</span>{% endfor %}{% if filters.mood %} + „{{ filters.mood }}“{% endif %}</p>
+          {% endif %}
+          {% if books_mood_url %}
+            <p class="mb-2 text-xs"><a href="{{ books_mood_url }}" target="_blank" rel="noopener" class="text-amber-300 hover:underline">🎧 {% translate "Bøger med samme stemning i BookHyggeren" %} →</a></p>
+          {% endif %}
+          {% if mood_simple %}
+            <p class="mb-4 text-xs text-gray-400">{% translate "Simpel søgning lige nu: vi leder efter ordene i titler og handlinger. Søgning på stemning er tilbage senere." %}</p>
+          {% endif %}
+          <div class="grid grid-cols-2 xs:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-3 gap-y-5">
+            {% include "app/components/discover_results.html" %}
+          </div>
+        {% else %}
+          {# Personal first, general further down; rows with nothing to show stay empty #}
+          <div class="flex flex-col gap-8" id="opdag-rows" data-seen-url="{% url 'discover_seen' %}" data-csrf="{{ csrf_token }}">
+            <section data-home-cache="d-pick" data-row="pick" style="order: -3" hx-get="{% url 'discover_section' 'pick' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"><div class="th-skel h-56 sm:h-72 rounded-2xl"></div></section>
+            <section data-home-cache="d-match" data-row="match" style="order: -2" hx-get="{% url 'discover_section' 'match' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML">{% include "app/components/home_skeleton.html" %}</section>
+            <section data-home-cache="d-after" data-row="after" style="order: -1" hx-get="{% url 'discover_section' 'after' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"></section>
+            <section data-home-cache="d-new-for-you" data-row="new-for-you" style="order: {{ row_order|get_item:'new-for-you'|default:0 }}" hx-get="{% url 'home_new_for_you' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"></section>
+            <section data-home-cache="d-themes" data-row="themes" style="order: {{ row_order|get_item:'themes'|default:0 }}" hx-get="{% url 'discover_section' 'themes' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"></section>
+            <section data-home-cache="d-rated" data-row="rated" style="order: {{ row_order|get_item:'rated'|default:0 }}" hx-get="{% url 'discover_section' 'rated' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"></section>
+            <section id="d-two" data-home-cache="d-two" data-row="two" style="order: {{ row_order|get_item:'two'|default:0 }}" hx-get="{% url 'discover_section' 'two' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"></section>
+            <section data-home-cache="d-friends" data-row="friends" style="order: {{ row_order|get_item:'friends'|default:0 }}" hx-get="{% url 'discover_section' 'friends' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"></section>
+            <section data-home-cache="d-people" data-row="people" style="order: 100" hx-get="{% url 'discover_section' 'people' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"></section>
+            <section data-home-cache="d-collections" data-row="collections" style="order: 101" hx-get="{% url 'discover_section' 'collections' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"></section>
+            <section data-home-cache="d-kort" data-row="kort" style="order: {{ row_order|get_item:'kort'|default:0 }}" hx-get="{% url 'discover_section' 'preset' %}?key=kort" hx-trigger="load, homerefresh" hx-swap="innerHTML"></section>
+            <section data-home-cache="d-klassikere" data-row="klassikere" style="order: {{ row_order|get_item:'klassikere'|default:0 }}" hx-get="{% url 'discover_section' 'preset' %}?key=klassikere" hx-trigger="load, homerefresh" hx-swap="innerHTML"></section>
+            <section data-home-cache="d-gems" data-row="gems" style="order: {{ row_order|get_item:'gems'|default:0 }}" hx-get="{% url 'discover_section' 'gems' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"></section>
+            <section data-home-cache="d-boble" data-row="boble" style="order: {{ row_order|get_item:'boble'|default:0 }}" hx-get="{% url 'discover_section' 'preset' %}?key=boble" hx-trigger="load, homerefresh" hx-swap="innerHTML"></section>
+            <section data-home-cache="d-planlagt" data-row="planlagt" style="order: 102" hx-get="{% url 'discover_section' 'preset' %}?key=planlagt" hx-trigger="load, homerefresh" hx-swap="innerHTML"></section>
+            <section data-home-cache="d-popular" data-row="popular" style="order: {{ row_order|get_item:'popular'|default:0 }}" hx-get="{% url 'home_popular' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"></section>
+            <section data-home-cache="d-top" data-row="top" style="order: 103" hx-get="{% url 'discover_section' 'top' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"></section>
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    {# Sheets: filters, Din smag, Overrask mig #}
+    <div x-show="filters" x-cloak x-transition.opacity class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 pb-16 sm:p-6" @click.self="filters = false">
+      <div class="w-full sm:max-w-2xl max-h-[88vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-[#1f2328] ring-1 ring-white/10 shadow-2xl p-5">
+        <div class="flex items-center justify-between mb-4">
+          <p class="text-base font-semibold text-white">{% translate "Filtre" %}</p>
+          <button type="button" class="w-8 h-8 grid place-items-center rounded-full text-gray-400 hover:text-white hover:bg-white/10 cursor-pointer" @click="filters = false" aria-label="{% translate 'Luk' %}">{% include "app/icons/x.svg" with classes="w-4 h-4" %}</button>
+        </div>
+        {% include "app/components/discover_filters.html" %}
+      </div>
+    </div>
+
+    <div x-show="taste" x-cloak x-transition.opacity class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 pb-16 sm:p-6" @click.self="taste = false">
+      <div class="w-full sm:max-w-2xl max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-[#1f2328] ring-1 ring-white/10 shadow-2xl">
+        <div class="sticky top-0 z-10 flex items-center justify-between px-5 pt-4 pb-2 bg-[#1f2328]">
+          <p class="text-base font-semibold text-white flex items-center gap-2">{% include "app/icons/sparkles.svg" with classes="w-4 h-4 text-indigo-300" %}{% translate "Din smag" %}</p>
+          <button type="button" class="w-8 h-8 grid place-items-center rounded-full text-gray-400 hover:text-white hover:bg-white/10 cursor-pointer" @click="taste = false" aria-label="{% translate 'Luk' %}">{% include "app/icons/x.svg" with classes="w-4 h-4" %}</button>
+        </div>
+        <div id="taste-body" class="px-5 pb-5"
+             {% if open_taste %}hx-get="{% url 'discover_taste_sheet' %}{% if welcome %}?welcome=1{% endif %}" hx-trigger="load"{% endif %}>
+          <div class="th-skel" style="height: 280px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div x-show="surprise" x-cloak x-transition.opacity class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 pb-16 sm:p-6" @click.self="surprise = false">
+      <div class="w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-[#1f2328] ring-1 ring-white/10 shadow-2xl">
+        <div class="flex items-center justify-between px-5 pt-4">
+          <p class="text-sm font-semibold text-gray-300 flex items-center gap-2">{% include "app/icons/dice.svg" with classes="w-4 h-4 text-fuchsia-400" %}{% translate "Forslag til i aften" %}</p>
+          <button type="button" class="w-8 h-8 grid place-items-center rounded-full text-gray-400 hover:text-white hover:bg-white/10 cursor-pointer" @click="surprise = false" aria-label="{% translate 'Luk' %}">{% include "app/icons/x.svg" with classes="w-4 h-4" %}</button>
+        </div>
+        <div id="surprise-body" class="p-5">
+          <div class="th-skel" style="height: 280px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    // Count a card as shown only once it has been on screen for a moment, and
+    // note which row a title was opened from (app.impressions).
+    (function () {
+      const rows = document.getElementById("opdag-rows");
+      if (!rows || !("IntersectionObserver" in window)) return;
+      const url = rows.dataset.seenUrl, csrf = rows.dataset.csrf;
+      const reported = new Set(), waiting = [], timers = new Map();
+      const rowOf = (el) => (el.closest("[data-row]") || {}).dataset?.row || "";
+      const idOf = (el) => el.id.slice(3);
+      function send(body) {
+        // keepalive: still sent when the click leaves the page
+        fetch(url, { method: "POST", body: JSON.stringify(body), credentials: "same-origin", keepalive: true,
+                     headers: { "Content-Type": "application/json", "X-CSRFToken": csrf } });
+      }
+      function flush() {
+        if (waiting.length) send({ seen: waiting.splice(0) });
+      }
+      const seen = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          const el = entry.target, key = idOf(el) + "|" + rowOf(el);
+          if (entry.isIntersecting && !reported.has(key)) {
+            timers.set(el, setTimeout(() => { reported.add(key); waiting.push([idOf(el), rowOf(el)]); }, 800));
+          } else if (!entry.isIntersecting && timers.has(el)) {
+            clearTimeout(timers.get(el));
+            timers.delete(el);
+          }
+        }
+      }, { threshold: 0.6 });
+      const watch = (root) => root.querySelectorAll('[id^="dc-"]').forEach((el) => seen.observe(el));
+      watch(rows);
+      rows.addEventListener("htmx:afterSwap", (event) => watch(event.target));
+      rows.addEventListener("click", (event) => {
+        const link = event.target.closest("a[href]");
+        const card = link && link.closest('[id^="dc-"]');
+        if (card) {
+          flush();
+          send({ opened: [idOf(card), rowOf(card)] });
+        }
+      });
+      setInterval(flush, 5000);
+      document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
+    })();
+  </script>
+{% endblock content %}

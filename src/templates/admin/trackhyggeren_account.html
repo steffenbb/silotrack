@@ -1,0 +1,138 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}
+  <div class="breadcrumbs"><a href="{% url 'admin:trackhyggeren_users' %}">‹ Konti</a> › {{ target.username }}</div>
+{% endblock breadcrumbs %}
+
+{% block content %}
+  <script>
+    function thCopy(button, text) {
+      navigator.clipboard.writeText(text);
+      const old = button.textContent;
+      button.textContent = "Kopieret";
+      setTimeout(() => { button.textContent = old; }, 1500);
+    }
+  </script>
+
+  <div class="module th-box">
+    <h2>{{ target.username }}{% if not target.is_active %} <small class="th-no">(deaktiveret)</small>{% endif %}</h2>
+    <p>
+      {% if target.silo_profile_id %}Silo-profil: <strong>{{ target.silo_profile_name|default:target.silo_profile_id }}</strong>{% else %}<span class="th-quiet">Ikke forbundet til Silo</span>{% endif %}
+      {% if key %} · Nøgle: <span class="{% if key.state == 'ok' %}th-yes{% else %}th-no{% endif %}">{{ key.label }}</span>{% endif %}
+    </p>
+    <p class="th-quiet">
+      Sidst logget ind {{ target.last_login|date:"j. M Y H:i"|default:"aldrig" }} ·
+      Silo-adgangskode {% if has_password %}<span class="th-yes">gemt</span>{% else %}<span class="th-no">ikke gemt</span>{% endif %}
+    </p>
+    {% if link %}
+      <p id="link">
+        Seneste velkomstlink:
+        {% if link.revoked %}tilbagekaldt{% elif not link.is_active %}udløbet{% else %}virker til {{ link.expires_at|date:"j. M H:i" }}{% endif %}
+        · {% if link.first_opened_at %}<span class="th-yes">åbnet {{ link.first_opened_at|date:"j. M H:i" }}</span>{% else %}<span class="th-no">ikke åbnet</span>{% endif %}
+      </p>
+    {% endif %}
+  </div>
+
+  <div class="module th-box th-form" id="welcome">
+    <h2>Velkomstmail</h2>
+    <p>
+      {% if welcome_mail %}
+        <span class="th-yes">Har fået en velkomstmail</span> {{ welcome_mail.created_at|date:"j. M Y" }} til {{ welcome_mail.to }} ({{ welcome_mail.status_label|lower }}).
+      {% else %}
+        <span class="th-no">Har ikke fået en velkomstmail.</span>
+      {% endif %}
+    </p>
+    <p class="th-quiet">
+      Laver et nyt velkomstlink (virker i 7 dage, gamle links stopper) med login, apps og hjælp.
+      {% if has_password %}Siden viser brugerens gemte Silo-adgangskode.{% else %}TrackHyggeren har ikke brugerens Silo-adgangskode, så siden beder dem bruge deres egen.{% endif %}
+      {% if target.email and mail_enabled %}Linket sendes til {{ target.email }}.{% else %}Brugeren har ingen e-mailadresse{% if target.email %} (eller mail er ikke sat op){% endif %}, så du kopierer linket eller beskeden og sender den selv.{% endif %}
+    </p>
+    <form method="post" onsubmit="return confirm('Lave et nyt velkomstlink til {{ target.username|escapejs }}{% if target.email and mail_enabled %} og sende det til {{ target.email|escapejs }}{% endif %}?')">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="welcome">
+      {% include "admin/partials/th_language_select.html" with prefix="welcome" keep=target_language %}
+      <input type="submit" class="default" value="{% if target.email and mail_enabled %}{% if welcome_mail %}Send velkomstmail igen{% else %}Send velkomstmail{% endif %}{% else %}Lav velkomstlink til at kopiere{% endif %}">
+    </form>
+    {% if link and link.is_active %}
+      <p style="margin-top: 12px;">Aktivt link, virker til {{ link.expires_at|date:"j. M H:i" }}:</p>
+      <input type="text" readonly class="th-url" value="{{ link_url }}" onclick="this.select()">
+      <div class="th-row">
+        <button type="button" data-text="{{ link_url }}" onclick="thCopy(this, this.dataset.text)">Kopiér link</button>
+        <button type="button" data-text="{{ link_message }}" onclick="thCopy(this, this.dataset.text)">Kopiér besked</button>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="module th-box">
+    <h2>Handlinger</h2>
+    <div class="th-actions-row">
+      {% include "admin/partials/th_user_actions.html" with target=target next=request.path %}
+    </div>
+  </div>
+
+  <div class="module th-box th-form">
+    <h2>E-mail</h2>
+    <form method="post" class="th-inline-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="email">
+      <input type="email" name="email" value="{{ target.email }}" placeholder="navn@eksempel.dk" aria-label="E-mailadresse">
+      <input type="submit" value="Gem">
+    </form>
+    <form method="post" class="th-check" style="margin-top: 10px;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="digest">
+      <label><input type="checkbox" name="weekly_digest" {% if target.weekly_digest_enabled %}checked{% endif %} onchange="this.form.submit()"> Får ugens overblik på mail</label>
+    </form>
+    {% if mail_enabled and target.email %}
+    <form method="post" style="margin-top: 10px;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="send_digest">
+      <input type="submit" value="Send ugens overblik nu" class="th-button-secondary">
+    </form>
+    {% endif %}
+  </div>
+
+  <div class="module th-box th-form">
+    <h2>Nulstil adgangskode</h2>
+    <p class="th-quiet">
+      Skift først adgangskoden i Silo. Skriv den samme her: TrackHyggeren tager den
+      i brug for kontoen, gemmer den til Silo-ændringer, stopper gamle velkomstlinks
+      og laver et nyt velkomstlink med den{% if target.email %}, som sendes til {{ target.email }}{% endif %}.
+    </p>
+    {% if not mail_enabled %}<p class="errornote">Mail er ikke sat op på serveren endnu; linket kan kun kopieres.</p>{% endif %}
+    <form method="post" autocomplete="off" onsubmit="return confirm('Give {{ target.username|escapejs }} den nye adgangskode og et nyt velkomstlink?')">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="password">
+      <p>
+        <label class="th-l" for="th-new-pass">Ny adgangskode</label>
+        <input type="text" name="password" id="th-new-pass" required minlength="8" autocomplete="off" spellcheck="false">
+      </p>
+      {% if not target.email %}
+        <p>
+          <label class="th-l" for="th-new-mail">E-mail til linket (valgfri)</label>
+          <input type="email" name="email" id="th-new-mail" placeholder="navn@eksempel.dk">
+        </p>
+      {% endif %}
+      <p><input type="submit" class="default th-wide" value="Gem og send nyt link"></p>
+    </form>
+  </div>
+
+  <div class="module">
+    <h2>Mails</h2>
+    <table style="width: 100%;">
+      <thead><tr><th>Sendt</th><th>Hvad</th><th>Til</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for row in mails %}
+          <tr>
+            <td>{{ row.created_at|date:"j. M H:i" }}</td>
+            <td>{{ row.get_kind_display }}</td>
+            <td>{{ row.to }}</td>
+            <td><span class="{% if row.is_bad %}th-no{% elif row.status == 'delivered' %}th-yes{% endif %}">{{ row.status_label }}</span>{% if row.is_bad and row.detail %}<br><small class="th-no">{{ row.detail|truncatechars:120 }}</small>{% endif %}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4" class="th-quiet">Ingen mails endnu.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock content %}

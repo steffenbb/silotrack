@@ -196,12 +196,27 @@ def list_detail(request, list_id):
                 "media_types": MediaTypes.values,
                 "items_count": paginator.count,
                 "collaborators_count": custom_list.collaborators.count() + 1,
+                **_silo_context(request.user, custom_list),
             },
         )
         return render(request, "lists/list_detail.html", context)
 
     # HTMX partial response
     return render(request, "lists/components/media_grid.html", context)
+
+
+def _silo_context(user, custom_list):
+    """Whether the list can be, and is, shown in Silo (owner with a Silo login)."""
+    from users import silo_onboarding  # noqa: PLC0415
+    from users.models import SiloCollection  # noqa: PLC0415
+
+    can = (
+        custom_list.owner_id == user.id
+        and bool(user.silo_profile_id)
+        and silo_onboarding.stored_password(user) is not None
+    )
+    shown = can and SiloCollection.objects.filter(user=user, kind="list", key=str(custom_list.id)).exists()
+    return {"silo_can_show": can, "silo_shown": shown}
 
 
 @require_POST
@@ -308,12 +323,17 @@ def list_item_toggle(request):
         ).distinct(),  # To prevent duplicates, when user is owner and collaborator
     )
 
-    if custom_list.items.filter(id=item.id).exists():
-        custom_list.items.remove(item)
+    custom_list_item = CustomListItem.objects.filter(
+        custom_list=custom_list,
+        item=item,
+    ).first()
+
+    if custom_list_item is not None:
+        custom_list_item.delete()
         logger.info("%s removed from %s.", item, custom_list)
         has_item = False
     else:
-        custom_list.items.add(item)
+        CustomListItem.objects.create(custom_list=custom_list, item=item)
         logger.info("%s added to %s.", item, custom_list)
         has_item = True
 

@@ -14,24 +14,46 @@ from .tv import process_tv
 logger = logging.getLogger(__name__)
 
 
-def fetch_releases(user=None, items_to_process=None):
-    """Fetch and process releases for the calendar."""
+# Items processed and saved together. A full reload covers thousands of
+# shows; saving as it goes keeps memory low and keeps the work done so far
+# when the job is stopped (a deploy or restart) before it finishes.
+CHUNK_SIZE = 25
+# Up to this many titles are named in the job's result message
+MAX_NAMED_ITEMS = 50
+
+
+def fetch_releases(user=None, items_to_process=None, on_chunk=None):
+    """Fetch and process releases for the calendar.
+
+    on_chunk, if given, is called after each saved chunk (to renew a lock).
+    """
     if items_to_process and items_to_process[0].source == Sources.MANUAL.value:
         return _("Manual sources are not processed")
 
-    items_to_process = items_to_process or get_items_to_process(user)
+    items_to_process = list(items_to_process or get_items_to_process(user))
     if not items_to_process:
         return _("No items to process")
 
     logger.info(
         "Processing %d items:\n%s",
         len(items_to_process),
-        format_items(items_to_process),
+        format_items(items_to_process[:MAX_NAMED_ITEMS]),
     )
 
-    events_bulk = process_items(items_to_process)
-    items_updated = save_events(events_bulk)
-    cleanup_invalid_events(events_bulk)
+    items_updated = set()
+    for start in range(0, len(items_to_process), CHUNK_SIZE):
+        chunk = items_to_process[start : start + CHUNK_SIZE]
+        events_bulk = process_items(chunk)
+        items_updated |= save_events(events_bulk)
+        cleanup_invalid_events(events_bulk)
+        if len(items_to_process) > CHUNK_SIZE:
+            logger.info(
+                "Calendar: %d of %d items done",
+                min(start + CHUNK_SIZE, len(items_to_process)),
+                len(items_to_process),
+            )
+        if on_chunk:
+            on_chunk()
 
     return generate_final_message(items_to_process, items_updated)
 
@@ -118,10 +140,10 @@ def format_items(items):
 
 def generate_final_message(items_to_process, items_updated):
     """Generate the final message summarizing the results."""
-    processed_details = format_items(items_to_process)
+    processed_details = _named(items_to_process)
 
     if items_updated:
-        success_details = format_items(items_updated)
+        success_details = _named(list(items_updated))
         return (
             f"Processed {len(items_to_process)} items:\n{processed_details}\n\n"
             f"Releases updated for {len(items_updated)} items:\n{success_details}"
@@ -131,6 +153,13 @@ def generate_final_message(items_to_process, items_updated):
         f"Processed {len(items_to_process)} items:\n{processed_details}\n\n"
         f"No releases have been updated."
     )
+
+
+def _named(items):
+    """Name the first MAX_NAMED_ITEMS items, and count the rest."""
+    named = format_items(items[:MAX_NAMED_ITEMS])
+    rest = len(items) - MAX_NAMED_ITEMS
+    return f"{named}\n  ... and {rest} more" if rest > 0 else named
 
 
 def cleanup_invalid_events(events_bulk):

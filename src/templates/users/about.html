@@ -5,12 +5,12 @@
 {% load i18n %}
 
 {% block title %}
-  {% trans "About" %} - Yamtrack
+  {% trans "About" %} - {{ APP_NAME }}
 {% endblock title %}
 
 {% block settings_content %}
   <div class="bg-[#2a2f35] rounded-lg p-6">
-    <h2 class="text-2xl font-bold mb-6">{% trans "About Yamtrack" %}</h2>
+    <h2 class="text-2xl font-bold mb-6">{% blocktrans trimmed %}About {{ APP_NAME }}{% endblocktrans %}</h2>
 
     <div class="space-y-6">
       <div class="space-y-2">
@@ -19,7 +19,9 @@
           <h3>{% trans "Description" %}</h3>
         </div>
         <p class="text-gray-300 pl-7">
-          {% trans "Yamtrack is an open-source media tracker that helps you organize and track your media." %}
+          {% blocktrans trimmed %}
+            {{ APP_NAME }} is the media tracker for {{ SILO_HOST }}. It is a customized version of Yamtrack, an open-source media tracker by FuzzyGrim and its contributors.
+          {% endblocktrans %}
         </p>
       </div>
 
@@ -34,7 +36,7 @@
              rel="noopener noreferrer"
              class="flex items-center gap-2 text-indigo-400 hover:text-indigo-300 transition-colors">
             {% include "app/icons/github.svg" with classes="w-4 h-4" %}
-            <span>{% trans "Source Code" %}</span>
+            <span>{% trans "Yamtrack source code" %}</span>
             {% include "app/icons/external-link.svg" with classes="w-3 h-3 ml-1" %}
           </a>
 
@@ -43,7 +45,7 @@
              rel="noopener noreferrer"
              class="flex items-center gap-2 text-indigo-400 hover:text-indigo-300 transition-colors">
             {% include "app/icons/book-open.svg" with classes="w-4 h-4" %}
-            <span>{% trans "Documentation" %}</span>
+            <span>{% trans "Yamtrack documentation" %}</span>
             {% include "app/icons/external-link.svg" with classes="w-3 h-3 ml-1" %}
           </a>
 
@@ -52,7 +54,7 @@
              rel="noopener noreferrer"
              class="flex items-center gap-2 text-indigo-400 hover:text-indigo-300 transition-colors">
             {% include "app/icons/bug.svg" with classes="w-4 h-4" %}
-            <span>{% trans "Bug Reports" %}</span>
+            <span>{% trans "Yamtrack bug reports" %}</span>
             {% include "app/icons/external-link.svg" with classes="w-3 h-3 ml-1" %}
           </a>
         </div>
@@ -64,7 +66,7 @@
           <h3>{% trans "License" %}</h3>
         </div>
         <p class="text-gray-300 pl-7">
-          {% trans "Yamtrack is licensed under the" %}
+          {% blocktrans trimmed %}{{ APP_NAME }}, like Yamtrack, is licensed under the{% endblocktrans %}
 
           <a href="https://github.com/FuzzyGrim/Yamtrack/blob/dev/LICENSE"
              target="_blank"

@@ -605,19 +605,20 @@ class StatisticsTests(TestCase):
         completed_dataset = next(
             d
             for d in status_distribution["datasets"]
-            if d["label"] == Status.COMPLETED.value
+            if d["status"] == Status.COMPLETED.value
         )
         in_progress_dataset = next(
             d
             for d in status_distribution["datasets"]
-            if d["label"] == Status.IN_PROGRESS.value
+            if d["status"] == Status.IN_PROGRESS.value
         )
         planning_dataset = next(
             d
             for d in status_distribution["datasets"]
-            if d["label"] == Status.PLANNING.value
+            if d["status"] == Status.PLANNING.value
         )
 
+        self.assertEqual(completed_dataset["label"], str(Status.COMPLETED.label))  # shown in the user's language
         self.assertEqual(completed_dataset["total"], 1)  # Anime
         self.assertEqual(in_progress_dataset["total"], 1)  # TV
         self.assertEqual(planning_dataset["total"], 1)  # Movie

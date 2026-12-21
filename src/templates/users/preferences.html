@@ -4,10 +4,28 @@
 {% load i18n %}
 
 {% block title %}
-  Preferences - Yamtrack
+  Preferences - {{ APP_NAME }}
 {% endblock title %}
 
 {% block settings_content %}
+  {% if silo_rows_offer %}
+    <div class="rounded-lg p-5 mb-6" style="background: rgba(99,102,241,.12); border: 1px solid rgba(99,102,241,.4);">
+      <p class="font-semibold text-white">{% if silo_rows_offer == "en" %}{% translate "Skal rækkerne i Silo også være på engelsk?" %}{% else %}{% translate "Skal rækkerne i Silo også være på dansk?" %}{% endif %}</p>
+      <p class="text-sm text-gray-300 mt-1">{% translate "Rækkerne på din Silo-startskærm har stadig navne på det gamle sprog. Vi kan sætte startskærmen op igen med de nye navne. Dine egne ændringer af rækkerne bliver erstattet." %}</p>
+      <form method="post" action="{% url 'silo_rows_language' %}" class="mt-3">
+        {% csrf_token %}
+        <button class="text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-md cursor-pointer" style="padding: 7px 14px;">{% translate "Opdater mine Silo-rækker" %}</button>
+      </form>
+    </div>
+  {% endif %}
+  <a href="{% url 'discover' %}?smag=1" class="flex items-center gap-4 rounded-lg p-5 mb-6 bg-[#2a2f35] ring-1 ring-white/5 hover:ring-indigo-500/50 transition">
+    {% include "app/icons/sparkles.svg" with classes="w-6 h-6 text-indigo-400 shrink-0" %}
+    <span class="min-w-0 flex-1">
+      <span class="block font-semibold text-white">{% translate "Din smag i Opdag" %}</span>
+      <span class="block text-sm text-gray-400">{% translate "Se hvad Opdag har lært om din smag, tag smagstesten, vælg genrer der aldrig skal vises, og find titler du har skjult." %}</span>
+    </span>
+    {% include "app/icons/chevron-right.svg" with classes="w-5 h-5 text-gray-500 shrink-0" %}
+  </a>
   <div class="bg-[#2a2f35] rounded-lg p-6">
     <div class="flex items-center mb-4">
       {% include "app/icons/vertical-sliders.svg" with classes="w-6 h-6 text-indigo-400 mr-3" %}
@@ -248,6 +266,7 @@
           {% get_available_languages as AVAILABLE_LANGUAGES %}
           <select name="language"
                   class="ml-4 p-2 bg-[#39404b] rounded-md text-white text-sm border border-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+            <option value="auto" {% if user.language == "auto" %}selected{% endif %}>{% translate "Automatic (browser)" %}</option>
             {% for code, name in AVAILABLE_LANGUAGES %}
               <option value="{{ code }}" {% if code == user.language %}selected{% endif %}>{{ name }}</option>
             {% endfor %}

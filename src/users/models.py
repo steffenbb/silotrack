@@ -3,6 +3,7 @@ import secrets
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django_celery_beat.models import PeriodicTask
 from django_celery_results.models import TaskResult
@@ -117,6 +118,11 @@ class WeekStartDayChoices(models.TextChoices):
 
     MONDAY = "monday", _("Monday")
     SUNDAY = "sunday", _("Sunday")
+
+
+def default_browser_language():
+    """Until a user's browser has been seen: the server's language."""
+    return "da" if settings.LANGUAGE_CODE.lower().startswith("da") else "en"
 
 
 class User(AbstractUser):
@@ -345,11 +351,14 @@ class User(AbstractUser):
         help_text=_("First day of the week"),
     )
 
+    # "auto" follows the browser: Danish when it asks for Danish, else English
     language = models.CharField(
         max_length=15,
-        default=settings.LANGUAGE_CODE,
+        default="auto",
         help_text=_("Preferred interface language"),
     )
+    # The language last worked out from the browser, for mails and pushes
+    browser_language = models.CharField(max_length=15, default=default_browser_language)
 
     # Progress bar
     progress_bar = models.BooleanField(
@@ -445,6 +454,49 @@ class User(AbstractUser):
         default=False,
         help_text=_("Process Jellyfin MarkUnplayed webhook events"),
     )
+    # Silo connection, used by the Silo bridge. The API key is stored
+    # encrypted with the same key as the import OAuth tokens.
+    silo_api_key = models.TextField(blank=True, default="")
+    silo_profile_id = models.CharField(max_length=64, blank=True, default="")
+    silo_profile_name = models.CharField(max_length=255, blank=True, default="")
+    # The Silo login name, so the account can sign in with its Silo password
+    silo_username = models.CharField(max_length=150, blank=True, default="")
+    silo_connected_at = models.DateTimeField(null=True, blank=True)
+    silo_last_sync_at = models.DateTimeField(null=True, blank=True)
+    silo_last_error = models.TextField(blank=True, default="")
+    # Newest Silo watch already copied here; the periodic sync starts after it
+    silo_synced_until = models.DateTimeField(null=True, blank=True)
+    # Ratings and watchlist sync with Silo, and the newest Silo rating copied
+    silo_sync_ratings = models.BooleanField(default=True)
+    silo_sync_watchlist = models.BooleanField(default=True)
+    silo_ratings_synced_until = models.DateTimeField(null=True, blank=True)
+    # The Silo password, encrypted like the API key, so admins can change the
+    # user's Silo start screen at any time (kept from setup, sign-in and resets)
+    silo_password = models.TextField(blank=True, default="")
+    # Mail: the weekly digest, and reminders about a Silo key that lacks
+    # permissions (at most MAX_PERMISSION_MAILS, a month apart)
+    weekly_digest_enabled = models.BooleanField(default=True)
+    # The Home card asking for an email address was closed for good
+    email_prompt_dismissed = models.BooleanField(default=False)
+    # The Home card about BookHyggeren was closed or followed (stays gone on
+    # every device). Done from the start for new users: their welcome mail
+    # has the link; users from before it came get the card (migration 0098)
+    books_prompt_done = models.BooleanField(default=True)
+    # Friends: whether friends may see what the user watches and rates
+    share_with_friends = models.BooleanField(default=True)
+    # Home: milestones already celebrated, and stalled series put off until a date
+    milestones_seen = models.JSONField(default=list, blank=True)
+    stalled_snoozed = models.JSONField(default=dict, blank=True)
+    # Opdag: {"welcomed": bool, "never": [genre keys], "saved": [{"name", "query"}]}
+    discover_prefs = models.JSONField(default=dict, blank=True)
+    # Push notifications to the installed app, by kind
+    push_episodes = models.BooleanField(default=True)
+    push_silo = models.BooleanField(default=True)
+    # Hyggeren's own rows on the Silo start screen, kept up to date daily
+    silo_rows = models.BooleanField(default=True)
+    push_friends = models.BooleanField(default=True)
+    permission_mails_sent = models.PositiveSmallIntegerField(default=0)
+    permission_mail_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         """Meta options for the model."""
@@ -569,6 +621,13 @@ class User(AbstractUser):
             ),
         ]
 
+    @property
+    def ui_language(self):
+        """The language to show this user: their choice, or their browser's."""
+        if self.language == "auto":
+            return self.browser_language or "da"
+        return self.language
+
     def update_preference(self, field_name, new_value):
         """
         Update user preference if the new value is valid and different from current.
@@ -645,7 +704,10 @@ class User(AbstractUser):
         enabled_types = []
 
         for media_type in MediaTypes.values:
-            if media_type == MediaTypes.EPISODE.value:
+            if (
+                media_type == MediaTypes.EPISODE.value
+                or media_type in settings.HIDDEN_MEDIA_TYPES
+            ):
                 continue
 
             enabled_field = f"{media_type}_enabled"
@@ -752,3 +814,456 @@ class User(AbstractUser):
         """Regenerate the user's token."""
         self.token = generate_token()
         self.save(update_fields=["token"])
+
+
+class SiloUnmatched(models.Model):
+    """A Silo title that could not be recorded here, shown on Integrations."""
+
+    REASON_UNMATCHED = "unmatched"
+    REASON_FAILED = "failed"
+    REASON_NOT_IN_CATALOG = "not in catalog"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="silo_unmatched",
+    )
+    content_id = models.CharField(max_length=255)
+    title = models.CharField(max_length=500, blank=True, default="")
+    reason = models.CharField(max_length=32)
+    watched_at = models.DateTimeField(null=True, blank=True)
+    last_tried_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        """Meta options for the model."""
+
+        ordering = ["-watched_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "content_id"],
+                name="unique_silo_unmatched_per_user",
+            ),
+        ]
+
+    def __str__(self):
+        """Return the title, or the Silo ID when the title is unknown."""
+        return self.title or self.content_id
+
+
+class SiloOnboarding(models.Model):
+    """A welcome link for a Silo user, made by an admin; it works for 7 days.
+
+    The page shows the user's login, how to start watching, and that their
+    TrackHyggeren account is ready. The password is only kept (encrypted)
+    while the link works, and only if the admin chose to show it.
+    """
+
+    token = models.CharField(max_length=64, unique=True)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="silo_onboardings",
+    )
+    silo_username = models.CharField(max_length=150)
+    password = models.TextField(blank=True, default="")
+    # True when this link's setup made the TrackHyggeren account, so the
+    # account's password is the Silo password
+    account_created = models.BooleanField(default=False)
+    # Silo's "Connect apps" details for Jellyfin apps, read at setup
+    jellyfin_url = models.CharField(max_length=500, blank=True, default="")
+    jellyfin_server_name = models.CharField(max_length=200, blank=True, default="")
+    jellyfin_username = models.CharField(max_length=150, blank=True, default="")
+    jellyfin_uses_silo_password = models.BooleanField(default=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    revoked = models.BooleanField(default=False)
+    first_opened_at = models.DateTimeField(null=True, blank=True)
+    # Accounts made for the household's other Silo profiles:
+    # [{"username": ..., "profile": ...}]
+    extra_accounts = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        """Meta options for the model."""
+
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        """Name the link after its user."""
+        return f"Onboarding for {self.silo_username}"
+
+    @property
+    def jellyfin_details(self):
+        """How Jellyfin apps sign in, as read from Silo at setup."""
+        return {
+            # The configured address wins: the domain may have moved since setup
+            "url": settings.SILO_JELLYFIN_URL or self.jellyfin_url,
+            "server_name": self.jellyfin_server_name,
+            "username": self.jellyfin_username or self.silo_username,
+            "uses_silo_password": self.jellyfin_uses_silo_password,
+        }
+
+    @property
+    def is_active(self):
+        """Whether the link still works."""
+        return not self.revoked and self.expires_at > timezone.now()
+
+    def forget_password_if_done(self):
+        """Delete the stored password once the link no longer works."""
+        if self.password and not self.is_active:
+            self.password = ""
+            self.save(update_fields=["password"])
+
+
+class SiloPreset(models.Model):
+    """The editable Silo start screen preset; one row, made on first save."""
+
+    data = models.JSONField()
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        """Name the preset."""
+        return "Silo preset"
+
+    @classmethod
+    def current(cls):
+        """Return the saved preset, or the built-in one."""
+        # Imported here: integrations imports this module's models
+        from integrations import silo_preset  # noqa: PLC0415
+
+        row = cls.objects.first()
+        return row.data if row else silo_preset.DEFAULT_PRESET
+
+    @classmethod
+    def save_current(cls, data):
+        """Store data as the preset."""
+        row = cls.objects.first() or cls(data=data)
+        row.data = data
+        row.save()
+
+
+class SiloManagerLogin(models.Model):
+    """The Silo organization admin login TrackHyggeren uses; one row.
+
+    The password is encrypted with a key made from the server's SECRET, which
+    is not in the database or its backups. Pages never show it; admins can
+    only replace or remove it.
+    """
+
+    username = models.CharField(max_length=150)
+    password = models.TextField()
+    organization_id = models.CharField(max_length=64, blank=True, default="")
+    organization_name = models.CharField(max_length=255, blank=True, default="")
+    saved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    saved_at = models.DateTimeField(auto_now=True)
+    last_ok_at = models.DateTimeField(null=True, blank=True)
+    last_error = models.TextField(blank=True, default="")
+
+    def __str__(self):
+        """Name the login without revealing it."""
+        return "Silo manager login"
+
+    @classmethod
+    def current(cls):
+        """Return the saved login, or None."""
+        return cls.objects.first()
+
+    def credentials(self):
+        """Return (username, password); only for signing in to Silo."""
+        # Imported here: integrations imports this module's models
+        from integrations.imports import helpers  # noqa: PLC0415
+
+        return self.username, helpers.decrypt(self.password)
+
+
+class SiloPersonalLibraries(models.Model):
+    """Libraries TrackHyggeren gave one Silo person outside their group.
+
+    Silo keeps the real setting (the person's own access group); this
+    remembers what was chosen and where their profiles were before.
+    """
+
+    account_id = models.CharField(max_length=64, unique=True)
+    email = models.CharField(max_length=254, blank=True, default="")
+    # None: every library
+    library_ids = models.JSONField(null=True, blank=True)
+    # The groups the person's profiles were in before getting their own:
+    # {profile id: group id}, to move them back
+    previous_groups = models.JSONField(default=dict, blank=True)
+    applied_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    applied_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        """Name the record."""
+        return f"Personal Silo libraries for {self.email or self.account_id}"
+
+
+class MailMessage(models.Model):
+    """One mail sent through Resend, and what Resend last said about it."""
+
+    class Kind(models.TextChoices):
+        WELCOME = "welcome", "Velkomst"
+        PASSWORD = "password", "Ny adgangskode"
+        PERMISSIONS = "permissions", "Manglende rettigheder"
+        DIGEST = "digest", "Ugens overblik"
+        FRIEND = "friend", "Venneanmodning"
+        BOOKS = "books", "Lydbøger og e-bøger"
+        TEST = "test", "Test"
+
+    STATUS_LABELS = {
+        "queued": "I kø",
+        "sent": "Sendt",
+        "delivered": "Leveret",
+        "delivery_delayed": "Forsinket",
+        "bounced": "Afvist",
+        "complained": "Markeret som spam",
+        "failed": "Fejlede",
+        "suppressed": "Blokeret",
+        "opened": "Åbnet",
+        "clicked": "Klikket",
+    }
+    BAD = ("bounced", "complained", "failed", "suppressed")
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="mails",
+    )
+    onboarding = models.ForeignKey(
+        SiloOnboarding,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="mails",
+    )
+    to = models.CharField(max_length=254)
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    subject = models.CharField(max_length=255)
+    resend_id = models.CharField(max_length=64, blank=True, default="", db_index=True)
+    status = models.CharField(max_length=20, default="queued")
+    status_at = models.DateTimeField(null=True, blank=True)
+    detail = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        """Meta options for the model."""
+
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        """Name the mail."""
+        return f"{self.get_kind_display()} til {self.to}"
+
+    @property
+    def status_label(self):
+        """The status in Danish."""
+        return self.STATUS_LABELS.get(self.status, self.status)
+
+    @property
+    def is_bad(self):
+        """Whether the mail did not reach the user."""
+        return self.status in self.BAD
+
+
+class PushSubscription(models.Model):
+    """A browser or installed app that may receive push notifications."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="push_subscriptions",
+    )
+    endpoint = models.URLField(max_length=1000, unique=True)
+    p256dh = models.CharField(max_length=200)
+    auth = models.CharField(max_length=100)
+    user_agent = models.CharField(max_length=300, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_sent_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        """The user and the push service."""
+        return f"{self.user} · {self.endpoint[:40]}"
+
+
+class NewSeasonAlert(models.Model):
+    """A series the user finished, followed for new seasons in Silo.
+
+    One row per user and series. seen_season is the highest season Silo had
+    at the last check; season is set while there is a new one the user has
+    not seen (and not closed on Home).
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="season_alerts",
+    )
+    item = models.ForeignKey(Item, on_delete=models.CASCADE, related_name="+")
+    seen_season = models.PositiveSmallIntegerField(default=0)
+    season = models.PositiveSmallIntegerField(null=True, blank=True)
+    alerted_at = models.DateTimeField(null=True, blank=True)
+    dismissed = models.BooleanField(default=False)
+
+    class Meta:
+        """One row per user and series."""
+
+        constraints = [
+            models.UniqueConstraint(fields=["user", "item"], name="one_season_alert_per_series"),
+        ]
+
+    def __str__(self):
+        """The user, series and new season."""
+        return f"{self.user} · {self.item} · S{self.season or '-'}"
+
+
+class SiloTitle(models.Model):
+    """A movie or series in Silo, shared by everyone who can see it.
+
+    Read in the background from users' Silo catalogs (integrations
+    .silo_catalog) and filled in from TMDB once: poster, directors, top cast
+    and the film's collection. Pages read it instead of asking Silo.
+    """
+
+    content_id = models.CharField(max_length=100, primary_key=True)
+    media_type = models.CharField(max_length=10)  # movie or tv
+    tmdb_id = models.CharField(max_length=20, db_index=True)
+    title = models.CharField(max_length=500)
+    year = models.PositiveSmallIntegerField(null=True, blank=True)
+    genres = models.JSONField(default=list, blank=True)
+    keywords = models.JSONField(default=list, blank=True)
+    original_language = models.CharField(max_length=12, blank=True, default="")
+    runtime = models.PositiveIntegerField(null=True, blank=True)  # minutes
+    rating = models.FloatField(null=True, blank=True)  # TMDB, else IMDb
+    content_rating = models.CharField(max_length=20, blank=True, default="")
+    overview = models.TextField(blank=True, default="")
+    added_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    last_seen_at = models.DateTimeField(default=timezone.now)
+    # From TMDB, once
+    image = models.URLField(max_length=500, blank=True, default="")
+    backdrop = models.URLField(max_length=500, blank=True, default="")
+    vote_count = models.PositiveIntegerField(default=0)
+    popularity = models.FloatField(default=0)
+    collection_id = models.CharField(max_length=20, blank=True, default="", db_index=True)
+    collection_name = models.CharField(max_length=300, blank=True, default="")
+    countries = models.JSONField(default=list, blank=True)  # ISO codes
+    directors = models.JSONField(default=list, blank=True)  # [[tmdb id, name]]
+    cast = models.JSONField(default=list, blank=True)  # [[tmdb id, name]]
+    # TMDB's "people who liked this also liked", best first, as "movie:123"
+    recommends = models.JSONField(default=list, blank=True)
+    enriched_at = models.DateTimeField(null=True, blank=True)
+    links_at = models.DateTimeField(null=True, blank=True)  # when recommends was read
+    keywords_at = models.DateTimeField(null=True, blank=True)  # when TMDB's keywords were read
+    # Trakt's related titles (from what its users watch), best first, as "movie:123"
+    cowatch = models.JSONField(default=list, blank=True)
+    cowatch_at = models.DateTimeField(null=True, blank=True)
+    # Trakt's own numbers: its users' rating (0-10) and votes, and how many watched it
+    trakt_rating = models.FloatField(null=True, blank=True)
+    trakt_votes = models.PositiveIntegerField(default=0)
+    trakt_watchers = models.PositiveIntegerField(default=0)
+    trakt_plays = models.PositiveIntegerField(default=0)
+    trakt_lists = models.PositiveIntegerField(default=0)  # on how many Trakt users' lists
+    trakt_collectors = models.PositiveIntegerField(default=0)
+    # Trakt's genres, finer than TMDB's ("holiday", "superhero", "sports"): evidence for tags
+    trakt_genres = models.JSONField(default=list, blank=True)
+    trakt_at = models.DateTimeField(null=True, blank=True)
+    # TMDB's Danish texts, shown when the page is in Danish (title only for Danish titles)
+    title_da = models.CharField(max_length=500, blank=True, default="")
+    overview_da = models.TextField(blank=True, default="")
+    translated_at = models.DateTimeField(null=True, blank=True)
+    # Our own Danish plot text (integrations.danish_plots), for titles TMDB has none for
+    overview_ai = models.TextField(blank=True, default="")
+
+    class Meta:
+        """Looked up by TMDB id."""
+
+        indexes = [models.Index(fields=["media_type", "tmdb_id"])]
+
+    def __str__(self):
+        """Title and year."""
+        return f"{self.title} ({self.year or '?'})"
+
+
+class SiloVisible(models.Model):
+    """The Silo titles one user's profile can see, as content ids."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="silo_visible",
+    )
+    content_ids = models.JSONField(default=list)
+    updated_at = models.DateTimeField(auto_now=True)
+    full_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        """The user and how many titles."""
+        return f"{self.user} · {len(self.content_ids)}"
+
+
+class SiloCollection(models.Model):
+    """A personal Silo collection TrackHyggeren keeps up to date.
+
+    kind is one of the managed rows ("foryou", "because", "friends",
+    "season", "top"), a library page's "Til dig" row ("foryou-movie",
+    "foryou-tv") or "list" for a TrackHyggeren list shown in Silo (key is
+    the list id).
+    members is what both sides held after the last sync, so a change on
+    either side can be told apart from one on the other.
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="silo_collections",
+    )
+    kind = models.CharField(max_length=20)
+    key = models.CharField(max_length=40, blank=True, default="")
+    silo_id = models.CharField(max_length=80, blank=True, default="")
+    name = models.CharField(max_length=300, blank=True, default="")
+    members = models.JSONField(default=list, blank=True)
+    synced_at = models.DateTimeField(null=True, blank=True)
+    error = models.CharField(max_length=300, blank=True, default="")
+    # "Til dig" rows: how many titles were shown, and how many of those the
+    # user then started or watched (counted when the row gets a new mix)
+    shown_count = models.PositiveIntegerField(default=0)
+    started_count = models.PositiveIntegerField(default=0)
+    # The same, fading (half after two weeks) and counting only titles on the
+    # row's first screen while the user watches in Silo: what the layout learns from
+    shown_recent = models.FloatField(default=0.0)
+    started_recent = models.FloatField(default=0.0)
+    counted_at = models.DateTimeField(null=True, blank=True)
+    window = models.PositiveIntegerField(default=0)  # the rotation window it holds
+    # When the row was last worked out anew (its titles chosen); a row lives
+    # until silo_collections.ROW_LIFETIME hours later, or until it goes stale
+    built_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        """One per kind (and list) per user."""
+
+        constraints = [
+            models.UniqueConstraint(fields=["user", "kind", "key"], name="one_silo_collection_per_kind"),
+        ]
+
+    def __str__(self):
+        """The collection's name."""
+        return f"{self.user} {self.kind} {self.name}"

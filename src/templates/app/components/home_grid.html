@@ -1,20 +1,31 @@
 {% load app_tags %}
 {% load i18n %}
+{% load silo_tags %}
+{% load book_tags %}
 
 {% for media in media_list.items %}
   {% component_id 'track' media.item media.id as track_component_id %}
   {% component_id 'lists' media.item as lists_component_id %}
   {% component_id 'history' media.item as history_component_id %}
   <div id="home-media-{{ media.item.media_type }}-{{ media.id }}"
-       class="bg-[#2a2f35] rounded-lg overflow-hidden shadow-lg transition-all duration-300"
+       class="group flex flex-col min-w-0 transition-all duration-300"
        x-data="{ trackOpen: false, listsOpen: false, historyOpen: false }">
-    <div class="relative">
-      <a href="{{ media.item|media_url }}">
-        <img alt="{{ media }}"
-             class="lazyload w-full aspect-2/3 {% if media.item.image != IMG_NONE %}object-cover{% endif %}"
-             data-src="{{ media.item.image }}"
-             src="{{ IMG_NONE }}">
+    <div class="relative rounded-xl overflow-hidden shadow-lg ring-1 ring-white/5">
+      <a href="{{ media.item|media_url }}" class="block">
+        {% include "app/components/poster_img.html" with image=media.item.image title=media.item.title classes="aspect-2/3" %}
       </a>
+
+      {% if home_status == Status.PLANNING.value %}
+        {% book_first media.item as bf %}
+        {% if bf %}
+          <a href="{{ bf.url }}" target="_blank" rel="noopener" title="{{ bf.title }}"
+             class="absolute bottom-2 left-2 z-20 rounded-md bg-amber-500/90 px-1.5 py-0.5 text-[11px] font-semibold text-black shadow">
+            {% if bf.audio %}{% translate "Lyt bogen først" %}{% else %}{% translate "Læs bogen først" %}{% endif %}
+          </a>
+        {% endif %}
+      {% endif %}
+      {% silo_poster media.item as in_silo %}
+      {% if in_silo.title %}{% include "app/components/silo_play_button.html" with t=in_silo.title %}{% endif %}
 
       {% if media.next_event and not media.next_event.is_max_datetime %}
         <div class="absolute top-2 left-1/2 flex max-w-[98%] -translate-x-1/2 items-center gap-1.5 rounded-md bg-black/80 px-2 py-1.5 shadow-md whitespace-nowrap">
@@ -44,7 +55,7 @@
                   hx-trigger="click once"
                   @click="trackOpen = true">{% include "app/icons/edit.svg" with classes="w-4 h-4" %}</button>
 
-          <button class="cursor-pointer rounded-full bg-emerald-600 p-2.5 text-white transition-all duration-200 hover:scale-110 hover:bg-emerald-500 hover:shadow-[0_0_15px_rgba(16,185,129,0.5)]"
+          <button class="p-2.5 bg-white/15 backdrop-blur text-white rounded-full hover:bg-white/25 hover:scale-110 transition-all duration-200 cursor-pointer"
                   title="{% trans 'Add to custom lists' %}"
                   hx-get="{% media_view_url 'lists_modal' media.item %}"
                   hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
@@ -52,7 +63,7 @@
                   hx-trigger="click once"
                   @click="listsOpen = true">{% include "app/icons/list-add.svg" with classes="w-4 h-4" %}</button>
 
-          <button class="cursor-pointer rounded-full bg-amber-600 p-2.5 text-white transition-all duration-200 hover:scale-110 hover:bg-amber-500 hover:shadow-[0_0_15px_rgba(245,158,11,0.5)]"
+          <button class="p-2.5 bg-white/15 backdrop-blur text-white rounded-full hover:bg-white/25 hover:scale-110 transition-all duration-200 cursor-pointer"
                   title="{% trans 'View your activity history' %}"
                   hx-get="{% media_view_url 'history_modal' media.item %}"
                   hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
@@ -63,15 +74,13 @@
       </div>
     </div>
 
-    <div class="p-3">
+    <div class="pt-2">
       <a href="{{ media.item|media_url }}"
-         class="line-clamp-1 text-center text-sm font-semibold text-white transition duration-300 {% if home_status == Status.PLANNING.value %}hover:text-sky-400{% else %}hover:text-indigo-400{% endif %}"
+         class="block truncate text-sm font-semibold text-white transition duration-300 hover:text-indigo-300"
          title="{{ media }}">{{ media }}</a>
     </div>
 
-    {% if home_status == Status.PLANNING.value %}
-      {% if user.progress_bar %}<div class="h-1.25 {{ Status.PLANNING.value|status_background_color }}"></div>{% endif %}
-    {% else %}
+    {% if home_status != Status.PLANNING.value %}
       <div id="progress-{{ media.item.media_type }}-{{ media.id }}">
         {% include "app/components/progress_changer.html" with media=media user=user csrf_token=csrf_token MediaTypes=MediaTypes home_status=home_status only %}
       </div>

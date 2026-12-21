@@ -1,0 +1,16 @@
+{% load i18n %}
+{% if rows %}
+  <div>
+    <h2 class="text-lg font-semibold text-white">{% translate "Dine venners favoritter" %}</h2>
+    <p class="text-sm text-gray-400 mb-3">{% translate "Titler dine venner gav mindst 8, som du ikke har set." %}</p>
+    <div class="th-row flex gap-3 overflow-x-auto pb-3 -mx-4 px-4 sm:mx-0 sm:px-0">
+      {% for r in rows %}
+        <div class="shrink-0 w-[132px] sm:w-[150px]">
+          {% with caption=r.names|join:", " %}
+            {% include "app/components/discover_tile.html" %}
+          {% endwith %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}

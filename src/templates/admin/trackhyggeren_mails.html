@@ -1,0 +1,30 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+  {% if not mail_enabled %}<p class="errornote">Mail er ikke sat op: serveren har ingen Resend-nøgle (RESEND_API_KEY).</p>{% endif %}
+  {% if bad_count %}<p class="errornote">{{ bad_count }} af de seneste mails nåede ikke frem.</p>{% endif %}
+  <div class="module">
+    <table style="width: 100%;">
+      <thead><tr><th>Sendt</th><th>Bruger</th><th>Hvad</th><th>Til</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td>{{ row.created_at|date:"j. M H:i" }}</td>
+            <td>{% if row.user %}<a href="{% url 'admin:trackhyggeren_account' row.user.id %}">{{ row.user.username }}</a>{% else %}—{% endif %}</td>
+            <td>{{ row.get_kind_display }}</td>
+            <td>{{ row.to }}</td>
+            <td>
+              <span class="{% if row.is_bad %}th-no{% elif row.status == 'delivered' %}th-yes{% endif %}">{{ row.status_label }}</span>
+              {% if row.status_at %}<small class="th-quiet"> {{ row.status_at|date:"j. M H:i" }}</small>{% endif %}
+              {% if row.is_bad and row.detail %}<br><small class="th-no">{{ row.detail|truncatechars:120 }}</small>{% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="th-quiet">Ingen mails endnu.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock content %}

@@ -35,6 +35,22 @@
     {% include "socialaccount/snippets/login.html" with page_layout="entrance" %}
   {% endif %}
 
+  {% if SILO_SIGNUP %}
+    {# New users can only join with a Silo key, so make that path hard to miss #}
+    <div class="mt-8 p-5 rounded-lg border border-indigo-500 bg-indigo-500/10 text-left">
+      <h2 class="text-lg font-semibold text-white mb-1">{% trans "No account yet?" %}</h2>
+      <p class="text-sm text-gray-300 mb-4">
+        {% blocktrans trimmed %}
+          You create your {{ APP_NAME }} account with an API key from your Silo account. You cannot sign up any other way. It takes a couple of minutes, and we show you how.
+        {% endblocktrans %}
+      </p>
+      <a href="{% url 'silo_signup' %}"
+         class="w-full flex items-center justify-center p-3 bg-indigo-600 text-white font-semibold rounded-md hover:bg-indigo-700 transition-colors">
+        {% trans "Create an account with your Silo key" %} →
+      </a>
+    </div>
+  {% endif %}
+
   {% if not SOCIALACCOUNT_ONLY and REGISTRATION %}
     <div class="mt-6 text-center">
       <p class="text-gray-400">

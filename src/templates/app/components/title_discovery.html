@@ -1,0 +1,70 @@
+{% load i18n l10n %}
+{# The title page's Opdag part, loaded after the page (app/views_discover.title_discovery) #}
+<div class="space-y-8">
+  {% if makers %}
+    <div class="flex flex-wrap items-center gap-2">
+      {% for m in makers %}
+        <a href="{% url 'person_short' m.id %}" class="group flex items-center gap-2 pr-3 rounded-full bg-[#2a2f35] hover:bg-[#343a40] ring-1 ring-white/5">
+          {% if m.image %}<img src="{{ m.image }}" alt="" loading="lazy" class="w-8 h-8 rounded-full object-cover">{% else %}<span class="w-8 h-8 rounded-full bg-[#39404b] grid place-items-center text-gray-400">{% include "app/icons/person.svg" with classes="w-4 h-4" %}</span>{% endif %}
+          <span class="text-sm leading-tight"><span class="block text-white group-hover:text-indigo-300">{{ m.name }}</span><span class="block text-[11px] text-gray-400">{% if m.job == "Director" %}{% translate "Instruktør" %}{% elif m.job == "Creator" %}{% translate "Skaber" %}{% elif m.job == "Novel" %}{% translate "Roman" %}{% else %}{% translate "Manuskript" %}{% endif %}</span></span>
+        </a>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% if collection %}
+    <section class="rounded-2xl bg-[#2a2f35] ring-1 ring-white/5 p-4 sm:p-5">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-bold text-white">{{ collection.name }}</h2>
+          <p class="text-sm text-gray-400">{% blocktranslate with seen=collection.seen total=collection.total %}Du har set {{ seen }} af {{ total }} film{% endblocktranslate %}</p>
+        </div>
+        {% if collection.next %}
+          {% if collection.next.silo %}
+            <a href="{{ collection.next.silo.play_url }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white text-gray-900 text-sm font-semibold hover:bg-indigo-100">
+              {% include "app/icons/play.svg" with classes="w-4 h-4" %}{% blocktranslate with n=collection.next.number %}Se film {{ n }}{% endblocktranslate %}
+            </a>
+          {% else %}
+            <a href="{{ collection.next.url }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#39404b] hover:bg-[#454d59] text-white text-sm font-semibold">{% blocktranslate with n=collection.next.number %}Næste: film {{ n }}{% endblocktranslate %}</a>
+          {% endif %}
+        {% endif %}
+      </div>
+      <div class="mt-3 h-1.5 rounded-full bg-white/5 overflow-hidden"><div class="h-full bg-indigo-500 rounded-full" style="width: {{ collection.percent|unlocalize }}%;"></div></div>
+      <div class="th-row mt-4 flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 sm:mx-0 sm:px-0">
+        {% for p in collection.parts %}
+          <div class="shrink-0 w-[108px] sm:w-[124px] group">
+            <div class="relative">
+              <a href="{{ p.url }}" class="relative block rounded-lg overflow-hidden bg-[#39404b] ring-2 {% if p.current %}ring-indigo-500{% else %}ring-transparent{% endif %}" style="aspect-ratio: 2 / 3;">
+                {% if p.image %}<img src="{{ p.image }}" alt="" loading="lazy" class="w-full h-full object-cover {% if p.seen and not p.current %}opacity-55{% endif %}">{% endif %}
+                <span class="absolute top-1.5 left-1.5 w-6 h-6 rounded-full grid place-items-center text-[11px] font-bold {% if p.seen %}bg-indigo-500 text-white{% else %}bg-black/70 text-white{% endif %}">{% if p.seen %}{% include "app/icons/checkmark.svg" with classes="w-3.5 h-3.5" %}{% else %}{{ p.number }}{% endif %}</span>
+              </a>
+              {% if p.silo and not p.current %}
+                <a href="{{ p.silo.play_url }}" target="_blank" rel="noopener" class="absolute right-1.5 bottom-1.5 w-8 h-8 rounded-full bg-white text-gray-900 grid place-items-center shadow-lg hover:scale-110 transition" title="{% translate 'Afspil i Silo' %}" aria-label="{% translate 'Afspil i Silo' %}">{% include "app/icons/play.svg" with classes="w-3.5 h-3.5 ml-0.5" %}</a>
+              {% endif %}
+            </div>
+            <a href="{{ p.url }}" class="mt-1.5 block text-xs font-semibold {% if p.current %}text-indigo-300{% else %}text-white{% endif %} line-clamp-2">{{ p.title }}</a>
+            {% if p.year %}<p class="text-[11px] text-gray-500">{{ p.year|unlocalize }}{% if not p.silo and user.silo_profile_id %} · {% translate "ikke i Silo" %}{% endif %}</p>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  {% if more %}
+    <section>
+      <h2 class="text-xl font-bold text-white">{% translate "Mere som denne i din Silo" %}</h2>
+      <p class="text-sm text-gray-400 mb-3">{% translate "Kun titler du kan se nu og ikke har set." %}</p>
+      {% include "app/components/discover_row.html" with cards=more %}
+    </section>
+  {% endif %}
+
+  {% for row in made_by %}
+    <section>
+      <h2 class="text-xl font-bold text-white mb-3">
+        {% blocktranslate with name=row.maker.name %}Mere af {{ name }}{% endblocktranslate %}
+        <a href="{% url 'person_short' row.maker.id %}" class="ml-2 text-sm font-semibold text-indigo-400 hover:text-indigo-300">{% translate "Se alt" %} →</a>
+      </h2>
+      {% include "app/components/discover_row.html" with cards=row.cards %}
+    </section>
+  {% endfor %}
+</div>

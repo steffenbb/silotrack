@@ -1,0 +1,29 @@
+{% load i18n %}
+{% if rows or period == "year" %}
+  <div id="d-top-box">
+    <div class="flex items-end justify-between gap-3 mb-3">
+      <div>
+        <h2 class="text-lg font-semibold text-white flex items-center gap-2">{% include "app/icons/trophy.svg" with classes="w-5 h-5 text-yellow-400" %}{% translate "Hyggerens toppliste" %}</h2>
+        <p class="text-sm text-gray-400">{% translate "Det vi har givet flest stjerner, vægtet efter hvor mange der har stemt." %}</p>
+      </div>
+      <div class="shrink-0 flex rounded-lg bg-[#2a2f35] p-0.5 text-xs font-semibold">
+        {% for value, label in periods %}
+          <button type="button" class="px-3 py-1.5 rounded-md cursor-pointer {% if period == value %}bg-indigo-600 text-white{% else %}text-gray-400 hover:text-white{% endif %}"
+                  hx-get="{% url 'discover_section' 'top' %}?period={{ value }}" hx-target="#d-top-box" hx-swap="outerHTML">{{ label }}</button>
+        {% endfor %}
+      </div>
+    </div>
+    {% if rows %}
+      <div class="th-row flex gap-3 overflow-x-auto pb-3 -mx-4 px-4 sm:mx-0 sm:px-0">
+        {% for r in rows %}
+          <div class="shrink-0 w-[132px] sm:w-[150px]">
+            {% blocktranslate count votes=r.votes asvar caption %}{{ votes }} stemme{% plural %}{{ votes }} stemmer{% endblocktranslate %}
+            {% include "app/components/discover_tile.html" with rank=forloop.counter %}
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="text-sm text-gray-500">{% translate "Ikke nok stemmer i år endnu." %}</p>
+    {% endif %}
+  </div>
+{% endif %}

@@ -11,33 +11,60 @@ from allauth.urls import build_provider_urlpatterns
 from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth.decorators import login_not_required
+from django.http import HttpResponse
+from django.templatetags.static import static
 from django.urls import include, path
 from django.utils import timezone
+from django.views.decorators.cache import cache_control
 from django.views.decorators.http import last_modified
+from django.views.generic import RedirectView
 from django.views.i18n import JavaScriptCatalog
 from health_check.views import HealthCheckView
 from redis.asyncio import Redis as RedisClient
 
+from app.health import jobs, quick_health
+
 last_modified_date = timezone.now()
+
+
+@login_not_required
+@cache_control(max_age=24 * 60 * 60)
+def robots_txt(_request):
+    """Keep search engines out: a private site for friends of the server."""
+    return HttpResponse("User-agent: *\nDisallow: /\n", content_type="text/plain")
 
 urlpatterns = [
     path(
         "jsi18n/",
         login_not_required(
-            last_modified(lambda req, **kw: last_modified_date)(  # noqa: ARG005
-                JavaScriptCatalog.as_view()
+            # The page asks for it with a version in the address, so the
+            # browser keeps it and never waits on it before drawing the page
+            cache_control(max_age=365 * 24 * 60 * 60, immutable=True)(
+                last_modified(lambda req, **kw: last_modified_date)(  # noqa: ARG005
+                    JavaScriptCatalog.as_view()
+                )
             )
         ),
         name="javascript-catalog",
+    ),
+    path("robots.txt", robots_txt),
+    path(
+        "favicon.ico",
+        login_not_required(
+            RedirectView.as_view(url=static("favicon/favicon.ico"), permanent=True),
+        ),
     ),
     path("", include("app.urls")),
     path("", include("integrations.urls")),
     path("", include("users.urls")),
     path("", include("lists.urls")),
     path("", include("events.urls")),
+    path("", include("friends.urls")),
     path("select2/", include("django_select2.urls")),
+    path("health/", login_not_required(quick_health), name="health"),
+    path("health/jobs/", jobs, name="health_jobs"),
     path(
-        "health/",
+        "health/full/",
         login_not_required(
             HealthCheckView.as_view(
                 checks=[
@@ -56,6 +83,7 @@ urlpatterns = [
             )
         ),
     ),
+    path("api/v1/", include("api.urls")),
 ]
 
 # Build the accounts URLs

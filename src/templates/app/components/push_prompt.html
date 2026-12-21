@@ -1,0 +1,18 @@
+{% load i18n %}
+{% comment %}
+Home: offer push notifications where they can work (on iPhone only in the
+installed app), until turned on, refused or closed on this device.
+{% endcomment %}
+{% include "app/components/_push_setup.html" %}
+<div x-data="thPush({ prompt: true })" x-show="show" x-cloak
+     class="flex items-start gap-3 rounded-lg bg-[#2a2f35] p-4" style="border-left: 4px solid #10b981;">
+  <span class="text-2xl" style="line-height: 1;" aria-hidden="true">🔔</span>
+  <div class="flex-1">
+    <p class="font-semibold text-white">{% translate "Få besked på telefonen" %}</p>
+    <p class="text-sm text-gray-400 mt-1">{% translate "Når der er nye afsnit, når dit ønske er klar, og når en ven anbefaler noget. Du vælger selv hvad under Indstillinger." %}</p>
+    <button type="button" @click="enable()" x-show="state !== 'on'" :disabled="state === 'working'"
+            class="mt-2 px-4 py-2 rounded-md text-white text-sm font-semibold cursor-pointer" style="background: #059669;">{% translate "Slå notifikationer til" %}</button>
+    <p class="text-sm mt-2" style="color: #34d399;" x-show="message" x-text="message"></p>
+  </div>
+  <button type="button" @click="dismiss()" class="text-gray-400 hover:text-white cursor-pointer text-xl px-1" aria-label="{% translate 'Luk' %}" title="{% translate 'Luk' %}">×</button>
+</div>

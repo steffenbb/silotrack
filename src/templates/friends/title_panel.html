@@ -1,0 +1,45 @@
+{% load i18n %}
+{# Title page: what friends did with this title, and recommending it (Danish only) #}
+<div class="bg-[#2a2f35] rounded-lg p-4 mb-6" x-data="{ open: false }">
+  <div class="flex items-center gap-2 mb-2">
+    {% include "app/icons/persons.svg" with classes="w-5 h-5 text-indigo-400" %}
+    <h2 class="font-semibold text-white">{% translate "Dine venner" %}</h2>
+  </div>
+  {% if activity %}
+    <ul class="space-y-1 mb-3">
+      {% for row in activity %}
+        <li class="text-sm text-gray-300">
+          <a href="{% url 'friend_page' row.username %}" class="font-medium text-white hover:underline">{{ row.name }}</a>
+          {{ row.status }}{% if row.score %} · <span style="color: #fbbf24;">★ {{ row.score|floatformat:"-1" }}</span>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="text-sm text-gray-400 mb-3">{% translate "Ingen af dine venner har den endnu." %}</p>
+  {% endif %}
+
+  <button type="button" @click="open = !open" x-show="!open"
+          class="text-sm font-semibold text-indigo-300 hover:text-indigo-200 cursor-pointer">{% translate "Anbefal til en ven →" %}</button>
+  <form x-show="open" x-cloak
+        hx-post="{% url 'friend_recommend' %}" hx-target="this" hx-swap="outerHTML"
+        hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' class="space-y-3 mt-1">
+    <input type="hidden" name="media_type" value="{{ media_type }}">
+    <input type="hidden" name="media_id" value="{{ media_id }}">
+    <input type="hidden" name="source" value="{{ source }}">
+    <p class="text-sm text-gray-300">{% translate "Hvem skal have den anbefalet?" %}</p>
+    <div class="flex flex-wrap gap-2">
+      {% for friend in friends %}
+        <label class="flex items-center gap-2 text-sm text-white bg-[#39404b] rounded-full cursor-pointer" style="padding: 4px 12px;">
+          <input type="checkbox" name="friends" value="{{ friend.id }}">
+          {{ friend.silo_profile_name|default:friend.username }}
+        </label>
+      {% endfor %}
+    </div>
+    <input type="text" name="note" maxlength="200" placeholder="{% translate 'Et par ord med (valgfrit)' %}"
+           class="w-full bg-[#1f2327] text-white rounded-md border border-white/10 focus:border-indigo-500 focus:outline-none text-sm" style="padding: 8px 12px;">
+    <div class="flex gap-2">
+      <button class="text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-md cursor-pointer" style="padding: 6px 14px;">{% translate "Anbefal" %}</button>
+      <button type="button" @click="open = false" class="text-sm text-gray-400 hover:text-white cursor-pointer">{% translate "Annullér" %}</button>
+    </div>
+  </form>
+</div>

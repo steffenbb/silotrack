@@ -1,0 +1,80 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+  <script>
+    function thCopy(button, text) {
+      const done = () => {
+        const old = button.textContent;
+        button.textContent = "Kopieret ✓";
+        setTimeout(() => { button.textContent = old; }, 1500);
+      };
+      navigator.clipboard.writeText(text).then(done, () => window.prompt("Kopiér:", text));
+    }
+  </script>
+
+  <div class="th-filters" data-list="th-links" role="group" aria-label="Vis">
+    <button type="button" data-filter="active" data-default>Aktive</button>
+    <button type="button" data-filter="new">Ikke åbnet</button>
+    <button type="button" data-filter="opened">Åbnet</button>
+    <button type="button" data-filter="loggedin">Logget ind</button>
+    <button type="button" data-filter="watched">Ser noget</button>
+    <button type="button" data-filter="old">Udløbet</button>
+    <button type="button" data-filter="">Alle</button>
+  </div>
+
+  <div class="module">
+    <ul class="th-list" id="th-links">
+      {% for row in rows %}
+        {% with link=row.link %}
+          <li class="th-item{% if row.stage == 'old' %} th-off{% endif %}" data-tags="{{ row.stage }}{% if row.stage != 'old' %} active{% endif %}">
+            <span class="th-item-icon" aria-hidden="true">{{ link.user.username|slice:":1"|upper }}</span>
+            <div class="th-item-main">
+              <a class="th-item-title" href="{% url 'admin:trackhyggeren_account' link.user_id %}">{{ link.user.username }}</a>
+              {% if link.account_created %}<small class="th-quiet">ny konto</small>{% endif %}
+              <span class="th-item-sub">
+                {% if link.revoked %}Tilbagekaldt{% elif not link.is_active %}Udløbet {{ link.expires_at|date:"j. M" }}{% else %}Virker til {{ link.expires_at|date:"j. M H:i" }}{% endif %}
+                {% for extra in link.extra_accounts %} · + {{ extra.username }}{% endfor %}
+                {% if row.mail %} · Mail: <span class="{% if row.mail.is_bad %}th-no{% elif row.mail.status == 'delivered' %}th-yes{% endif %}" title="{{ row.mail.detail }}">{{ row.mail.status_label|lower }}</span>{% endif %}
+              </span>
+            </div>
+            <div class="th-chips">
+              {% if row.stage == "watched" %}<span class="th-chip ok" title="Sidst set noget {{ row.last_watched|date:'j. M H:i' }}">Ser noget</span>
+              {% elif row.stage == "loggedin" %}<span class="th-chip ok" title="{{ link.user.last_login|date:'j. M H:i' }}">Logget ind</span>
+              {% elif row.stage == "opened" %}<span class="th-chip info" title="{{ link.first_opened_at|date:'j. M H:i' }}">Åbnet</span>
+              {% elif row.stage == "new" %}<span class="th-chip warn">Ikke åbnet</span>
+              {% else %}<span class="th-chip quiet">{% if link.revoked %}Tilbagekaldt{% else %}Udløbet{% endif %}</span>{% endif %}
+            </div>
+            {% if link.is_active %}
+              <button type="button" class="th-item-action" data-text="{{ row.url }}" onclick="thCopy(this, this.dataset.text)">Kopiér link</button>
+            {% else %}
+              <span></span>
+            {% endif %}
+            <details class="th-menu">
+              <summary aria-label="Flere handlinger for {{ link.user.username }}">⋯</summary>
+              <div class="th-menu-list">
+                {% if link.is_active %}
+                  <button type="button" data-text="{{ row.message }}" onclick="thCopy(this, this.dataset.text)">Kopiér besked</button>
+                {% endif %}
+                <form method="post">
+                  {% csrf_token %}
+                  <input type="hidden" name="onboarding_id" value="{{ link.id }}">
+                  <button type="submit" name="action" value="extend">Forlæng 7 dage</button>
+                  {% if link.is_active and link.user.email %}
+                    <button type="submit" name="action" value="mail">{% if row.mail %}Send mail igen{% else %}Send mail{% endif %}</button>
+                  {% endif %}
+                  {% if link.is_active %}
+                    <button type="submit" name="action" value="revoke" class="th-danger" data-confirm="Tilbagekalde linket? Det holder op med at virke med det samme.">Tilbagekald</button>
+                  {% endif %}
+                </form>
+                <a href="{% url 'admin:trackhyggeren_account' link.user_id %}">E-mail og adgangskode</a>
+              </div>
+            </details>
+          </li>
+        {% endwith %}
+      {% endfor %}
+    </ul>
+    <p class="th-empty-note th-none"{% if rows %} hidden{% endif %}>Ingen velkomstlinks her.</p>
+  </div>
+{% endblock content %}

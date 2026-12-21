@@ -1,0 +1,7 @@
+{% load i18n %}
+{# Answer to recommending a title (Danish only) #}
+{% if error %}
+  <p class="text-sm" style="color: #f87171;">{% blocktranslate %}{{ error }} Genindlæs siden og prøv igen.{% endblocktranslate %}</p>
+{% else %}
+  <p class="text-sm" style="color: #34d399;">{% blocktranslate with sent=sent|join:", " %}✓ Anbefalet til {{ sent }}.{% endblocktranslate %}</p>
+{% endif %}

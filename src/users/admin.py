@@ -17,6 +17,28 @@ class CustomUserCreationForm(UserCreationForm):
         fields = ("username",)
 
 
+# The user's many settings, grouped by the start of the field name
+SECTION_ORDER = ("Konto", "Silo", "Medietyper", "Visning", "Beskeder", "Forbindelser")
+SECTION_BY_PREFIX = {
+    **dict.fromkeys(("first", "last", "email", "is", "date", "profile"), "Konto"),
+    "silo": "Silo",
+    **dict.fromkeys(
+        ("home", "tv", "season", "movie", "anime", "manga", "game", "book", "comic",
+         "boardgame", "lists", "list", "calendar"),
+        "Medietyper",
+    ),
+    **dict.fromkeys(
+        ("clickable", "obfuscate", "quick", "time", "week", "language", "progress",
+         "hide", "show", "watch"),
+        "Visning",
+    ),
+    **dict.fromkeys(
+        ("notification", "release", "daily", "weekly", "permission"), "Beskeder",
+    ),
+    **dict.fromkeys(("token", "plex", "jellyfin"), "Forbindelser"),
+}
+
+
 @admin.register(User)
 class CustomUserAdmin(UserAdmin):
     """Custom admin interface for the User model."""
@@ -41,7 +63,7 @@ class CustomUserAdmin(UserAdmin):
 
         fieldsets = [
             (None, {"fields": ("username", "password")}),
-            ("Permissions", {"fields": ("is_staff", "is_active")}),
+            ("Adgang", {"fields": ("is_staff", "is_active")}),
         ]
 
         field_groups = {}
@@ -53,13 +75,19 @@ class CustomUserAdmin(UserAdmin):
             if field.name in {"username", "password", "is_staff", "is_active", "id"}:
                 continue
 
-            # Group fields by prefix (everything before first underscore)
             prefix = field.name.split("_")[0]
-            field_groups.setdefault(prefix, []).append(field.name)
+            section = SECTION_BY_PREFIX.get(prefix, "Andet")
+            field_groups.setdefault(section, []).append(field.name)
 
-        # Add grouped fields to fieldsets
-        for prefix, fields in field_groups.items():
-            fieldsets.append((prefix.title(), {"fields": tuple(fields)}))
+        # Closed by default: the user's page is otherwise very long
+        for section in (*SECTION_ORDER, "Andet"):
+            if section in field_groups:
+                fieldsets.append(
+                    (
+                        section,
+                        {"fields": tuple(field_groups[section]), "classes": ("collapse",)},
+                    ),
+                )
 
         return fieldsets
 

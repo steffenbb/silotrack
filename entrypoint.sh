@@ -23,6 +23,7 @@ if [ "$YAMTRACK_INTERNAL_PORT" -eq "$GUNICORN_PORT" ]; then
 fi
 
 python manage.py migrate --noinput
+python manage.py grant_admins
 
 PUID=${PUID:-1000}
 PGID=${PGID:-1000}

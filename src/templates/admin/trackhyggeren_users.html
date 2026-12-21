@@ -1,0 +1,114 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block breadcrumbs %}{% endblock breadcrumbs %}
+
+{% block content %}
+  <div class="th-toolbar">
+    <input type="search" data-list="th-users" placeholder="Søg efter bruger…" aria-label="Søg efter bruger">
+  </div>
+  <div class="th-filters" data-list="th-users" role="group" aria-label="Vis">
+    <button type="button" data-filter="">Alle</button>
+    <button type="button" data-filter="nomail">Mangler e-mail</button>
+    <button type="button" data-filter="keyproblem">Silo-problemer</button>
+    <button type="button" data-filter="notsilo">Ikke forbundet</button>
+    <button type="button" data-filter="nowelcome">Ingen velkomstmail</button>
+    <button type="button" data-filter="neverin">Aldrig logget ind</button>
+    <button type="button" data-filter="off">Deaktiveret</button>
+    {% if silo_overview %}<button type="button" data-filter="siloinactive">Ikke aktiv i Silo</button>{% endif %}
+  </div>
+  <div class="module">
+    <ul class="th-list" id="th-users">
+      {% for row in users %}
+        <li class="th-item{% if not row.is_active %} th-off{% endif %}"
+            data-tags="{% if not row.email %}nomail {% endif %}{% if row.key_problem %}keyproblem {% endif %}{% if not row.silo_profile_id %}notsilo {% endif %}{% if not row.last_login %}neverin {% endif %}{% if not row.is_active %}off {% endif %}{% if row.silo_inactive %}siloinactive {% endif %}{% if row.is_active and not row.welcomed %}nowelcome{% endif %}">
+          <span class="th-item-icon" aria-hidden="true">{{ row.username|slice:":1"|upper }}</span>
+          <div class="th-item-main">
+            <a class="th-item-title" href="{% url 'admin:trackhyggeren_account' row.id %}">{{ row.username }}</a>
+            {% if row.is_superuser %}<small class="th-quiet">admin</small>{% endif %}
+            <span class="th-item-sub">
+              {% if row.email %}{{ row.email }}{% else %}<span style="color: #fbbf24;">Mangler e-mail</span>{% endif %}
+              {% if row.silo_profile_name and row.silo_profile_name != row.username %} · Silo: {{ row.silo_profile_name }}{% endif %}
+              {% if row.last_watch %} · Sidst set {{ row.last_watch|date:"j. M" }}{% elif row.silo_profile_id %} · Intet set endnu{% endif %}
+            </span>
+            {% if row.silo %}
+              <span class="th-item-sub">
+                {% if row.silo.group %}Gruppe: {{ row.silo.group }}{% else %}Ingen gruppe{% endif %}
+                {% if row.silo.last_activity %} · Silo-konto brugt {{ row.silo.last_activity|date:"j. M" }}{% endif %}
+              </span>
+            {% endif %}
+          </div>
+          <div class="th-chips">
+            {% if not row.is_active %}
+              <span class="th-chip quiet">Deaktiveret</span>
+            {% elif not row.silo_profile_id %}
+              <span class="th-chip quiet">Ikke forbundet</span>
+            {% elif row.silo_last_error %}
+              <span class="th-chip bad" title="{{ row.silo_last_error }}">Synkfejl</span>
+            {% elif row.key and row.key.state == "ok" %}
+              <span class="th-chip ok">Silo virker</span>
+            {% elif row.key %}
+              <span class="th-chip {% if row.key.state == 'limited' %}warn{% else %}bad{% endif %}" title="{{ row.key.label }}">{% if row.key.state == 'limited' %}Mangler rettigheder{% else %}{{ row.key.label }}{% endif %}</span>
+            {% else %}
+              <span class="th-chip quiet">Silo ikke tjekket</span>
+            {% endif %}
+            {% if row.silo_inactive %}<span class="th-chip warn" title="Silo: {{ row.silo.status }}">Silo: {{ row.silo.status }}</span>{% endif %}
+            {% if row.is_active and not row.welcomed %}<span class="th-chip warn th-plain">Ingen velkomstmail</span>{% endif %}
+            {% if row.unmatched %}<span class="th-chip info th-plain">{{ row.unmatched }} uden match</span>{% endif %}
+          </div>
+          <div class="th-item-meta">
+            {% if row.last_login %}Logget ind {{ row.last_login|date:"j. M" }}{% else %}Aldrig logget ind{% endif %}
+          </div>
+          <details class="th-menu">
+            <summary aria-label="Handlinger for {{ row.username }}">⋯</summary>
+            <div class="th-menu-list">
+              <a href="{% url 'admin:trackhyggeren_account' row.id %}">E-mail og adgangskode</a>
+              {% include "admin/partials/th_user_actions.html" with target=row %}
+            </div>
+          </details>
+        </li>
+      {% endfor %}
+    </ul>
+    <p class="th-empty-note th-none" hidden>Ingen brugere passer.</p>
+  </div>
+
+  {% if only_in_silo or invitations %}
+    <div class="module">
+      <h2>Kun i Silo</h2>
+      <p class="th-quiet" style="margin: 8px 14px;">
+        Folk i Silo-organisationen uden en konto i TrackHyggeren, og invitationer
+        der ikke er taget imod endnu.
+      </p>
+      <ul class="th-list">
+        {% for person in only_in_silo %}
+          <li class="th-item">
+            <span class="th-item-icon" aria-hidden="true">{{ person.name|slice:":1"|upper|default:"?" }}</span>
+            <div class="th-item-main">
+              <span class="th-item-title">{{ person.name|default:person.email }}</span>
+              <span class="th-item-sub">
+                {% for p in person.profiles %}{{ p.profile }}{% if p.group %} ({{ p.group }}){% endif %}{% if not forloop.last %}, {% endif %}{% empty %}Ingen profiler{% endfor %}
+              </span>
+            </div>
+            <div class="th-chips">
+              {% if person.status and person.status != "active" %}<span class="th-chip warn">{{ person.status }}</span>{% endif %}
+            </div>
+            <div class="th-item-meta">{% if person.last_activity %}Aktiv {{ person.last_activity|date:"j. M" }}{% endif %}</div>
+            <a class="th-item-action button" href="{% url 'admin:trackhyggeren_silo_person' person.account_id %}">Biblioteker</a>
+          </li>
+        {% endfor %}
+        {% for invite in invitations %}
+          <li class="th-item">
+            <span class="th-item-icon" aria-hidden="true">✉</span>
+            <div class="th-item-main">
+              <span class="th-item-title">{{ invite.email|default:"Invitation uden e-mail" }}</span>
+              <span class="th-item-sub">Inviteret {{ invite.created_at|date:"j. M" }}{% if invite.invited_by %} af {{ invite.invited_by }}{% endif %}</span>
+            </div>
+            <div class="th-chips"><span class="th-chip info">Ikke taget imod</span></div>
+            <div class="th-item-meta">{% if invite.expires_at %}Udløber {{ invite.expires_at|date:"j. M" }}{% endif %}</div>
+            <span></span>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+{% endblock content %}

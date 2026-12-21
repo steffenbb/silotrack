@@ -1,0 +1,30 @@
+{% load i18n %}
+{# Home: series in progress that have stood still for months (Danish only) #}
+{% if rows %}
+  <div id="stalled">
+    <h2 class="text-lg font-semibold">{% translate "Står stille" %}</h2>
+    <p class="text-sm text-gray-400 mb-3">{% translate "Du er i gang med dem, men har ikke set noget i flere måneder. Ryd op, så passer dine forslag og din statistik bedre." %}</p>
+    <ul class="bg-[#2a2f35] rounded-lg overflow-hidden divide-y divide-white/5">
+      {% for row in rows %}
+        <li class="flex items-center gap-3 p-3 flex-wrap">
+          <div class="shrink-0 rounded-md overflow-hidden bg-[#39404b]" style="width: 40px; height: 60px;">
+            {% if row.tv.item.image %}<img src="{{ row.tv.item.image }}" alt="" loading="lazy" class="w-full h-full object-cover">{% endif %}
+          </div>
+          <div class="min-w-0 flex-1" style="min-width: 140px;">
+            <p class="font-medium text-white truncate">{{ row.tv.item.title }}</p>
+            <p class="text-xs text-gray-400">{% blocktranslate with last=row.last|timesince %}Sidst set for {{ last }} siden{% endblocktranslate %}</p>
+          </div>
+          <div class="flex gap-2 flex-wrap">
+            {% for action, label in actions %}
+              <button class="text-xs font-semibold rounded-md cursor-pointer {% if action == 'continue' %}text-white bg-indigo-600 hover:bg-indigo-500{% else %}text-gray-200 bg-[#39404b] hover:bg-[#454d59]{% endif %}" style="padding: 5px 10px;"
+                      hx-post="{% url 'stalled_action' row.tv.id %}" hx-vals='{"action": "{{ action }}"}'
+                      hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' hx-target="#stalled" hx-swap="outerHTML">{{ label }}</button>
+            {% endfor %}
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+{% else %}
+  <div id="stalled"></div>
+{% endif %}

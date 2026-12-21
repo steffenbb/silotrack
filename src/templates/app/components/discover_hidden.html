@@ -1,0 +1,9 @@
+{% load i18n %}
+<div class="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-white/10 text-center p-3 text-xs text-gray-400" style="aspect-ratio: 2 / 3;" id="hidden-{{ media_type }}-{{ tmdb_id }}">
+  {% include "app/icons/eye-off.svg" with classes="w-5 h-5" %}
+  <p>{% blocktranslate %}Du ser ikke <strong class="text-gray-200">{{ title }}</strong> igen her eller i Silo.{% endblocktranslate %}</p>
+  <button type="button" class="text-indigo-400 hover:underline cursor-pointer"
+          hx-post="{% url 'discover_hide' %}" hx-target="#hidden-{{ media_type }}-{{ tmdb_id }}" hx-swap="outerHTML"
+          hx-vals='{"media_type": "{{ media_type }}", "tmdb_id": "{{ tmdb_id }}", "undo": "1"}'
+          hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>{% translate "Fortryd" %}</button>
+</div>

@@ -1,0 +1,43 @@
+{% load i18n %}
+{# Settings: push notifications to this device, and which kinds (Danish only) #}
+{% include "app/components/_push_setup.html" %}
+<div class="bg-[#2a2f35] rounded-lg p-6" id="push">
+  <div class="flex items-center mb-2">
+    {% include "app/icons/bell-ringing.svg" with classes="w-6 h-6 text-emerald-400 mr-3" %}
+    <h2 class="text-xl font-semibold">{% translate "Notifikationer på telefonen" %}</h2>
+  </div>
+  <div x-data="thPush()" class="space-y-3">
+    <template x-if="state === 'install'">
+      <p class="text-sm text-gray-300">{% translate "På iPhone og iPad virker notifikationer kun i appen. Læg TrackHyggeren på hjemmeskærmen (Del → Føj til hjemmeskærm), åbn den derfra, og slå dem til her." %}</p>
+    </template>
+    <template x-if="state === 'unsupported'">
+      <p class="text-sm text-gray-300">{% translate "Denne browser kan ikke vise notifikationer fra TrackHyggeren." %}</p>
+    </template>
+    <template x-if="state === 'denied'">
+      <p class="text-sm text-gray-300">{% translate "Notifikationer er blokeret for TrackHyggeren på denne enhed. Tillad dem i telefonens eller browserens indstillinger, og kom tilbage hertil." %}</p>
+    </template>
+    <template x-if="state === 'off'">
+      <div>
+        <p class="text-sm text-gray-400 mb-3">{% translate "Få besked på denne enhed, også når TrackHyggeren ikke er åben." %}</p>
+        <button type="button" @click="enable()" class="px-4 py-2 rounded-md text-white text-sm font-semibold cursor-pointer" style="background: #059669;">{% translate "Slå til på denne enhed" %}</button>
+      </div>
+    </template>
+    <template x-if="state === 'on'">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="text-sm" style="color: #34d399;">{% translate "✓ Slået til på denne enhed" %}</span>
+        <button type="button" @click="test()" class="px-3 py-1 rounded-md bg-[#39404b] hover:bg-[#454d59] text-white text-sm cursor-pointer">{% translate "Send en test" %}</button>
+        <button type="button" @click="disable()" class="text-sm text-gray-400 hover:text-white cursor-pointer">{% translate "Slå fra" %}</button>
+      </div>
+    </template>
+    <p class="text-sm text-gray-300" x-show="message" x-text="message"></p>
+  </div>
+
+  <form class="mt-5 space-y-2" hx-post="{% url 'push_settings' %}" hx-trigger="change" hx-target="#push-saved" hx-swap="innerHTML">
+    {% csrf_token %}
+    <p class="text-sm font-medium text-gray-300">{% translate "Send besked om" %}</p>
+    <label class="flex items-center gap-2 text-sm text-gray-200 cursor-pointer"><input type="checkbox" name="push_episodes" {% if user.push_episodes %}checked{% endif %}> {% translate "Nye afsnit af det, du følger" %}</label>
+    <label class="flex items-center gap-2 text-sm text-gray-200 cursor-pointer"><input type="checkbox" name="push_silo" {% if user.push_silo %}checked{% endif %}> {% translate "Beskeder fra Hyggeren, fx når dit ønske er klar" %}</label>
+    <label class="flex items-center gap-2 text-sm text-gray-200 cursor-pointer"><input type="checkbox" name="push_friends" {% if user.push_friends %}checked{% endif %}> {% translate "Venner: anmodninger og anbefalinger" %}</label>
+    <span id="push-saved"></span>
+  </form>
+</div>

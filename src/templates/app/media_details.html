@@ -1,12 +1,15 @@
 {% extends "base.html" %}
+{% load book_tags %}
 {% load app_tags %}
 {% load humanize %}
 {% load i18n %}
+{% load silo_tags %}
+{% load l10n %}
 
 {% block title %}
   {{ media.title }}
   {% if media.media_type == MediaTypes.SEASON.value %}S{{ media.season_number }}{% endif %}
-  - Yamtrack
+  - {{ APP_NAME }}
 {% endblock title %}
 
 {% block content %}
@@ -14,8 +17,16 @@
   {% trans "Show less" as show_less_label %}
   {% trans "Read more" as read_more_label %}
   <div x-data="{ tab: 'overview' }">
-    {# Top section #}
-    <div class="flex flex-col md:flex-row gap-8 md:gap-10 mb-12 md:mb-8">
+    {# Top section, over the title's wide still when there is one #}
+    <div class="relative">
+    {% if backdrop %}
+      <div aria-hidden="true" class="pointer-events-none absolute -top-4 sm:-top-6 left-1/2 -translate-x-1/2 w-screen md:w-full md:rounded-2xl overflow-hidden" style="height: 440px;">
+        <img src="{{ backdrop }}" alt="" class="w-full h-full object-cover" style="opacity: .38; object-position: center 20%;">
+        <div class="absolute inset-0" style="background: linear-gradient(180deg, rgba(33,37,41,.15) 0%, rgba(33,37,41,.65) 55%, #212529 100%);"></div>
+        <div class="absolute inset-0 hidden md:block" style="background: linear-gradient(90deg, rgba(33,37,41,.85) 0%, rgba(33,37,41,0) 45%);"></div>
+      </div>
+    {% endif %}
+    <div class="relative flex flex-col md:flex-row gap-8 md:gap-10 mb-12 md:mb-8">
       {# Poster #}
       <div class="w-full md:w-1/4 max-w-62.5 mx-auto md:mx-0">
         <img alt="{{ media.title }}"
@@ -26,7 +37,7 @@
              x-data="{ trackOpen: false, createOpen: false, menuOpen: false }"
              @click.away="menuOpen = false"
              @keydown.escape.window="trackOpen = false; createOpen = false; menuOpen = false">
-          <button class="p-3 flex-1 text-center font-medium text-white transition duration-300 cursor-pointer {% if user_medias %}{{ current_instance.status|status_button_color }}{% else %}bg-gray-600 hover:bg-gray-700{% endif %} {% if user_medias and media_type != MediaTypes.TV.value and media_type != MediaTypes.SEASON.value %}rounded-l-lg{% else %}rounded-lg{% endif %}"
+          <button class="p-3 flex-1 text-center font-medium text-white transition duration-300 cursor-pointer {% if user_medias %}{{ current_instance.status|status_button_color }}{% else %}bg-indigo-600 hover:bg-indigo-500 shadow-lg{% endif %} {% if user_medias and media_type != MediaTypes.TV.value and media_type != MediaTypes.SEASON.value %}rounded-l-lg{% else %}rounded-lg{% endif %}"
                   hx-get="{% media_view_url 'track_modal' media %}"
                   hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}", "instance_id": "{{ current_instance.id }}"}'
                   hx-target="#{% component_id 'track' media current_instance.id %}"
@@ -89,6 +100,10 @@
           </div>
         </div>
 
+        {% if plan_button %}
+          {% include "app/components/title_plan_button.html" with planned=plan_button.planned silo=plan_button.silo media_type=media.media_type tmdb_id=media.media_id %}
+        {% endif %}
+
       </div>
 
       {# Hero #}
@@ -146,7 +161,7 @@
         {# Genres #}
         <div class="flex flex-wrap gap-2 mb-4">
           {% for genre in media.genres %}
-            <span class="px-3 py-1 bg-violet-600 text-white rounded-full text-sm">{{ genre }}</span>
+            <span class="px-3 py-1 bg-white/10 ring-1 ring-white/15 backdrop-blur text-gray-100 rounded-full text-sm">{{ genre }}</span>
           {% endfor %}
         </div>
 
@@ -184,10 +199,23 @@
               </p>
             </div>
           {% endif %}
+          {# Trakt's and MovieLens' ratings, from the catalog #}
+          {% for other in other_scores %}
+            <div class="bg-[#2a2f35] p-3 rounded-lg w-30" title="{{ other.source }}">
+              <h3 class="text-xs font-semibold text-gray-400 mb-1 text-center">{% blocktrans with source=other.source|upper %}{{ source }} SCORE{% endblocktrans %}</h3>
+              <div class="flex items-center justify-center">
+                {% include "app/icons/star.svg" with classes="w-5 h-5 mr-1.5 text-yellow-400 fill-yellow-400" %}
+                <span class="text-lg font-bold text-white">{{ other.score }}</span><span class="text-gray-400 ml-0.5 text-sm">/10</span>
+              </div>
+              <p class="text-xs text-gray-400 mt-0.5 text-center">
+                {% blocktrans count count=other.count with votes=other.count|intcomma %}{{ votes }} vote{% plural %}{{ votes }} votes{% endblocktrans %}
+              </p>
+            </div>
+          {% endfor %}
 
           {# User score #}
           {% if user_medias %}
-            <div x-data="{ showRatingPopup: false, rating: {{ current_instance.score|default:'null' }}, hoverRating: null, isHovering: false }"
+            <div x-data="{ showRatingPopup: false, rating: {{ current_instance.score|default:'null'|unlocalize }}, hoverRating: null, isHovering: false }"
                  class="relative">
               <!-- Rating display -->
               <div @click="showRatingPopup = !showRatingPopup"
@@ -217,18 +245,18 @@
                 <div class="flex justify-between mb-1">
                   {% with rating_range=10|get_range %}
                     {% for rating_value in rating_range %}
-                      <button @click="rating = {{ rating_value }}; showRatingPopup = false; isHovering = false"
-                              @mouseenter="hoverRating = {{ rating_value }}"
+                      <button @click="rating = {{ rating_value|unlocalize }}; showRatingPopup = false; isHovering = false"
+                              @mouseenter="hoverRating = {{ rating_value|unlocalize }}"
                               hx-post="{% url 'update_media_score' media_type current_instance.id %}"
                               hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
-                              hx-vals='{"score": {{ rating_value }} }'
+                              hx-vals='{"score": {{ rating_value|unlocalize }} }'
                               hx-trigger="click"
                               hx-swap="none"
                               class="focus:outline-none flex flex-col items-center cursor-pointer">
-                        <div :class="{ 'text-yellow-400': {{ rating_value }} <= (isHovering ? hoverRating : rating), 'text-gray-600': {{ rating_value }} > (isHovering ? hoverRating : rating) }">
+                        <div :class="{ 'text-yellow-400': {{ rating_value|unlocalize }} <= (isHovering ? hoverRating : rating), 'text-gray-600': {{ rating_value|unlocalize }} > (isHovering ? hoverRating : rating) }">
                           {% include "app/icons/star.svg" with classes="w-5 h-5 hover:scale-110 transition-transform" %}
                         </div>
-                        <span class="text-xs mt-1 text-gray-400">{{ rating_value }}</span>
+                        <span class="text-xs mt-1 text-gray-400">{{ rating_value|unlocalize }}</span>
                       </button>
                     {% endfor %}
                   {% endwith %}
@@ -244,6 +272,7 @@
       </div>
     </div>
 
+    </div>
     {# Bottom section #}
     <div class="flex flex-col md:flex-row gap-12 md:gap-10">
       {# Sidebar #}
@@ -301,9 +330,50 @@
           </div>
         {% endif %}
 
+        {# What Silo has of this title; loaded after the page #}
+        {% if user.silo_profile_id and media.source == "tmdb" %}
+          {% if media.media_type == MediaTypes.MOVIE.value or media.media_type == MediaTypes.TV.value or media.media_type == MediaTypes.SEASON.value %}
+            {# Shows the box from the last visit at once, then refreshes it (static/js/home_cache.js) #}
+            <div data-home-cache-key="{% page_cache_key %}"
+                 data-home-cache="silo-title-{{ media.media_type }}-{{ media.media_id }}"
+                 hx-get="{% url 'silo_title_panel' %}?media_type={{ media.media_type }}&media_id={{ media.media_id }}"
+                 hx-trigger="load, homerefresh"
+                 hx-swap="innerHTML"></div>
+          {% endif %}
+        {% endif %}
+
+        {# Friends: what they did with this title, and recommending it; empty without friends #}
+        {% if media.media_type == MediaTypes.MOVIE.value or media.media_type == MediaTypes.TV.value or media.media_type == MediaTypes.ANIME.value %}
+          <div data-home-cache-key="{% page_cache_key %}"
+               data-home-cache="friends-title-{{ media.source }}-{{ media.media_type }}-{{ media.media_id }}"
+               hx-get="{% url 'friend_title_panel' %}?media_type={{ media.media_type }}&media_id={{ media.media_id }}&source={{ media.source }}"
+               hx-trigger="load, homerefresh" hx-swap="innerHTML"></div>
+        {% endif %}
+
+        {% books_behind media %}
+
         {# Actions #}
         <h2 class="text-xl font-bold mb-4">{% trans "Actions" %}</h2>
         <div class="bg-[#2a2f35] rounded-lg overflow-hidden divide-y divide-white/5 mb-6">
+          {# Open in Silo #}
+          {% silo_item_url media as silo_url %}
+          {% if silo_url %}
+            <a href="{{ silo_url }}"
+               target="_blank"
+               rel="noopener"
+               class="w-full flex items-center gap-x-3 px-4 py-3 text-sm text-gray-200 hover:bg-[#343a40] transition-colors duration-200">
+              <span class="flex items-center justify-center w-8 h-8 rounded-md bg-indigo-600/15 text-indigo-400 shrink-0">
+                {% include "app/icons/external-link.svg" with classes="w-4 h-4" %}
+              </span>
+              <span class="font-medium">{% trans "Open in Silo" %}</span>
+            </a>
+          {% endif %}
+
+          {# Not interested: kept out of suggestions here and in Silo #}
+          {% if not_interested is not None %}
+            {% include "app/components/title_hide_button.html" with hidden=not_interested media_type=media.media_type tmdb_id=media.media_id title=media.title %}
+          {% endif %}
+
           {# Custom Lists #}
           <div x-data="{ listsOpen: false }">
             <button class="w-full flex items-center gap-x-3 px-4 py-3 text-sm text-gray-200 hover:bg-[#343a40] transition-colors duration-200 cursor-pointer"
@@ -313,7 +383,7 @@
                     hx-target="#{% component_id 'lists' media %}"
                     hx-trigger="click once"
                     @click="listsOpen = true">
-              <span class="flex items-center justify-center w-8 h-8 rounded-md bg-emerald-600/15 text-emerald-400 shrink-0">
+              <span class="flex items-center justify-center w-8 h-8 rounded-md bg-white/5 text-gray-300 shrink-0">
                 {% include "app/icons/list-add.svg" with classes="w-4 h-4" %}
               </span>
               <span class="font-medium">{% trans "Add to lists" %}</span>
@@ -338,7 +408,7 @@
                     hx-target="#{% component_id 'history' media %}"
                     hx-trigger="click once"
                     @click="historyOpen = true">
-              <span class="flex items-center justify-center w-8 h-8 rounded-md bg-amber-600/15 text-amber-400 shrink-0">
+              <span class="flex items-center justify-center w-8 h-8 rounded-md bg-white/5 text-gray-300 shrink-0">
                 {% include "app/icons/history.svg" with classes="w-4 h-4" %}
               </span>
               <span class="font-medium">{% trans "Activity history" %}</span>
@@ -366,7 +436,7 @@
                   x-data="{ loading: false }"
                   @click="loading = true"
                   :disabled="loading">
-            <span class="flex items-center justify-center w-8 h-8 rounded-md bg-fuchsia-600/15 text-fuchsia-400 shrink-0">
+            <span class="flex items-center justify-center w-8 h-8 rounded-md bg-white/5 text-gray-300 shrink-0">
               <span class="flex" :class="{ 'animate-spin': loading }">
                 {% include "app/icons/circle-spinning-clockwise.svg" with classes="w-4 h-4" %}
               </span>
@@ -386,7 +456,7 @@
                   {% if value|is_list %}
                     {% for item in value %}<p>{{ item|iso_date_format:request.user }}</p>{% endfor %}
                   {% else %}
-                    <p>{{ value|default_if_none:unknown_label|iso_date_format:request.user }}</p>
+                    <p>{{ value|default_if_none:unknown_label|detail_value|iso_date_format:request.user }}</p>
                   {% endif %}
                 </div>
               </div>
@@ -440,6 +510,19 @@
               {% endif %}
             </div>
           </section>
+        {% endif %}
+
+        {# Opdag: people behind it, the film series, more like it in Silo #}
+        {% if media.source == "tmdb" %}
+          {% if media.media_type == MediaTypes.MOVIE.value or media.media_type == MediaTypes.TV.value %}
+            <div class="mb-8" x-show="tab === 'overview'"
+                 data-home-cache-key="{% page_cache_key %}"
+                 data-home-cache="title-discovery-{{ media.media_type }}-{{ media.media_id }}"
+                 hx-get="{% url 'title_discovery' %}?media_type={{ media.media_type }}&tmdb_id={{ media.media_id }}{% if collection_id %}&collection={{ collection_id }}{% endif %}"
+                 hx-trigger="load, homerefresh" hx-swap="innerHTML">
+              {% if collection_id %}<div class="th-skel h-60 rounded-2xl bg-[#2a2f35]"></div>{% endif %}
+            </div>
+          {% endif %}
         {% endif %}
 
         {# Related Media #}
@@ -597,7 +680,7 @@
 
                             {# Lists #}
                             <div x-data="{ listsOpen: false }">
-                              <button class="p-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full transition duration-300 cursor-pointer"
+                              <button class="p-2 bg-white/15 hover:bg-white/25 text-white rounded-full transition duration-300 cursor-pointer"
                                       title="{% trans 'Add to custom lists' %}"
                                       hx-get="{% media_view_url 'lists_modal' episode %}"
                                       hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
@@ -619,7 +702,7 @@
 
                             {# History #}
                             <div x-data="{ historyOpen: false }">
-                              <button class="p-2 bg-amber-600 hover:bg-amber-700 text-white rounded-full transition duration-300 cursor-pointer"
+                              <button class="p-2 bg-white/15 hover:bg-white/25 text-white rounded-full transition duration-300 cursor-pointer"
                                       title="{% trans 'View your activity history' %}"
                                       hx-get="{% media_view_url 'history_modal' episode %}"
                                       hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
@@ -702,7 +785,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl">
               {% if media.time_to_beat.hastily %}
                 <div class="bg-[#2a2f35] rounded-lg p-4 flex items-center gap-x-4">
-                  <span class="flex items-center justify-center w-10 h-10 rounded-full bg-sky-600/15 text-sky-400 shrink-0">
+                  <span class="flex items-center justify-center w-10 h-10 rounded-full bg-white/5 text-gray-300 shrink-0">
                     {% include "app/icons/gamepad-directional.svg" with classes="w-5 h-5" %}
                   </span>
                   <div>

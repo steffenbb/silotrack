@@ -1,0 +1,25 @@
+{% load i18n %}
+{# Results of Opdag's filters; "Vis flere" replaces itself with the next page #}
+{% if missing_cards is not None %}
+  {% for m in missing_cards %}
+    {% include "app/components/discover_missing_card.html" %}
+  {% empty %}
+    <p class="col-span-full text-sm text-gray-400">{% translate "Ingen titler at ønske med de filtre." %}</p>
+  {% endfor %}
+{% else %}
+  {% for c in cards %}
+    {% include "app/components/discover_card.html" %}
+  {% empty %}
+    <div class="col-span-full rounded-xl bg-[#2a2f35] p-6 text-center text-sm text-gray-400">
+      {% translate "Intet i din Silo passer til de filtre. Prøv at fjerne et, eller se hvad der kan ønskes." %}
+    </div>
+  {% endfor %}
+{% endif %}
+{% if has_more %}
+  <div class="col-span-full flex justify-center pt-2" id="more-{{ filters.page }}">
+    <button type="button" class="px-5 py-2.5 rounded-lg bg-[#2a2f35] hover:bg-[#343a40] text-sm font-semibold text-white ring-1 ring-white/5 cursor-pointer"
+            hx-get="{% url 'discover_results' %}?{{ filters.query }}&page={{ filters.page|add:1 }}" hx-target="#more-{{ filters.page }}" hx-swap="outerHTML">
+      {% translate "Vis flere" %}
+    </button>
+  </div>
+{% endif %}

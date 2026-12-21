@@ -1,0 +1,18 @@
+{# The admin's tabs: across the top on wide screens, at the bottom on phones #}
+<nav class="th-nav" aria-label="Admin">
+  <div class="th-tabs">
+    {% for tab in tabs %}
+      <a href="{{ tab.url }}" class="th-tab{% if tab.active %} th-on{% endif %}"{% if tab.active %} aria-current="page"{% endif %}>
+        <span class="th-tab-icon" aria-hidden="true">{{ tab.icon }}</span>
+        <span>{{ tab.label }}</span>
+      </a>
+    {% endfor %}
+  </div>
+  {% if current.pages|length > 1 %}
+    <div class="th-subtabs">
+      {% for page in current.pages %}
+        <a href="{{ page.url }}" class="th-subtab{% if page.active %} th-on{% endif %}"{% if page.active %} aria-current="page"{% endif %}>{{ page.label }}</a>
+      {% endfor %}
+    </div>
+  {% endif %}
+</nav>
