@@ -5,7 +5,7 @@ from django.core.cache import cache
 
 register = template.Library()
 
-SHOWN = 0.8  # BookHyggeren shows rows at or above this, so do we
+SHOWN = 0.8  # SiloBooks shows rows at or above this, so do we
 MAP_KEY = "books:adapted-map"
 MAP_TTL = 60 * 10
 

@@ -116,7 +116,7 @@ def send_request(user, other):
             other,
             "friends",
             _("Ny venneanmodning"),
-            _("%(name)s vil gerne være venner med dig på TrackHyggeren.") % {"name": name},
+            _("%(name)s vil gerne være venner med dig på SiloTrack.") % {"name": name},
             reverse("friends"),
         )
     if other.email:
@@ -137,7 +137,7 @@ def accept(user, friendship):
     with translation.override(friendship.from_user.ui_language):
         UserMessage.objects.create(
             user=friendship.from_user,
-            message=_("%(name)s har sagt ja. I er nu venner på TrackHyggeren.") % {"name": name},
+            message=_("%(name)s har sagt ja. I er nu venner på SiloTrack.") % {"name": name},
         )
         push.notify(
             friendship.from_user,

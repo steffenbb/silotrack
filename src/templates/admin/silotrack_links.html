@@ -31,7 +31,7 @@
           <li class="th-item{% if row.stage == 'old' %} th-off{% endif %}" data-tags="{{ row.stage }}{% if row.stage != 'old' %} active{% endif %}">
             <span class="th-item-icon" aria-hidden="true">{{ link.user.username|slice:":1"|upper }}</span>
             <div class="th-item-main">
-              <a class="th-item-title" href="{% url 'admin:trackhyggeren_account' link.user_id %}">{{ link.user.username }}</a>
+              <a class="th-item-title" href="{% url 'admin:silotrack_account' link.user_id %}">{{ link.user.username }}</a>
               {% if link.account_created %}<small class="th-quiet">ny konto</small>{% endif %}
               <span class="th-item-sub">
                 {% if link.revoked %}Tilbagekaldt{% elif not link.is_active %}Udløbet {{ link.expires_at|date:"j. M" }}{% else %}Virker til {{ link.expires_at|date:"j. M H:i" }}{% endif %}
@@ -68,7 +68,7 @@
                     <button type="submit" name="action" value="revoke" class="th-danger" data-confirm="Tilbagekalde linket? Det holder op med at virke med det samme.">Tilbagekald</button>
                   {% endif %}
                 </form>
-                <a href="{% url 'admin:trackhyggeren_account' link.user_id %}">E-mail og adgangskode</a>
+                <a href="{% url 'admin:silotrack_account' link.user_id %}">E-mail og adgangskode</a>
               </div>
             </details>
           </li>

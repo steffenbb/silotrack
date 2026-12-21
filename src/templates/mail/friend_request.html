@@ -2,7 +2,7 @@
 {% load i18n %}
 {% block body %}
 <h1 style="margin:0 0 12px;font-size:22px;">{% blocktranslate %}{{ name }} vil gerne være venner med dig{% endblocktranslate %}</h1>
-<p style="margin:0 0 12px;font-size:16px;line-height:1.55;">{% blocktranslate with username=user.username %}Hej {{ username }}. {{ name }} har sendt dig en venneanmodning på TrackHyggeren.{% endblocktranslate %}</p>
+<p style="margin:0 0 12px;font-size:16px;line-height:1.55;">{% blocktranslate with username=user.username %}Hej {{ username }}. {{ name }} har sendt dig en venneanmodning på SiloTrack.{% endblocktranslate %}</p>
 <p style="margin:0 0 12px;font-size:16px;line-height:1.55;">{% translate "Som venner kan I se, hvad den anden ser og giver høje karakterer, anbefale film og serier til hinanden og lave lister sammen." %}</p>
 {% include "mail/_button.html" with url=friends_url label=_("Se anmodningen") %}
 <p style="margin:0;font-size:13px;line-height:1.5;color:#6b7280;">{% blocktranslate %}Kender du ikke {{ name }}? Så kan du bare sige nej, eller lade være med at svare.{% endblocktranslate %}</p>

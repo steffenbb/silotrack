@@ -65,7 +65,7 @@
         <div class="th-bar {% if memory.server_percent >= 90 %}th-high{% endif %}"><div style="width: {{ memory.server_percent|unlocalize }}%;"></div></div>
       {% endif %}
       {% if memory.container_used %}
-        <p class="th-quiet">{% trans "TrackHyggeren itself" %}: {{ memory.container_used }} MB{% if memory.container_limit %} / {{ memory.container_limit }} MB{% endif %}</p>
+        <p class="th-quiet">{% trans "SiloTrack itself" %}: {{ memory.container_used }} MB{% if memory.container_limit %} / {{ memory.container_limit }} MB{% endif %}</p>
       {% endif %}
       {% if not memory %}<p class="th-quiet">{% trans "Memory figures are not available here." %}</p>{% endif %}
     </div>
@@ -93,9 +93,9 @@
     </div>
 
     <div class="module th-box">
-      <h2>BookHyggeren</h2>
+      <h2>SiloBooks</h2>
       {% if not books.configured %}
-        <p class="th-quiet">Ingen fælles nøgle (TRACKHYGGEREN_BOOK_SECRET).</p>
+        <p class="th-quiet">Ingen fælles nøgle (SILOTRACK_BOOK_SECRET).</p>
       {% else %}
         {% with h=books.health %}
           {% if h.ok %}<p class="th-ok">Svarer og er sund</p>{% elif h.unreachable %}<p class="th-bad">Svarer ikke</p>{% else %}<p class="th-bad">Svarer, men melder fejl</p>{% endif %}
@@ -258,7 +258,7 @@
         <li class="th-item">
           <span class="th-item-icon" aria-hidden="true">{{ row.user.username|slice:":1"|upper }}</span>
           <div class="th-item-main">
-            <a class="th-item-title" href="{% url 'admin:trackhyggeren_account' row.user.id %}">{{ row.user.username }}</a>
+            <a class="th-item-title" href="{% url 'admin:silotrack_account' row.user.id %}">{{ row.user.username }}</a>
             <span class="th-item-sub">
               {% if row.key.missing %}{% trans "Missing" %}: {{ row.key.missing|join:", " }} · {% endif %}
               {% if row.key %}tjekket {{ row.key.checked_at|timesince }} siden{% else %}{% trans "Not checked yet" %}{% endif %}
@@ -304,7 +304,7 @@
         <li class="th-item">
           <span class="th-item-icon" aria-hidden="true">{{ row.user.username|slice:":1"|upper }}</span>
           <div class="th-item-main">
-            <a class="th-item-title" href="{% url 'admin:trackhyggeren_account' row.user.id %}">{{ row.user.username }}</a>
+            <a class="th-item-title" href="{% url 'admin:silotrack_account' row.user.id %}">{{ row.user.username }}</a>
             <span class="th-item-sub">
               {% if row.error %}<span class="th-bad">{{ row.error }}</span><br>{% endif %}
               Synkroniseret {{ row.user.silo_last_sync_at|date:"j. M H:i"|default:"aldrig" }}

@@ -1,4 +1,4 @@
-"""A TestCase that runs in Danish, like Hyggeren's server does."""
+"""A TestCase that runs in Danish, like SiloTrack's server does."""
 
 from django.test import TestCase, override_settings
 from django.utils import translation

@@ -22,7 +22,7 @@ def account_view(request, user_id):
             _save_email(request, user)
         elif action == "password":
             _new_password(request, user)
-            return redirect(reverse("admin:trackhyggeren_account", args=[user.id]) + "#welcome")
+            return redirect(reverse("admin:silotrack_account", args=[user.id]) + "#welcome")
         elif action == "digest":
             user.weekly_digest_enabled = request.POST.get("weekly_digest") == "on"
             user.save(update_fields=["weekly_digest_enabled"])
@@ -31,8 +31,8 @@ def account_view(request, user_id):
             _send_digest(request, user)
         elif action == "welcome":
             _welcome(request, user)
-            return redirect(reverse("admin:trackhyggeren_account", args=[user.id]) + "#welcome")
-        return redirect("admin:trackhyggeren_account", user.id)
+            return redirect(reverse("admin:silotrack_account", args=[user.id]) + "#welcome")
+        return redirect("admin:silotrack_account", user.id)
 
     link = SiloOnboarding.objects.filter(user=user).first()
     context = {
@@ -53,7 +53,7 @@ def account_view(request, user_id):
         "mails": MailMessage.objects.filter(user=user)[:20],
         "mail_enabled": mail.enabled(),
     }
-    return TemplateResponse(request, "admin/trackhyggeren_account.html", context)
+    return TemplateResponse(request, "admin/silotrack_account.html", context)
 
 
 def _send_digest(request, user):
@@ -145,4 +145,4 @@ def mails_view(request):
         "mail_enabled": mail.enabled(),
         "bad_count": sum(1 for row in rows if row.is_bad),
     }
-    return TemplateResponse(request, "admin/trackhyggeren_mails.html", context)
+    return TemplateResponse(request, "admin/silotrack_mails.html", context)

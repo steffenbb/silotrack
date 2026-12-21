@@ -14,7 +14,7 @@ urlpatterns = [
         name="dismiss_email_prompt",
     ),
     path("home/luk-boeger", views.dismiss_books_prompt, name="dismiss_books_prompt"),
-    path("bookhyggeren", views.open_books, name="open_books"),
+    path("silobooks", views.open_books, name="open_books"),
     path("planlagt", views.planned, name="planned"),
     path("opdag", views_discover.discover_page, name="discover"),
     path("opdag/resultater", views_discover.discover_results, name="discover_results"),

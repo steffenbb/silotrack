@@ -1,7 +1,7 @@
 """Take Silo's duplicate library page rows off the saved preset.
 
 "Nyeste film", "HDR", "Klar til binge", "Trender i verden denne uge" ...
-showed the same titles as other rows, or titles few would pick; Hyggeren's
+showed the same titles as other rows, or titles few would pick; SiloTrack's
 taste-ranked rows took their place (silo_preset.RETIRED_LIBRARY_ROWS).
 """
 

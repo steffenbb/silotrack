@@ -41,7 +41,7 @@ LARGE_MODEL = "@cf/google/gemma-4-26b-a4b-it"  # unknown models are priced like 
 # The Danish texts (app.ai_text): the model that wrote the best Danish when they were compared
 TEXT_MODEL = "@cf/mistralai/mistral-small-3.1-24b-instruct"
 INCLUDED_NEURONS = 10_000  # a day, included in Workers Paid, for the whole account
-# BookHyggeren uses the same account and stops at this many a day (its MOODS_AI_NEURONS_PER_DAY);
+# SiloBooks uses the same account and stops at this many a day (its MOODS_AI_NEURONS_PER_DAY);
 # we cannot see its calls, so our share of the included neurons is the rest
 BOOK_APP_NEURONS = 2_500
 MONTHLY_EXTRA_USD = 5.0  # the most we spend a month past the included neurons
@@ -87,7 +87,7 @@ def configured():
 
 
 def included_neurons():
-    """Our part of the neurons included each day (WORKER_DAILY_NEURONS, else the account's less BookHyggeren's)."""
+    """Our part of the neurons included each day (WORKER_DAILY_NEURONS, else the account's less SiloBooks's)."""
     try:
         return float(os.environ.get("WORKER_DAILY_NEURONS", INCLUDED_NEURONS - BOOK_APP_NEURONS))
     except ValueError:

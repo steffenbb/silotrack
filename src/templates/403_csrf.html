@@ -4,7 +4,7 @@
 {% load i18n %}
 
 {% block title %}
-  {% trans "Forbidden" %} - TrackHyggeren
+  {% trans "Forbidden" %} - SiloTrack
 {% endblock title %}
 
 {% block body %}
@@ -21,7 +21,7 @@
           <p class="text-sm text-gray-400">
             {% inline_code "URLS" "bg-[#39404b] px-1 py-0.5 rounded" as urls_code %}
             {% blocktrans trimmed %}
-              If you're accessing TrackHyggeren through a reverse proxy, you need to set the {{ urls_code }} environment variable to your application URL.
+              If you're accessing SiloTrack through a reverse proxy, you need to set the {{ urls_code }} environment variable to your application URL.
             {% endblocktrans %}
           </p>
 

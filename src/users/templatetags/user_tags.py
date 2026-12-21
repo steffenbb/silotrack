@@ -33,7 +33,7 @@ SOURCES_CONFIG = {
         "logo": static("img/simkl-logo.png"),
     },
     "yamtrack": {
-        "name": "TrackHyggeren / Yamtrack CSV",
+        "name": "SiloTrack / Yamtrack CSV",
         "logo": static("favicon/apple-touch-icon.png"),
     },
     "hltb": {

@@ -62,7 +62,7 @@
         <li class="th-item">
           <span class="th-item-icon" aria-hidden="true">{{ row.user.username|slice:":1"|upper }}</span>
           <div class="th-item-main">
-            <a class="th-item-title" href="{% url 'admin:trackhyggeren_account' row.user.id %}">{{ row.user.username }}</a>
+            <a class="th-item-title" href="{% url 'admin:silotrack_account' row.user.id %}">{{ row.user.username }}</a>
             <span class="th-item-sub">
               {{ row.movies }} film · {{ row.episodes }} afsnit{% if row.anime %} · {{ row.anime }} anime{% endif %}
               · sidst set {{ row.last_watch|date:"j. M"|default:"—" }}

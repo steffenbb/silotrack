@@ -1,4 +1,4 @@
-"""Hyggeren's rows in Silo and lists shown in Silo, against a fake Silo."""
+"""SiloTrack's rows in Silo and lists shown in Silo, against a fake Silo."""
 
 import itertools
 import re
@@ -567,7 +567,7 @@ class SiloCollectionsTests(RowLifetimeTests, RowPaceTests, DanishTestCase):
             {"id": "p5", "section_id": "s9", "position": 7, "hidden": False, "removed": False, "title": ""},
         ]
         self.silo.settings = [
-            {"id": "s9", "section_type": "most_watched", "title": "Mest sete på Hyggeren denne uge",
+            {"id": "s9", "section_type": "most_watched", "title": "Mest sete på Silo denne uge",
              "is_custom": False, "config": {"window": "week"}},
         ]
         silo_collections.sync_user(self.user)
@@ -576,7 +576,7 @@ class SiloCollectionsTests(RowLifetimeTests, RowPaceTests, DanishTestCase):
         self.assertIn("p4", ids)  # "Nordisk" stays
         server = next(r for r in self.silo.home if r["id"] == "p5")
         self.assertTrue(server["hidden"])  # Silo's own row is hidden, not deleted
-        # Hyggeren's own "Skjulte perler" (from Opdag) is not a retired row
+        # SiloTrack's own "Skjulte perler" (from Opdag) is not a retired row
         self.assertIn("Skjulte perler", [r.get("title") for r in self.silo.home])
 
     def test_rotating_task_runs_once_a_window(self):

@@ -1,7 +1,7 @@
-"""Client for the parts of Silo's API that TrackHyggeren uses.
+"""Client for the parts of Silo's API that SiloTrack uses.
 
 Silo is the media server users connect from the Integrations page. The
-Silo bridge does the syncing; TrackHyggeren only checks that a pasted API key
+Silo bridge does the syncing; SiloTrack only checks that a pasted API key
 works and stores it for the bridge.
 """
 
@@ -22,17 +22,17 @@ ITEM_CACHE_SIZE = 64
 
 # The scopes the bridge needs. A key with no scopes has full access.
 REQUIRED_SCOPES = ("catalog:read", "watch:read", "watch:write")
-# Also given to keys TrackHyggeren makes: requesting titles and reading the
+# Also given to keys SiloTrack makes: requesting titles and reading the
 # profile's Silo notifications. Keys without them still sync.
 OPTIONAL_SCOPES = ("requests", "notifications")
 KEY_SCOPES = REQUIRED_SCOPES + OPTIONAL_SCOPES
-# Silo's scopes for reading e-books and library files (BookHyggeren opens
+# Silo's scopes for reading e-books and library files (SiloBooks opens
 # e-books with the reader's key). Their names come from Silo's scope list when
 # a key is made: any scope it offers users whose name has one of these.
 READING_SCOPE_HINTS = ("ebook", "librar", "book", "reader", "file")
 # A route only the e-book scope admits. Silo checks scopes before it looks the
 # item up, so a key with the scope gets 404 here and one without it 403.
-EBOOK_PROBE = "/ebooks/trackhyggeren-scope-probe/files/probe/read"
+EBOOK_PROBE = "/ebooks/silotrack-scope-probe/files/probe/read"
 
 
 class SiloError(Exception):

@@ -306,7 +306,7 @@ def preferences(request):
         # The Silo rows keep their old names until the start screen is applied
         request.session[SILO_ROWS_OFFER_KEY] = request.user.ui_language
         if request.user.silo_rows:
-            # Hyggeren's own rows in Silo get their new names right away
+            # SiloTrack's own rows in Silo get their new names right away
             from integrations import tasks as integration_tasks  # noqa: PLC0415
 
             integration_tasks.silo_collections_all_one.apply_async((request.user.id,), countdown=5)
@@ -500,7 +500,7 @@ def _require_silo(request):
 
 @require_POST
 def start_silo_import(request):
-    """Copy the user's Silo watch history into TrackHyggeren in the background."""
+    """Copy the user's Silo watch history into SiloTrack in the background."""
     if _require_silo(request):
         integration_tasks.silo_import_history.delay(request.user.id)
         messages.info(
@@ -553,7 +553,7 @@ def silo_progress(request):
 
 @require_POST
 def start_silo_export(request):
-    """Mark the user's TrackHyggeren history watched in Silo in the background."""
+    """Mark the user's SiloTrack history watched in Silo in the background."""
     if _require_silo(request):
         integration_tasks.silo_export_history.delay(request.user.id)
         messages.info(

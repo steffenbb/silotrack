@@ -1,4 +1,4 @@
-"""Ratings and the watchlist, kept in step between Silo and TrackHyggeren.
+"""Ratings and the watchlist, kept in step between Silo and SiloTrack.
 
 Ratings go both ways, latest change winning: Silo ratings newer than the
 user's bookmark are copied into scores during the sync, and a score changed

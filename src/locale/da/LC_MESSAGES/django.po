@@ -18,7 +18,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: app/admin_stats.py:147 templates/admin/trackhyggeren_statistics.html:6
+#: app/admin_stats.py:147 templates/admin/silotrack_statistics.html:6
 msgid "Watching statistics"
 msgstr "Visningsstatistik"
 
@@ -42,11 +42,11 @@ msgstr "Nøgle afvist"
 msgid "Starting"
 msgstr "Starter"
 
-#: app/admin_stats.py:205 templates/admin/trackhyggeren_now_watching.html:11
+#: app/admin_stats.py:205 templates/admin/silotrack_now_watching.html:11
 msgid "Watching now"
 msgstr "Ser nu"
 
-#: app/admin_stats.py:339 templates/admin/trackhyggeren_health.html:11
+#: app/admin_stats.py:339 templates/admin/silotrack_health.html:11
 msgid "System health"
 msgstr "Systemhelbred"
 
@@ -58,8 +58,8 @@ msgstr "Ukendt bruger eller handling."
 msgid "You cannot deactivate your own account."
 msgstr "Du kan ikke deaktivere din egen konto."
 
-#: app/admin_stats.py:382 templates/admin/trackhyggeren_statistics.html:52
-#: templates/admin/trackhyggeren_users.html:6
+#: app/admin_stats.py:382 templates/admin/silotrack_statistics.html:52
+#: templates/admin/silotrack_users.html:6
 msgid "Users"
 msgstr "Brugere"
 
@@ -330,13 +330,13 @@ msgstr "Titel er påkrævet for denne medietype"
 msgid "Score"
 msgstr "Bedømmelse"
 
-#: app/forms.py:227 templates/admin/trackhyggeren_now_watching.html:45
+#: app/forms.py:227 templates/admin/silotrack_now_watching.html:45
 #: templates/app/create_entry.html:10 templates/app/media_details.html:274
 #: templates/app/media_list.html:153 users/models.py:43
 msgid "Progress"
 msgstr "Fremskridt"
 
-#: app/forms.py:228 templates/admin/trackhyggeren_users.html:23
+#: app/forms.py:228 templates/admin/silotrack_users.html:23
 #: templates/app/create_entry.html:315 templates/app/media_list.html:158
 msgid "Status"
 msgstr "Status"
@@ -526,7 +526,7 @@ msgid "Played up to %(unit)s %(number)s"
 msgstr "Spillet til og med %(unit)s %(number)s"
 
 #: app/history_processor.py:173 app/tests/test_history_processor.py:213
-#: templates/admin/trackhyggeren_statistics.html:46
+#: templates/admin/silotrack_statistics.html:46
 #: templates/events/calendar.html:33
 #: templates/events/components/calendar_list.html:11
 msgid "Today"
@@ -684,7 +684,7 @@ msgstr "Afsnit"
 msgid "Movie"
 msgstr "Film"
 
-#: app/models.py:62 templates/admin/trackhyggeren_statistics.html:60
+#: app/models.py:62 templates/admin/silotrack_statistics.html:60
 msgid "Anime"
 msgstr "Anime"
 
@@ -720,7 +720,7 @@ msgstr "I gang"
 msgid "Planning"
 msgstr "Planlagt"
 
-#: app/models.py:886 templates/admin/trackhyggeren_now_watching.html:78
+#: app/models.py:886 templates/admin/silotrack_now_watching.html:78
 msgid "Paused"
 msgstr "På pause"
 
@@ -736,7 +736,7 @@ msgstr "Udført"
 msgid "Warning"
 msgstr "Advarsel"
 
-#: app/models.py:895 templates/admin/trackhyggeren_health.html:133
+#: app/models.py:895 templates/admin/silotrack_health.html:133
 msgid "Error"
 msgstr "Fejl"
 
@@ -1318,11 +1318,11 @@ msgstr "Ingen brugere har udgivelsesnotifikationer slået til"
 
 #: events/notifications.py:52
 msgid "🔔 YamTrack: New Releases Available! 🔔"
-msgstr "🔔 TrackHyggeren: Nye udgivelser! 🔔"
+msgstr "🔔 SiloTrack: Nye udgivelser! 🔔"
 
 #: events/notifications.py:107 events/tests/test_notification.py:1186
 msgid "📆 YamTrack: Today's Releases 📆"
-msgstr "📆 TrackHyggeren: Dagens udgivelser 📆"
+msgstr "📆 SiloTrack: Dagens udgivelser 📆"
 
 #: events/notifications.py:457 events/tests/test_notification.py:1191
 msgid "Enjoy your media!"
@@ -1884,10 +1884,10 @@ msgstr "Bruger du en reverse proxy?"
 #: templates/403_csrf.html:23
 #, python-format
 msgid ""
-"If you're accessing TrackHyggeren through a reverse proxy, you need to set "
+"If you're accessing SiloTrack through a reverse proxy, you need to set "
 "the %(urls_code)s environment variable to your application URL."
 msgstr ""
-"Hvis du tilgår TrackHyggeren gennem en reverse proxy, skal du sætte "
+"Hvis du tilgår SiloTrack gennem en reverse proxy, skal du sætte "
 "miljøvariablen %(urls_code)s til programmets adresse."
 
 #: templates/403_csrf.html:29
@@ -2010,346 +2010,346 @@ msgstr ""
 msgid "Show passwords and key"
 msgstr "Vis adgangskoder og nøgle"
 
-#: templates/admin/trackhyggeren_health.html:11
-#: templates/admin/trackhyggeren_now_watching.html:11
-#: templates/admin/trackhyggeren_statistics.html:6
-#: templates/admin/trackhyggeren_users.html:6 templates/app/home.html:6
+#: templates/admin/silotrack_health.html:11
+#: templates/admin/silotrack_now_watching.html:11
+#: templates/admin/silotrack_statistics.html:6
+#: templates/admin/silotrack_users.html:6 templates/app/home.html:6
 #: templates/app/home.html:21 templates/base.html:91
 msgid "Home"
 msgstr "Hjem"
 
-#: templates/admin/trackhyggeren_health.html:25
+#: templates/admin/silotrack_health.html:25
 msgid "This page refreshes every 30 seconds."
 msgstr "Siden opdaterer sig selv hvert 30. sekund."
 
-#: templates/admin/trackhyggeren_health.html:29
+#: templates/admin/silotrack_health.html:29
 msgid "Background jobs"
 msgstr "Baggrundsjob"
 
-#: templates/admin/trackhyggeren_health.html:31
+#: templates/admin/silotrack_health.html:31
 msgid "The background worker did not answer."
 msgstr "Baggrundsarbejderen svarede ikke."
 
-#: templates/admin/trackhyggeren_health.html:34
+#: templates/admin/silotrack_health.html:34
 #, python-format
 msgid "%(counter)s running now"
 msgid_plural "%(counter)s running now"
 msgstr[0] "%(counter)s kører nu"
 msgstr[1] "%(counter)s kører nu"
 
-#: templates/admin/trackhyggeren_health.html:40
+#: templates/admin/silotrack_health.html:40
 #, python-format
 msgid "%(counter)s waiting"
 msgid_plural "%(counter)s waiting"
 msgstr[0] "%(counter)s venter"
 msgstr[1] "%(counter)s venter"
 
-#: templates/admin/trackhyggeren_health.html:47
-#: templates/admin/trackhyggeren_health.html:133
+#: templates/admin/silotrack_health.html:47
+#: templates/admin/silotrack_health.html:133
 msgid "Job"
 msgstr "Job"
 
-#: templates/admin/trackhyggeren_health.html:47
-#: templates/admin/trackhyggeren_health.html:106
-#: templates/admin/trackhyggeren_health.html:133
-#: templates/admin/trackhyggeren_now_watching.html:42
-#: templates/admin/trackhyggeren_statistics.html:56
-#: templates/admin/trackhyggeren_users.html:21
+#: templates/admin/silotrack_health.html:47
+#: templates/admin/silotrack_health.html:106
+#: templates/admin/silotrack_health.html:133
+#: templates/admin/silotrack_now_watching.html:42
+#: templates/admin/silotrack_statistics.html:56
+#: templates/admin/silotrack_users.html:21
 msgid "User"
 msgstr "Bruger"
 
-#: templates/admin/trackhyggeren_health.html:47
+#: templates/admin/silotrack_health.html:47
 #: templates/app/media_details.html:260 templates/app/media_details.html:538
 #: templates/users/import_data.html:506
 msgid "Started"
 msgstr "Startet"
 
-#: templates/admin/trackhyggeren_health.html:52
+#: templates/admin/silotrack_health.html:52
 msgid "Nothing is running."
 msgstr "Intet kører."
 
-#: templates/admin/trackhyggeren_health.html:55
+#: templates/admin/silotrack_health.html:55
 msgid "waiting"
 msgstr "venter"
 
-#: templates/admin/trackhyggeren_health.html:63
+#: templates/admin/silotrack_health.html:63
 msgid "Memory"
 msgstr "Hukommelse"
 
-#: templates/admin/trackhyggeren_health.html:66
+#: templates/admin/silotrack_health.html:66
 msgid "Server"
 msgstr "Server"
 
-#: templates/admin/trackhyggeren_health.html:74
-msgid "TrackHyggeren itself"
-msgstr "TrackHyggeren selv"
+#: templates/admin/silotrack_health.html:74
+msgid "SiloTrack itself"
+msgstr "SiloTrack selv"
 
-#: templates/admin/trackhyggeren_health.html:77
+#: templates/admin/silotrack_health.html:77
 msgid "Memory figures are not available here."
 msgstr "Tal for hukommelse er ikke tilgængelige her."
 
-#: templates/admin/trackhyggeren_health.html:81
-#: templates/admin/trackhyggeren_now_watching.html:47
+#: templates/admin/silotrack_health.html:81
+#: templates/admin/silotrack_now_watching.html:47
 msgid "Bridge"
 msgstr "Bro"
 
-#: templates/admin/trackhyggeren_health.html:83
+#: templates/admin/silotrack_health.html:83
 msgid "No bridge status address is set."
 msgstr "Der er ikke sat en statusadresse for broen."
 
-#: templates/admin/trackhyggeren_health.html:85
+#: templates/admin/silotrack_health.html:85
 msgid "The bridge did not answer."
 msgstr "Broen svarede ikke."
 
-#: templates/admin/trackhyggeren_health.html:87
+#: templates/admin/silotrack_health.html:87
 msgid "The bridge is running."
 msgstr "Broen kører."
 
-#: templates/admin/trackhyggeren_health.html:93
-#: templates/admin/trackhyggeren_now_watching.html:86
+#: templates/admin/silotrack_health.html:93
+#: templates/admin/silotrack_now_watching.html:86
 msgid "No users are connected to Silo yet."
 msgstr "Ingen brugere er forbundet til Silo endnu."
 
-#: templates/admin/trackhyggeren_health.html:102
+#: templates/admin/silotrack_health.html:102
 #, python-format
 msgid "Users needing attention (%(count)s of %(total)s connected)"
 msgstr "Brugere, der kræver opmærksomhed (%(count)s af %(total)s forbundne)"
 
-#: templates/admin/trackhyggeren_health.html:107
-#: templates/admin/trackhyggeren_now_watching.html:49
+#: templates/admin/silotrack_health.html:107
+#: templates/admin/silotrack_now_watching.html:49
 msgid "Sync error"
 msgstr "Synkroniseringsfejl"
 
-#: templates/admin/trackhyggeren_health.html:108
-#: templates/admin/trackhyggeren_now_watching.html:48
-#: templates/admin/trackhyggeren_users.html:26
+#: templates/admin/silotrack_health.html:108
+#: templates/admin/silotrack_now_watching.html:48
+#: templates/admin/silotrack_users.html:26
 msgid "Last synced"
 msgstr "Sidst synkroniseret"
 
-#: templates/admin/trackhyggeren_health.html:109
+#: templates/admin/silotrack_health.html:109
 msgid "Unmatched titles"
 msgstr "Umatchede titler"
 
-#: templates/admin/trackhyggeren_health.html:119
+#: templates/admin/silotrack_health.html:119
 #, python-format
 msgid "not synced in %(minutes)s minutes"
 msgstr "ikke synkroniseret i %(minutes)s minutter"
 
-#: templates/admin/trackhyggeren_health.html:124
+#: templates/admin/silotrack_health.html:124
 msgid "Everyone is syncing fine."
 msgstr "Alle synkroniserer fint."
 
-#: templates/admin/trackhyggeren_health.html:131
+#: templates/admin/silotrack_health.html:131
 #, python-format
 msgid "Failed jobs, last %(hours)s hours"
 msgstr "Mislykkede job, seneste %(hours)s timer"
 
-#: templates/admin/trackhyggeren_health.html:133
+#: templates/admin/silotrack_health.html:133
 msgid "When"
 msgstr "Hvornår"
 
-#: templates/admin/trackhyggeren_health.html:143
+#: templates/admin/silotrack_health.html:143
 msgid "No failed jobs."
 msgstr "Ingen mislykkede job."
 
-#: templates/admin/trackhyggeren_index.html:8
+#: templates/admin/silotrack_index.html:8
 msgid "Watching statistics for all users"
 msgstr "Visningsstatistik for alle brugere"
 
-#: templates/admin/trackhyggeren_index.html:11
+#: templates/admin/silotrack_index.html:11
 msgid "Watching now, and each user's Silo sync"
 msgstr "Ser nu, og hver brugers Silo-synkronisering"
 
-#: templates/admin/trackhyggeren_index.html:14
+#: templates/admin/silotrack_index.html:14
 msgid "System health: jobs, bridge, memory and sync problems"
 msgstr "Systemhelbred: job, bro, hukommelse og synkroniseringsproblemer"
 
-#: templates/admin/trackhyggeren_index.html:17
+#: templates/admin/silotrack_index.html:17
 msgid "Users: deactivate, disconnect Silo, start an import"
 msgstr "Brugere: deaktivér, afbryd Silo, start en import"
 
-#: templates/admin/trackhyggeren_now_watching.html:27
+#: templates/admin/silotrack_now_watching.html:27
 #, python-format
 msgid "%(counter)s user is watching something in Silo right now."
 msgid_plural "%(counter)s users are watching something in Silo right now."
 msgstr[0] "%(counter)s bruger ser noget i Silo lige nu."
 msgstr[1] "%(counter)s brugere ser noget i Silo lige nu."
 
-#: templates/admin/trackhyggeren_now_watching.html:32
+#: templates/admin/silotrack_now_watching.html:32
 msgid "This page refreshes every 15 seconds."
 msgstr "Siden opdaterer sig selv hvert 15. sekund."
 
-#: templates/admin/trackhyggeren_now_watching.html:35
+#: templates/admin/silotrack_now_watching.html:35
 msgid "The bridge's status page did not answer, so its column is empty."
 msgstr "Broens statusside svarede ikke, så kolonnen er tom."
 
-#: templates/admin/trackhyggeren_now_watching.html:43
-#: templates/admin/trackhyggeren_statistics.html:57
-#: templates/admin/trackhyggeren_users.html:22
+#: templates/admin/silotrack_now_watching.html:43
+#: templates/admin/silotrack_statistics.html:57
+#: templates/admin/silotrack_users.html:22
 msgid "Silo profile"
 msgstr "Silo-profil"
 
-#: templates/admin/trackhyggeren_now_watching.html:44
+#: templates/admin/silotrack_now_watching.html:44
 msgid "Watching"
 msgstr "Ser"
 
-#: templates/admin/trackhyggeren_now_watching.html:46
+#: templates/admin/silotrack_now_watching.html:46
 msgid "State"
 msgstr "Tilstand"
 
-#: templates/admin/trackhyggeren_now_watching.html:65
+#: templates/admin/silotrack_now_watching.html:65
 msgid "Could not ask Silo"
 msgstr "Kunne ikke spørge Silo"
 
-#: templates/admin/trackhyggeren_now_watching.html:78
+#: templates/admin/silotrack_now_watching.html:78
 msgid "Playing"
 msgstr "Afspiller"
 
-#: templates/admin/trackhyggeren_statistics.html:23
+#: templates/admin/silotrack_statistics.html:23
 msgid "accounts"
 msgstr "konti"
 
-#: templates/admin/trackhyggeren_statistics.html:24
+#: templates/admin/silotrack_statistics.html:24
 msgid "connected to Silo"
 msgstr "forbundet til Silo"
 
-#: templates/admin/trackhyggeren_statistics.html:27
+#: templates/admin/silotrack_statistics.html:27
 #, python-format
 msgid "watched something in the last %(days)s days"
 msgstr "har set noget de seneste %(days)s dage"
 
-#: templates/admin/trackhyggeren_statistics.html:29
+#: templates/admin/silotrack_statistics.html:29
 msgid "movies watched"
 msgstr "film set"
 
-#: templates/admin/trackhyggeren_statistics.html:30
+#: templates/admin/silotrack_statistics.html:30
 msgid "episodes watched"
 msgstr "afsnit set"
 
-#: templates/admin/trackhyggeren_statistics.html:34
+#: templates/admin/silotrack_statistics.html:34
 #, python-format
 msgid "Movies and episodes watched per day, last %(days)s days"
 msgstr "Film og afsnit set pr. dag, seneste %(days)s dage"
 
-#: templates/admin/trackhyggeren_statistics.html:40
+#: templates/admin/silotrack_statistics.html:40
 msgid "movies"
 msgstr "film"
 
-#: templates/admin/trackhyggeren_statistics.html:40
+#: templates/admin/silotrack_statistics.html:40
 msgid "episodes"
 msgstr "afsnit"
 
-#: templates/admin/trackhyggeren_statistics.html:45
+#: templates/admin/silotrack_statistics.html:45
 msgid "Hover a bar for the day's numbers"
 msgstr "Hold musen over en søjle for at se dagens tal"
 
-#: templates/admin/trackhyggeren_statistics.html:58
+#: templates/admin/silotrack_statistics.html:58
 msgid "Movies"
 msgstr "Film"
 
-#: templates/admin/trackhyggeren_statistics.html:59
-#: templates/admin/trackhyggeren_statistics.html:114
+#: templates/admin/silotrack_statistics.html:59
+#: templates/admin/silotrack_statistics.html:114
 #: templates/app/components/media_section_tabs.html:44
 #: templates/app/media_details.html:572
 msgid "Episodes"
 msgstr "Afsnit"
 
-#: templates/admin/trackhyggeren_statistics.html:61
+#: templates/admin/silotrack_statistics.html:61
 #, python-format
 msgid "Last %(days)s days"
 msgstr "Seneste %(days)s dage"
 
-#: templates/admin/trackhyggeren_statistics.html:62
+#: templates/admin/silotrack_statistics.html:62
 msgid "Last watched"
 msgstr "Sidst set"
 
-#: templates/admin/trackhyggeren_statistics.html:63
-#: templates/admin/trackhyggeren_users.html:25
+#: templates/admin/silotrack_statistics.html:63
+#: templates/admin/silotrack_users.html:25
 msgid "Last login"
 msgstr "Sidst logget ind"
 
-#: templates/admin/trackhyggeren_statistics.html:85
+#: templates/admin/silotrack_statistics.html:85
 msgid "Most watched movies"
 msgstr "Mest sete film"
 
-#: templates/admin/trackhyggeren_statistics.html:89
-#: templates/admin/trackhyggeren_statistics.html:112
+#: templates/admin/silotrack_statistics.html:89
+#: templates/admin/silotrack_statistics.html:112
 #: templates/app/create_entry.html:134 templates/app/media_list.html:150
 #: templates/lists/list_detail.html:16 users/models.py:35 users/models.py:42
 #: users/models.py:86
 msgid "Title"
 msgstr "Titel"
 
-#: templates/admin/trackhyggeren_statistics.html:90
-#: templates/admin/trackhyggeren_statistics.html:113
+#: templates/admin/silotrack_statistics.html:90
+#: templates/admin/silotrack_statistics.html:113
 msgid "Viewers"
 msgstr "Seere"
 
-#: templates/admin/trackhyggeren_statistics.html:91
+#: templates/admin/silotrack_statistics.html:91
 msgid "Watches"
 msgstr "Visninger"
 
-#: templates/admin/trackhyggeren_statistics.html:102
-#: templates/admin/trackhyggeren_statistics.html:125
+#: templates/admin/silotrack_statistics.html:102
+#: templates/admin/silotrack_statistics.html:125
 msgid "Nothing watched yet."
 msgstr "Intet set endnu."
 
-#: templates/admin/trackhyggeren_statistics.html:108
+#: templates/admin/silotrack_statistics.html:108
 msgid "Most watched series"
 msgstr "Mest sete serier"
 
-#: templates/admin/trackhyggeren_users.html:24
+#: templates/admin/silotrack_users.html:24
 msgid "Joined"
 msgstr "Oprettet"
 
-#: templates/admin/trackhyggeren_users.html:27
+#: templates/admin/silotrack_users.html:27
 #: templates/app/media_details.html:306
 msgid "Actions"
 msgstr "Handlinger"
 
-#: templates/admin/trackhyggeren_users.html:35
+#: templates/admin/silotrack_users.html:35
 msgid "admin"
 msgstr "admin"
 
-#: templates/admin/trackhyggeren_users.html:40
+#: templates/admin/silotrack_users.html:40
 #, python-format
 msgid "%(counter)s unmatched title"
 msgid_plural "%(counter)s unmatched titles"
 msgstr[0] "%(counter)s umatchet titel"
 msgstr[1] "%(counter)s umatchede titler"
 
-#: templates/admin/trackhyggeren_users.html:42
+#: templates/admin/silotrack_users.html:42
 msgid "Active"
 msgstr "Aktiv"
 
-#: templates/admin/trackhyggeren_users.html:42
+#: templates/admin/silotrack_users.html:42
 msgid "Deactivated"
 msgstr "Deaktiveret"
 
-#: templates/admin/trackhyggeren_users.html:51
+#: templates/admin/silotrack_users.html:51
 #: templates/users/integrations.html:196 users/views.py:489
 msgid "Import from Silo"
 msgstr "Importér fra Silo"
 
-#: templates/admin/trackhyggeren_users.html:54
+#: templates/admin/silotrack_users.html:54
 msgid "Remove this user's Silo connection? Their history stays."
 msgstr "Fjern brugerens Silo-forbindelse? Historikken bliver."
 
-#: templates/admin/trackhyggeren_users.html:57
+#: templates/admin/silotrack_users.html:57
 msgid "Disconnect Silo"
 msgstr "Afbryd Silo"
 
-#: templates/admin/trackhyggeren_users.html:63
+#: templates/admin/silotrack_users.html:63
 msgid ""
 "Deactivate this account? The user can no longer sign in; nothing is deleted."
 msgstr ""
 "Deaktivér kontoen? Brugeren kan ikke længere logge ind; intet slettes."
 
-#: templates/admin/trackhyggeren_users.html:66
+#: templates/admin/silotrack_users.html:66
 msgid "Deactivate"
 msgstr "Deaktivér"
 
-#: templates/admin/trackhyggeren_users.html:73
+#: templates/admin/silotrack_users.html:73
 msgid "Reactivate"
 msgstr "Genaktivér"
 
@@ -4550,14 +4550,14 @@ msgstr "Ingen notifikationsadresser sat op."
 
 #: users/views.py:206
 msgid "YamTrack Test Notification"
-msgstr "TrackHyggeren testnotifikation"
+msgstr "SiloTrack testnotifikation"
 
 #: users/views.py:208
 msgid ""
 "This is a test notification from YamTrack. If you're seeing this, your "
 "notifications are working correctly!"
 msgstr ""
-"Dette er en testnotifikation fra TrackHyggeren. Hvis du kan se den, virker "
+"Dette er en testnotifikation fra SiloTrack. Hvis du kan se den, virker "
 "dine notifikationer!"
 
 #: users/views.py:214
@@ -4670,15 +4670,15 @@ msgid "FAQ: how everything works, including these admin pages"
 msgstr "FAQ: sådan virker det hele, også disse admin-sider"
 
 msgid ""
-"%(username)s already had a TrackHyggeren account; it is now connected to "
+"%(username)s already had a SiloTrack account; it is now connected to "
 "Silo. Its password is unchanged."
 msgstr ""
-"%(username)s havde allerede en TrackHyggeren-konto; den er nu forbundet til "
+"%(username)s havde allerede en SiloTrack-konto; den er nu forbundet til "
 "Silo. Adgangskoden er uændret."
 
-msgid "%(username)s already uses TrackHyggeren with a working Silo key."
+msgid "%(username)s already uses SiloTrack with a working Silo key."
 msgstr ""
-"%(username)s bruger allerede TrackHyggeren med en Silo-nøgle, der virker."
+"%(username)s bruger allerede SiloTrack med en Silo-nøgle, der virker."
 
 msgid "Copied"
 msgstr "Kopieret"
@@ -4690,10 +4690,10 @@ msgid "Could not read the Silo profiles (%(status)s)."
 msgstr "Kunne ikke læse Silo-profilerne (%(status)s)."
 
 msgid ""
-"Created the TrackHyggeren account %(username)s with the same password as in "
+"Created the SiloTrack account %(username)s with the same password as in "
 "Silo."
 msgstr ""
-"Oprettede TrackHyggeren-kontoen %(username)s med samme adgangskode som i "
+"Oprettede SiloTrack-kontoen %(username)s med samme adgangskode som i "
 "Silo."
 
 msgid "Earlier links"
@@ -4704,14 +4704,14 @@ msgstr "Indtast Silo-brugernavn og adgangskode."
 
 msgid ""
 "Enter the login of a Silo user, for example one you just made in your "
-"provider's dashboard. TrackHyggeren signs in to Silo as them, creates their "
-"API key, makes their TrackHyggeren account with the same username and "
+"provider's dashboard. SiloTrack signs in to Silo as them, creates their "
+"API key, makes their SiloTrack account with the same username and "
 "password (or finds the one they have), and gives you a welcome link that "
 "works for 7 days."
 msgstr ""
 "Indtast login for en Silo-bruger, fx en du lige har oprettet i din udbyders "
-"dashboard. TrackHyggeren logger ind i Silo som brugeren, laver deres API-"
-"nøgle, opretter deres TrackHyggeren-konto med samme brugernavn og "
+"dashboard. SiloTrack logger ind i Silo som brugeren, laver deres API-"
+"nøgle, opretter deres SiloTrack-konto med samme brugernavn og "
 "adgangskode (eller finder den, de har), og giver dig et velkomstlink, der "
 "virker i 7 dage."
 
@@ -4910,7 +4910,7 @@ msgid ""
 msgstr ""
 "At anvende erstatter profilens egne rækker på startskærmen og alle "
 "bibliotekssider med opsætningen og sætter plakat-badges. Det kræver, at "
-"TrackHyggeren logger ind i Silo som brugeren: med en adgangskode, et "
+"SiloTrack logger ind i Silo som brugeren: med en adgangskode, et "
 "velkomstlink stadig gemmer, eller en du indtaster."
 
 msgid "Copied from %(user)s: %(what)s."
@@ -4997,14 +4997,14 @@ msgstr ""
 "Deres Silo-startskærm sættes op i baggrunden; resultatet vises på siden "
 "Silo-startskærm."
 
-msgid "Back to TrackHyggeren"
-msgstr "Tilbage til TrackHyggeren"
+msgid "Back to SiloTrack"
+msgstr "Tilbage til SiloTrack"
 
 msgid "Hi %(name)s"
 msgstr "Hej %(name)s"
 
-msgid "Everything for running Hyggeren's tracker in one place."
-msgstr "Alt til at drive Hyggerens tracker samlet ét sted."
+msgid "Everything for running SiloTrack's tracker in one place."
+msgstr "Alt til at drive SiloTracks tracker samlet ét sted."
 
 msgid "New user"
 msgstr "Ny bruger"
@@ -5245,12 +5245,12 @@ msgid "Ny venneanmodning"
 msgstr "Ny venneanmodning"
 
 #, python-format
-msgid "%(name)s vil gerne være venner med dig på TrackHyggeren."
-msgstr "%(name)s vil gerne være venner med dig på TrackHyggeren."
+msgid "%(name)s vil gerne være venner med dig på SiloTrack."
+msgstr "%(name)s vil gerne være venner med dig på SiloTrack."
 
 #, python-format
-msgid "%(name)s har sagt ja. I er nu venner på TrackHyggeren."
-msgstr "%(name)s har sagt ja. I er nu venner på TrackHyggeren."
+msgid "%(name)s har sagt ja. I er nu venner på SiloTrack."
+msgstr "%(name)s har sagt ja. I er nu venner på SiloTrack."
 
 msgid "I er nu venner"
 msgstr "I er nu venner"
@@ -5283,8 +5283,8 @@ msgid "stoppede med den"
 msgstr "stoppede med den"
 
 #, python-format
-msgid "%(name)s vil gerne være venner med dig på TrackHyggeren"
-msgstr "%(name)s vil gerne være venner med dig på TrackHyggeren"
+msgid "%(name)s vil gerne være venner med dig på SiloTrack"
+msgstr "%(name)s vil gerne være venner med dig på SiloTrack"
 
 msgid "Sig ja, så kan I se hinandens film og serier og anbefale titler"
 msgstr "Sig ja, så kan I se hinandens film og serier og anbefale titler"
@@ -5312,8 +5312,8 @@ msgstr "Vælg mindst én ven."
 msgid "%(name)s anbefaler %(title)s"
 msgstr "%(name)s anbefaler %(title)s"
 
-msgid "Se den på din startside i TrackHyggeren."
-msgstr "Se den på din startside i TrackHyggeren."
+msgid "Se den på din startside i SiloTrack."
+msgstr "Se den på din startside i SiloTrack."
 
 msgid "Den liste kan du ikke se."
 msgstr "Den liste kan du ikke se."
@@ -5434,8 +5434,8 @@ msgstr "Dit ønske kunne ikke hentes"
 msgid "Klar til at se"
 msgstr "Klar til at se"
 
-msgid "Ny besked fra Hyggeren"
-msgstr "Ny besked fra Hyggeren"
+msgid "Ny besked fra Silo"
+msgstr "Ny besked fra Silo"
 
 msgid "Dansk"
 msgstr "Dansk"
@@ -5526,10 +5526,10 @@ msgstr "Forbind Silo først."
 
 msgid ""
 "Din Silo-nøgle må ikke lave ønsker endnu. Log ud og ind igen på "
-"TrackHyggeren med din Silo-adgangskode, så opdateres den."
+"SiloTrack med din Silo-adgangskode, så opdateres den."
 msgstr ""
 "Din Silo-nøgle må ikke lave ønsker endnu. Log ud og ind igen på "
-"TrackHyggeren med din Silo-adgangskode, så opdateres den."
+"SiloTrack med din Silo-adgangskode, så opdateres den."
 
 msgid "Titlen kan ikke ønskes lige nu."
 msgstr "Titlen kan ikke ønskes lige nu."
@@ -5572,8 +5572,8 @@ msgstr "Her bruger du"
 msgid "Jellyfin-appen"
 msgstr "Jellyfin-appen"
 
-msgid ", som kan forbinde til Hyggeren. Hent den til dit tv:"
-msgstr ", som kan forbinde til Hyggeren. Hent den til dit tv:"
+msgid ", som kan forbinde til din Silo-server. Hent den til dit tv:"
+msgstr ", som kan forbinde til din Silo-server. Hent den til dit tv:"
 
 msgid "Åbn Jellyfin-appen, tilføj en server, og indtast:"
 msgstr "Åbn Jellyfin-appen, tilføj en server, og indtast:"
@@ -5656,11 +5656,11 @@ msgstr ""
 "Vil du se opløsning, sprog og andet direkte på film- og serieplakaterne, "
 "slår du det til på"
 
-msgid "Velkommen til Hyggeren"
-msgstr "Velkommen til Hyggeren"
+msgid "Velkommen til Silo"
+msgstr "Velkommen til Silo"
 
-msgid "Velkommen til Hyggeren!"
-msgstr "Velkommen til Hyggeren!"
+msgid "Velkommen til Silo!"
+msgstr "Velkommen til Silo!"
 
 #, python-format
 msgid ""
@@ -5673,8 +5673,8 @@ msgstr ""
 msgid "Bonus til dig"
 msgstr "Bonus til dig"
 
-msgid "Du får også TrackHyggeren: din egen filmdagbog, klar til brug"
-msgstr "Du får også TrackHyggeren: din egen filmdagbog, klar til brug"
+msgid "Du får også SiloTrack: din egen filmdagbog, klar til brug"
+msgstr "Du får også SiloTrack: din egen filmdagbog, klar til brug"
 
 msgid "Dine loginoplysninger"
 msgstr "Dine loginoplysninger"
@@ -5686,10 +5686,10 @@ msgid "Den adgangskode, du har fået af den, der inviterede dig."
 msgstr "Den adgangskode, du har fået af den, der inviterede dig."
 
 msgid ""
-"De andre profiler i din husstand har også fået en TrackHyggeren-konto med "
+"De andre profiler i din husstand har også fået en SiloTrack-konto med "
 "samme adgangskode:"
 msgstr ""
-"De andre profiler i din husstand har også fået en TrackHyggeren-konto med "
+"De andre profiler i din husstand har også fået en SiloTrack-konto med "
 "samme adgangskode:"
 
 msgid ": brugernavn"
@@ -5698,8 +5698,8 @@ msgstr ": brugernavn"
 msgid "Du bruger de samme oplysninger i Silo-appen, på"
 msgstr "Du bruger de samme oplysninger i Silo-appen, på"
 
-msgid "og i TrackHyggeren"
-msgstr "og i TrackHyggeren"
+msgid "og i SiloTrack"
+msgstr "og i SiloTrack"
 
 msgid "oplysningerne ovenfor"
 msgstr "oplysningerne ovenfor"
@@ -5707,18 +5707,18 @@ msgstr "oplysningerne ovenfor"
 msgid "Den samme som ovenfor."
 msgstr "Den samme som ovenfor."
 
-msgid "TrackHyggeren: din egen filmdagbog"
-msgstr "TrackHyggeren: din egen filmdagbog"
+msgid "SiloTrack: din egen filmdagbog"
+msgstr "SiloTrack: din egen filmdagbog"
 
 msgid ""
-"Med din konto får du også TrackHyggeren. Den er allerede forbundet til Silo,"
+"Med din konto får du også SiloTrack. Den er allerede forbundet til Silo,"
 " så alt, hvad du ser, kommer med af sig selv. Du skal ikke sætte noget op."
 msgstr ""
-"Med din konto får du også TrackHyggeren. Den er allerede forbundet til Silo,"
+"Med din konto får du også SiloTrack. Den er allerede forbundet til Silo,"
 " så alt, hvad du ser, kommer med af sig selv. Du skal ikke sætte noget op."
 
-msgid "Åbn TrackHyggeren"
-msgstr "Åbn TrackHyggeren"
+msgid "Åbn SiloTrack"
+msgstr "Åbn SiloTrack"
 
 msgid "Log ind med de samme oplysninger som ovenfor."
 msgstr "Log ind med de samme oplysninger som ovenfor."
@@ -5726,8 +5726,8 @@ msgstr "Log ind med de samme oplysninger som ovenfor."
 msgid "Din konto hedder"
 msgstr "Din konto hedder"
 
-msgid ". Log ind med din TrackHyggeren-adgangskode."
-msgstr ". Log ind med din TrackHyggeren-adgangskode."
+msgid ". Log ind med din SiloTrack-adgangskode."
+msgstr ". Log ind med din SiloTrack-adgangskode."
 
 msgid "Tip: læg siden på din hjemmeskærm, så har du den lige ved hånden."
 msgstr "Tip: læg siden på din hjemmeskærm, så har du den lige ved hånden."
@@ -5735,8 +5735,8 @@ msgstr "Tip: læg siden på din hjemmeskærm, så har du den lige ved hånden."
 msgid "Ofte stillede spørgsmål"
 msgstr "Ofte stillede spørgsmål"
 
-msgid "God fornøjelse – og velkommen til Hyggeren."
-msgstr "God fornøjelse – og velkommen til Hyggeren."
+msgid "God fornøjelse – og velkommen til Silo."
+msgstr "God fornøjelse – og velkommen til Silo."
 
 msgid "Linket er udløbet"
 msgstr "Linket er udløbet"
@@ -5748,14 +5748,14 @@ msgstr ""
 "Denne velkomstside virkede i 7 dage og er nu lukket. Din konto virker "
 "stadig: log ind på"
 
-msgid "eller på TrackHyggeren nedenfor."
-msgstr "eller på TrackHyggeren nedenfor."
+msgid "eller på SiloTrack nedenfor."
+msgstr "eller på SiloTrack nedenfor."
 
 msgid "Har du glemt din adgangskode, så skriv til den, der inviterede dig."
 msgstr "Har du glemt din adgangskode, så skriv til den, der inviterede dig."
 
-msgid "Log ind på TrackHyggeren"
-msgstr "Log ind på TrackHyggeren"
+msgid "Log ind på SiloTrack"
+msgstr "Log ind på SiloTrack"
 
 msgid "Notifikationer er slået til på denne enhed."
 msgstr "Notifikationer er slået til på denne enhed."
@@ -5795,14 +5795,14 @@ msgstr "Nye afsnit klar til dig"
 msgid "%(unplayed)s nye"
 msgstr "%(unplayed)s nye"
 
-msgid "Nyt på Hyggeren til dig"
-msgstr "Nyt på Hyggeren til dig"
+msgid "Nyt på Silo til dig"
+msgstr "Nyt på Silo til dig"
 
 msgid "Tilføjet de sidste to uger og valgt ud fra det, du plejer at se."
 msgstr "Tilføjet de sidste to uger og valgt ud fra det, du plejer at se."
 
-msgid "Populært på Hyggeren denne uge"
-msgstr "Populært på Hyggeren denne uge"
+msgid "Populært på SiloTrack denne uge"
+msgstr "Populært på SiloTrack denne uge"
 
 #, python-format
 msgid "%(count)s seer"
@@ -5843,8 +5843,8 @@ msgstr "Sidst set for %(last)s siden"
 msgid "Kommende afsnit"
 msgstr "Kommende afsnit"
 
-msgid "Få TrackHyggeren som app"
-msgstr "Få TrackHyggeren som app"
+msgid "Få SiloTrack som app"
+msgstr "Få SiloTrack som app"
 
 msgid "Læg den på din hjemmeskærm, så åbner den med ét tryk, i fuld skærm."
 msgstr "Læg den på din hjemmeskærm, så åbner den med ét tryk, i fuld skærm."
@@ -5864,8 +5864,8 @@ msgstr "nederst i Safari, og vælg"
 msgid "Føj til hjemmeskærm"
 msgstr "Føj til hjemmeskærm"
 
-msgid ". Så åbner TrackHyggeren som en app, med ét tryk."
-msgstr ". Så åbner TrackHyggeren som en app, med ét tryk."
+msgid ". Så åbner SiloTrack som en app, med ét tryk."
+msgstr ". Så åbner SiloTrack som en app, med ét tryk."
 
 msgid "Åbn browserens menu"
 msgstr "Åbn browserens menu"
@@ -5956,11 +5956,11 @@ msgid "Kunne ikke spørge Silo om titlen lige nu."
 msgstr "Kunne ikke spørge Silo om titlen lige nu."
 
 msgid ""
-"Vil du ønske titlen? Log ud og ind igen på TrackHyggeren med din Silo-"
-"adgangskode, så må TrackHyggeren lave ønsker for dig."
+"Vil du ønske titlen? Log ud og ind igen på SiloTrack med din Silo-"
+"adgangskode, så må SiloTrack lave ønsker for dig."
 msgstr ""
-"Vil du ønske titlen? Log ud og ind igen på TrackHyggeren med din Silo-"
-"adgangskode, så må TrackHyggeren lave ønsker for dig."
+"Vil du ønske titlen? Log ud og ind igen på SiloTrack med din Silo-"
+"adgangskode, så må SiloTrack lave ønsker for dig."
 
 msgid "Ønsket af dig"
 msgstr "Ønsket af dig"
@@ -5974,8 +5974,8 @@ msgstr "Du får besked, når den er klar."
 msgid "✨ Ønsk denne titel"
 msgstr "✨ Ønsk denne titel"
 
-msgid "Den bliver hentet til Hyggeren, og du får besked, når den er klar."
-msgstr "Den bliver hentet til Hyggeren, og du får besked, når den er klar."
+msgid "Den bliver hentet til Silo, og du får besked, når den er klar."
+msgstr "Den bliver hentet til Silo, og du får besked, når den er klar."
 
 msgid "Se dine ønsker →"
 msgstr "Se dine ønsker →"
@@ -5983,16 +5983,16 @@ msgstr "Se dine ønsker →"
 msgid "Statistik"
 msgstr "Statistik"
 
-msgid "Hyggeren Wrapped"
-msgstr "Hyggeren Wrapped"
+msgid "SiloTrack Wrapped"
+msgstr "SiloTrack Wrapped"
 
 #, python-format
 msgid ""
 "Sådan virker %(APP_NAME)s: hvordan det, du ser i Silo, bliver registreret, "
-"hvad knapperne gør, og hvad der er tilpasset til Hyggeren."
+"hvad knapperne gør, og hvad der er tilpasset til Silo."
 msgstr ""
 "Sådan virker %(APP_NAME)s: hvordan det, du ser i Silo, bliver registreret, "
-"hvad knapperne gør, og hvad der er tilpasset til Hyggeren."
+"hvad knapperne gør, og hvad der er tilpasset til Silo."
 
 msgid "Kun synlig for administratorer"
 msgstr "Kun synlig for administratorer"
@@ -6005,10 +6005,10 @@ msgid "Kom i gang med Silo"
 msgstr "Kom i gang med Silo"
 
 msgid ""
-"Apps, tv og indstillinger til Hyggeren. Du logger ind med dit Silo-"
+"Apps, tv og indstillinger til Silo. Du logger ind med dit Silo-"
 "brugernavn"
 msgstr ""
-"Apps, tv og indstillinger til Hyggeren. Du logger ind med dit Silo-"
+"Apps, tv og indstillinger til Silo. Du logger ind med dit Silo-"
 "brugernavn"
 
 msgid "og din Silo-adgangskode."
@@ -6025,11 +6025,11 @@ msgstr "Profiler i din husstand"
 
 msgid ""
 "Har din Silo-konto flere profiler, fx til en partner eller børnene, kan de "
-"hver få deres egen TrackHyggeren-konto med deres egen historik. Kontoen får "
+"hver få deres egen SiloTrack-konto med deres egen historik. Kontoen får "
 "profilens navn (fx"
 msgstr ""
 "Har din Silo-konto flere profiler, fx til en partner eller børnene, kan de "
-"hver få deres egen TrackHyggeren-konto med deres egen historik. Kontoen får "
+"hver få deres egen SiloTrack-konto med deres egen historik. Kontoen får "
 "profilens navn (fx"
 
 #, python-format
@@ -6049,13 +6049,13 @@ msgid "Nulstil din Silo-startskærm"
 msgstr "Nulstil din Silo-startskærm"
 
 msgid ""
-"Giver din Silo-profil Hyggerens startskærm igen: rækkerne i en god "
+"Giver din Silo-profil SiloTracks startskærm igen: rækkerne i en god "
 "rækkefølge (fortsæt med at se, huskeliste, Dansk, det andre ser lige nu, nye"
 " sæsoner og meget mere), de samme rækker på bibliotekssiderne og plakater "
 "med opløsning, sprog og bedømmelse. Dine egne ændringer af rækkerne bliver "
 "erstattet."
 msgstr ""
-"Giver din Silo-profil Hyggerens startskærm igen: rækkerne i en god "
+"Giver din Silo-profil SiloTracks startskærm igen: rækkerne i en god "
 "rækkefølge (fortsæt med at se, huskeliste, Dansk, det andre ser lige nu, nye"
 " sæsoner og meget mere), de samme rækker på bibliotekssiderne og plakater "
 "med opløsning, sprog og bedømmelse. Dine egne ændringer af rækkerne bliver "
@@ -6111,10 +6111,10 @@ msgstr "Markér alle som læst"
 
 msgid ""
 "Din Silo-nøgle må ikke læse beskeder endnu. Log ud og ind igen på "
-"TrackHyggeren med din Silo-adgangskode, så opdateres den automatisk."
+"SiloTrack med din Silo-adgangskode, så opdateres den automatisk."
 msgstr ""
 "Din Silo-nøgle må ikke læse beskeder endnu. Log ud og ind igen på "
-"TrackHyggeren med din Silo-adgangskode, så opdateres den automatisk."
+"SiloTrack med din Silo-adgangskode, så opdateres den automatisk."
 
 msgid "Ingen beskeder endnu."
 msgstr "Ingen beskeder endnu."
@@ -6127,10 +6127,10 @@ msgid "Dine ønsker"
 msgstr "Dine ønsker"
 
 msgid ""
-"Titler du har ønsket til Hyggeren. Mangler en film eller serie, så find den "
+"Titler du har ønsket til Silo. Mangler en film eller serie, så find den "
 "med søgningen øverst og tryk"
 msgstr ""
-"Titler du har ønsket til Hyggeren. Mangler en film eller serie, så find den "
+"Titler du har ønsket til Silo. Mangler en film eller serie, så find den "
 "med søgningen øverst og tryk"
 
 msgid "Ønsk denne titel"
@@ -6140,10 +6140,10 @@ msgid "på dens side."
 msgstr "på dens side."
 
 msgid ""
-"Din Silo-nøgle må ikke se ønsker endnu. Log ud og ind igen på TrackHyggeren "
+"Din Silo-nøgle må ikke se ønsker endnu. Log ud og ind igen på SiloTrack "
 "med din Silo-adgangskode, så opdateres den automatisk."
 msgstr ""
-"Din Silo-nøgle må ikke se ønsker endnu. Log ud og ind igen på TrackHyggeren "
+"Din Silo-nøgle må ikke se ønsker endnu. Log ud og ind igen på SiloTrack "
 "med din Silo-adgangskode, så opdateres den automatisk."
 
 msgid "Serie"
@@ -6211,8 +6211,8 @@ msgid "Se dit år →"
 msgstr "Se dit år →"
 
 #, python-format
-msgid "Hyggeren Wrapped %(year)s - %(APP_NAME)s"
-msgstr "Hyggeren Wrapped %(year)s - %(APP_NAME)s"
+msgid "SiloTrack Wrapped %(year)s - %(APP_NAME)s"
+msgstr "SiloTrack Wrapped %(year)s - %(APP_NAME)s"
 
 #, python-format
 msgid "Dit år foran skærmen, %(username)s. Lad os se, hvad du har set."
@@ -6303,16 +6303,16 @@ msgstr "af dine titler er danske"
 msgid "Året startede med"
 msgstr "Året startede med"
 
-msgid "Dig og Hyggeren"
-msgstr "Dig og Hyggeren"
+msgid "Dig og SiloTrack"
+msgstr "Dig og SiloTrack"
 
 #, python-format
 msgid "Top %(top_percent)s%%"
 msgstr "Top %(top_percent)s%%"
 
 #, python-format
-msgid "Du har set mere end %(percentile)s%% af Hyggerens brugere"
-msgstr "Du har set mere end %(percentile)s%% af Hyggerens brugere"
+msgid "Du har set mere end %(percentile)s%% af SiloTracks brugere"
+msgstr "Du har set mere end %(percentile)s%% af SiloTracks brugere"
 
 msgid "Del dit år"
 msgstr "Del dit år"
@@ -6372,8 +6372,8 @@ msgid "Listen er tom."
 msgstr "Listen er tom."
 
 #, python-format
-msgid "%(username)s · din ven på TrackHyggeren"
-msgstr "%(username)s · din ven på TrackHyggeren"
+msgid "%(username)s · din ven på SiloTrack"
+msgstr "%(username)s · din ven på SiloTrack"
 
 #, python-format
 msgid "Fjern %(name)s som ven? I kan stadig se jeres fælles lister."
@@ -6463,10 +6463,10 @@ msgid "Venner - %(APP_NAME)s"
 msgstr "Venner - %(APP_NAME)s"
 
 msgid ""
-"Find andre på Hyggeren og bliv venner. Venner kan se, hvad den anden ser og "
+"Find andre på SiloTrack og bliv venner. Venner kan se, hvad den anden ser og "
 "giver høje karakterer, anbefale titler til hinanden og lave lister sammen."
 msgstr ""
-"Find andre på Hyggeren og bliv venner. Venner kan se, hvad den anden ser og "
+"Find andre på SiloTrack og bliv venner. Venner kan se, hvad den anden ser og "
 "giver høje karakterer, anbefale titler til hinanden og lave lister sammen."
 
 msgid "Venter på dit svar"
@@ -6573,21 +6573,21 @@ msgstr "Anbefal"
 msgid "Annullér"
 msgstr "Annullér"
 
-msgid "Du får denne mail, fordi du har en konto på Hyggeren."
-msgstr "Du får denne mail, fordi du har en konto på Hyggeren."
+msgid "Du får denne mail, fordi du har en konto på serveren."
+msgstr "Du får denne mail, fordi du har en konto på serveren."
 
 msgid "Stop ugens overblik"
 msgstr "Stop ugens overblik"
 
-msgid "Din uge på Hyggeren"
-msgstr "Din uge på Hyggeren"
+msgid "Din uge på SiloTrack"
+msgstr "Din uge på SiloTrack"
 
 msgid "Nu er den her"
 msgstr "Nu er den her"
 
 #, python-format
-msgid "Hyggeren Wrapped %(year)s"
-msgstr "Hyggeren Wrapped %(year)s"
+msgid "SiloTrack Wrapped %(year)s"
+msgstr "SiloTrack Wrapped %(year)s"
 
 msgid ""
 "Dit år i film og serier: timer, favoritter og dine skøreste maratondage."
@@ -6625,15 +6625,15 @@ msgstr ""
 msgid "Tilføjet i ugen og valgt ud fra det, du plejer at se."
 msgstr "Tilføjet i ugen og valgt ud fra det, du plejer at se."
 
-msgid "Populært på Hyggeren"
-msgstr "Populært på Hyggeren"
+msgid "Populært på SiloTrack"
+msgstr "Populært på SiloTrack"
 
 #, python-format
 msgid "set af %(viewers)s"
 msgstr "set af %(viewers)s"
 
-msgid "Vidste du, at du kan se dette i TrackHyggeren?"
-msgstr "Vidste du, at du kan se dette i TrackHyggeren?"
+msgid "Vidste du, at du kan se dette i SiloTrack?"
+msgstr "Vidste du, at du kan se dette i SiloTrack?"
 
 msgid "Prøv det"
 msgstr "Prøv det"
@@ -6647,9 +6647,9 @@ msgstr "%(name)s vil gerne være venner med dig"
 
 #, python-format
 msgid ""
-"Hej %(username)s. %(name)s har sendt dig en venneanmodning på TrackHyggeren."
+"Hej %(username)s. %(name)s har sendt dig en venneanmodning på SiloTrack."
 msgstr ""
-"Hej %(username)s. %(name)s har sendt dig en venneanmodning på TrackHyggeren."
+"Hej %(username)s. %(name)s har sendt dig en venneanmodning på SiloTrack."
 
 msgid ""
 "Som venner kan I se, hvad den anden ser og giver høje karakterer, anbefale "
@@ -6673,11 +6673,11 @@ msgid "Din adgangskode er skiftet"
 msgstr "Din adgangskode er skiftet"
 
 msgid ""
-"Du har fået en ny adgangskode til Hyggeren. Den virker både i Silo og på "
-"TrackHyggeren. Du finder den på din velkomstside sammen med hjælp til apps."
+"Du har fået en ny adgangskode til din konto. Den virker både i Silo og på "
+"SiloTrack. Du finder den på din velkomstside sammen med hjælp til apps."
 msgstr ""
-"Du har fået en ny adgangskode til Hyggeren. Den virker både i Silo og på "
-"TrackHyggeren. Du finder den på din velkomstside sammen med hjælp til apps."
+"Du har fået en ny adgangskode til din konto. Den virker både i Silo og på "
+"SiloTrack. Du finder den på din velkomstside sammen med hjælp til apps."
 
 msgid "Se dit nye login"
 msgstr "Se dit nye login"
@@ -6696,31 +6696,31 @@ msgstr ""
 msgid "Virker knappen ikke? Kopiér dette link:"
 msgstr "Virker knappen ikke? Kopiér dette link:"
 
-msgid "Log ind på TrackHyggeren for at rette din forbindelse"
-msgstr "Log ind på TrackHyggeren for at rette din forbindelse"
+msgid "Log ind på SiloTrack for at rette din forbindelse"
+msgstr "Log ind på SiloTrack for at rette din forbindelse"
 
 #, python-format
 msgid ""
-"Hej %(username)s. Din forbindelse mellem Silo og TrackHyggeren mangler nogle"
+"Hej %(username)s. Din forbindelse mellem Silo og SiloTrack mangler nogle"
 " rettigheder, så %(missing)s ikke virker for dig lige nu."
 msgstr ""
-"Hej %(username)s. Din forbindelse mellem Silo og TrackHyggeren mangler nogle"
+"Hej %(username)s. Din forbindelse mellem Silo og SiloTrack mangler nogle"
 " rettigheder, så %(missing)s ikke virker for dig lige nu."
 
 #, python-format
 msgid ""
-"Hej %(username)s. Din forbindelse mellem Silo og TrackHyggeren mangler nogle"
-" rettigheder, så dele af TrackHyggeren ikke virker for dig lige nu."
+"Hej %(username)s. Din forbindelse mellem Silo og SiloTrack mangler nogle"
+" rettigheder, så dele af SiloTrack ikke virker for dig lige nu."
 msgstr ""
-"Hej %(username)s. Din forbindelse mellem Silo og TrackHyggeren mangler nogle"
-" rettigheder, så dele af TrackHyggeren ikke virker for dig lige nu."
+"Hej %(username)s. Din forbindelse mellem Silo og SiloTrack mangler nogle"
+" rettigheder, så dele af SiloTrack ikke virker for dig lige nu."
 
 msgid ""
-"Det er nemt at løse: log ind på TrackHyggeren med din Silo-adgangskode, så "
-"laver TrackHyggeren en ny forbindelse med det hele af sig selv."
+"Det er nemt at løse: log ind på SiloTrack med din Silo-adgangskode, så "
+"laver SiloTrack en ny forbindelse med det hele af sig selv."
 msgstr ""
-"Det er nemt at løse: log ind på TrackHyggeren med din Silo-adgangskode, så "
-"laver TrackHyggeren en ny forbindelse med det hele af sig selv."
+"Det er nemt at løse: log ind på SiloTrack med din Silo-adgangskode, så "
+"laver SiloTrack en ny forbindelse med det hele af sig selv."
 
 #, python-format
 msgid "Vi minder dig om det højst %(max_mails)s gange, med en måned imellem."
@@ -6735,8 +6735,8 @@ msgstr "Linket virker ikke"
 msgid "Du får ikke flere ugentlige overblik"
 msgstr "Du får ikke flere ugentlige overblik"
 
-msgid "Du kan slå det til igen under Indstillinger på TrackHyggeren."
-msgstr "Du kan slå det til igen under Indstillinger på TrackHyggeren."
+msgid "Du kan slå det til igen under Indstillinger på SiloTrack."
+msgstr "Du kan slå det til igen under Indstillinger på SiloTrack."
 
 msgid "Stop ugens overblik?"
 msgstr "Stop ugens overblik?"
@@ -6745,8 +6745,8 @@ msgid "Ja, stop det"
 msgstr "Ja, stop det"
 
 #, python-format
-msgid "Velkommen til Hyggeren, %(name)s"
-msgstr "Velkommen til Hyggeren, %(name)s"
+msgid "Velkommen til Silo, %(name)s"
+msgstr "Velkommen til Silo, %(name)s"
 
 msgid ""
 "Du er nu oprettet. Din velkomstside har dit login, hvilke apps du skal bruge"
@@ -6762,8 +6762,8 @@ msgstr "Åbn din velkomstside"
 msgid "Linket virker til %(expires)s. Bagefter finder du hjælpen under"
 msgstr "Linket virker til %(expires)s. Bagefter finder du hjælpen under"
 
-msgid "på TrackHyggeren."
-msgstr "på TrackHyggeren."
+msgid "på SiloTrack."
+msgstr "på SiloTrack."
 
 msgid ""
 "Bruges til ugens overblik og vigtige beskeder om din konto. Vi deler den "
@@ -6776,26 +6776,26 @@ msgid "Notifikationer på telefonen"
 msgstr "Notifikationer på telefonen"
 
 msgid ""
-"På iPhone og iPad virker notifikationer kun i appen. Læg TrackHyggeren på "
+"På iPhone og iPad virker notifikationer kun i appen. Læg SiloTrack på "
 "hjemmeskærmen (Del → Føj til hjemmeskærm), åbn den derfra, og slå dem til "
 "her."
 msgstr ""
-"På iPhone og iPad virker notifikationer kun i appen. Læg TrackHyggeren på "
+"På iPhone og iPad virker notifikationer kun i appen. Læg SiloTrack på "
 "hjemmeskærmen (Del → Føj til hjemmeskærm), åbn den derfra, og slå dem til "
 "her."
 
-msgid "Denne browser kan ikke vise notifikationer fra TrackHyggeren."
-msgstr "Denne browser kan ikke vise notifikationer fra TrackHyggeren."
+msgid "Denne browser kan ikke vise notifikationer fra SiloTrack."
+msgstr "Denne browser kan ikke vise notifikationer fra SiloTrack."
 
 msgid ""
-"Notifikationer er blokeret for TrackHyggeren på denne enhed. Tillad dem i "
+"Notifikationer er blokeret for SiloTrack på denne enhed. Tillad dem i "
 "telefonens eller browserens indstillinger, og kom tilbage hertil."
 msgstr ""
-"Notifikationer er blokeret for TrackHyggeren på denne enhed. Tillad dem i "
+"Notifikationer er blokeret for SiloTrack på denne enhed. Tillad dem i "
 "telefonens eller browserens indstillinger, og kom tilbage hertil."
 
-msgid "Få besked på denne enhed, også når TrackHyggeren ikke er åben."
-msgstr "Få besked på denne enhed, også når TrackHyggeren ikke er åben."
+msgid "Få besked på denne enhed, også når SiloTrack ikke er åben."
+msgstr "Få besked på denne enhed, også når SiloTrack ikke er åben."
 
 msgid "Slå til på denne enhed"
 msgstr "Slå til på denne enhed"
@@ -6815,8 +6815,8 @@ msgstr "Send besked om"
 msgid "Nye afsnit af det, du følger"
 msgstr "Nye afsnit af det, du følger"
 
-msgid "Beskeder fra Hyggeren, fx når dit ønske er klar"
-msgstr "Beskeder fra Hyggeren, fx når dit ønske er klar"
+msgid "Beskeder fra Silo, fx når dit ønske er klar"
+msgstr "Beskeder fra Silo, fx når dit ønske er klar"
 
 msgid "Venner: anmodninger og anbefalinger"
 msgstr "Venner: anmodninger og anbefalinger"
@@ -6824,8 +6824,8 @@ msgstr "Venner: anmodninger og anbefalinger"
 msgid "Ugens overblik på mail"
 msgstr "Ugens overblik på mail"
 
-msgid "Hver mandag: hvad du så i ugen, og nyt på TrackHyggeren."
-msgstr "Hver mandag: hvad du så i ugen, og nyt på TrackHyggeren."
+msgid "Hver mandag: hvad du så i ugen, og nyt på SiloTrack."
+msgstr "Hver mandag: hvad du så i ugen, og nyt på SiloTrack."
 
 msgid "Tilføj din e-mail"
 msgstr "Tilføj din e-mail"
@@ -6858,8 +6858,8 @@ msgstr ""
 msgid "Kom i gang-siden har de rigtige apps til dit tv og din telefon."
 msgstr "Kom i gang-siden har de rigtige apps til dit tv og din telefon."
 
-msgid "Log ind på TrackHyggeren for at rette din Silo-forbindelse"
-msgstr "Log ind på TrackHyggeren for at rette din Silo-forbindelse"
+msgid "Log ind på SiloTrack for at rette din Silo-forbindelse"
+msgstr "Log ind på SiloTrack for at rette din Silo-forbindelse"
 
 msgid "din historik ikke bliver gemt"
 msgstr "din historik ikke bliver gemt"
@@ -6874,12 +6874,12 @@ msgstr "Det tager et øjeblik at løse"
 msgid "%(count)s afsnit og film i ugen"
 msgstr "%(count)s afsnit og film i ugen"
 
-msgid "Se hvad de andre på Hyggeren så"
-msgstr "Se hvad de andre på Hyggeren så"
+msgid "Se hvad de andre på SiloTrack så"
+msgstr "Se hvad de andre på SiloTrack så"
 
 #, python-format
-msgid "Din uge på Hyggeren: %(start)s–%(end)s"
-msgstr "Din uge på Hyggeren: %(start)s–%(end)s"
+msgid "Din uge på SiloTrack: %(start)s–%(end)s"
+msgstr "Din uge på SiloTrack: %(start)s–%(end)s"
 
 msgctxt "digest start date"
 msgid "j."
@@ -6897,10 +6897,10 @@ msgstr "Din Silo-konto har ingen andre profiler."
 
 #, python-format
 msgid ""
-"%(profile)s har fået en TrackHyggeren-konto: brugernavn %(username)s, samme "
+"%(profile)s har fået en SiloTrack-konto: brugernavn %(username)s, samme "
 "adgangskode som din."
 msgstr ""
-"%(profile)s har fået en TrackHyggeren-konto: brugernavn %(username)s, samme "
+"%(profile)s har fået en SiloTrack-konto: brugernavn %(username)s, samme "
 "adgangskode som din."
 
 #, python-format
@@ -6922,8 +6922,8 @@ msgstr "Nye afsnit og kalender"
 msgid "Se når der er nye afsnit af dine serier, og hvad der kommer snart."
 msgstr "Se når der er nye afsnit af dine serier, og hvad der kommer snart."
 
-msgid "Statistik og Hyggeren Wrapped"
-msgstr "Statistik og Hyggeren Wrapped"
+msgid "Statistik og SiloTrack Wrapped"
+msgstr "Statistik og SiloTrack Wrapped"
 
 msgid "Hvor meget du har set, dine favoritter og dit år i film og serier."
 msgstr "Hvor meget du har set, dine favoritter og dit år i film og serier."
@@ -6931,8 +6931,8 @@ msgstr "Hvor meget du har set, dine favoritter og dit år i film og serier."
 msgid "Ønsk film og serier"
 msgstr "Ønsk film og serier"
 
-msgid "Bed om titler, Hyggeren ikke har endnu, og følg dine ønsker."
-msgstr "Bed om titler, Hyggeren ikke har endnu, og følg dine ønsker."
+msgid "Bed om titler, serveren ikke har endnu, og følg dine ønsker."
+msgstr "Bed om titler, serveren ikke har endnu, og følg dine ønsker."
 
 msgid "Hvad du så, hvad der er populært, og nyt til dig. Kan slås fra."
 msgstr "Hvad du så, hvad der er populært, og nyt til dig. Kan slås fra."
@@ -6948,10 +6948,10 @@ msgid "Hvad er Silo?"
 msgstr "Hvad er Silo?"
 
 msgid ""
-"Silo er den medieserver, Hyggeren kører på. Den samler film og serier i ét "
+"Silo er den medieserver, din server kører på. Den samler film og serier i ét "
 "bibliotek, som du kan se fra din telefon, dit tv og din computer."
 msgstr ""
-"Silo er den medieserver, Hyggeren kører på. Den samler film og serier i ét "
+"Silo er den medieserver, din server kører på. Den samler film og serier i ét "
 "bibliotek, som du kan se fra din telefon, dit tv og din computer."
 
 msgid "Hvorfor skal jeg bruge Jellyfin-appen på mit tv?"
@@ -6978,15 +6978,15 @@ msgstr ""
 "Ja. I Silos indstillinger kan du oprette profiler til andre i din husstand, "
 "så hver får sin egen historik, forside og huskeliste."
 
-msgid "Hvad gør TrackHyggeren?"
-msgstr "Hvad gør TrackHyggeren?"
+msgid "Hvad gør SiloTrack?"
+msgstr "Hvad gør SiloTrack?"
 
 msgid ""
-"TrackHyggeren følger med i, hvad du ser i Silo, og registrerer det inden for"
+"SiloTrack følger med i, hvad du ser i Silo, og registrerer det inden for"
 " cirka et minut. Du kan se din historik, statistik og bedømmelser, og du har"
 " en kopi af det hele, hvis noget ændres på serveren."
 msgstr ""
-"TrackHyggeren følger med i, hvad du ser i Silo, og registrerer det inden for"
+"SiloTrack følger med i, hvad du ser i Silo, og registrerer det inden for"
 " cirka et minut. Du kan se din historik, statistik og bedømmelser, og du har"
 " en kopi af det hele, hvis noget ændres på serveren."
 
@@ -6994,11 +6994,11 @@ msgid "Kan jeg skifte adgangskode?"
 msgstr "Kan jeg skifte adgangskode?"
 
 msgid ""
-"Ja, i Silos indstillinger. Næste gang du logger ind på TrackHyggeren med den"
-" nye adgangskode, skifter TrackHyggeren automatisk til den."
+"Ja, i Silos indstillinger. Næste gang du logger ind på SiloTrack med den"
+" nye adgangskode, skifter SiloTrack automatisk til den."
 msgstr ""
-"Ja, i Silos indstillinger. Næste gang du logger ind på TrackHyggeren med den"
-" nye adgangskode, skifter TrackHyggeren automatisk til den."
+"Ja, i Silos indstillinger. Næste gang du logger ind på SiloTrack med den"
+" nye adgangskode, skifter SiloTrack automatisk til den."
 
 msgid "Hvad gør jeg, hvis noget ikke virker?"
 msgstr "Hvad gør jeg, hvis noget ikke virker?"
@@ -7007,10 +7007,10 @@ msgid "Skriv til den, der har inviteret dig, så hjælper vi."
 msgstr "Skriv til den, der har inviteret dig, så hjælper vi."
 
 msgid ""
-"Rækkerne får navne på det sprog, TrackHyggeren viser for dig. Har du skiftet"
+"Rækkerne får navne på det sprog, SiloTrack viser for dig. Har du skiftet"
 " sprog, så nulstil her for at få navnene på det nye sprog."
 msgstr ""
-"Rækkerne får navne på det sprog, TrackHyggeren viser for dig. Har du skiftet"
+"Rækkerne får navne på det sprog, SiloTrack viser for dig. Har du skiftet"
 " sprog, så nulstil her for at få navnene på det nye sprog."
 
 msgid "Skal rækkerne i Silo også være på engelsk?"
@@ -7785,12 +7785,12 @@ msgstr ""
 #~ msgid "New here?"
 #~ msgstr "Ny her?"
 
-#: templates/admin/trackhyggeren_health.html
+#: templates/admin/silotrack_health.html
 #, python-format
 msgid "%(rate)s %% of users have a hidden favourite on the first page (3 rows of 6, films and series together)"
 msgstr "%(rate)s %% af brugerne har en skjult favorit på første side (3 rækker á 6, film og serier sammen)"
 
-#: templates/admin/trackhyggeren_health.html
+#: templates/admin/silotrack_health.html
 #, python-format
 msgid "%(rate)s %% with lesser-known titles counting more"
 msgstr "%(rate)s %% når mindre kendte titler tæller mere"

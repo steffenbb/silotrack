@@ -1,7 +1,7 @@
 {% extends "admin/base_site.html" %}
 
 {% block breadcrumbs %}
-  <div class="breadcrumbs"><a href="{% url 'admin:trackhyggeren_users' %}">‹ Konti</a> › {{ target.username }}</div>
+  <div class="breadcrumbs"><a href="{% url 'admin:silotrack_users' %}">‹ Konti</a> › {{ target.username }}</div>
 {% endblock breadcrumbs %}
 
 {% block content %}
@@ -44,7 +44,7 @@
     </p>
     <p class="th-quiet">
       Laver et nyt velkomstlink (virker i 7 dage, gamle links stopper) med login, apps og hjælp.
-      {% if has_password %}Siden viser brugerens gemte Silo-adgangskode.{% else %}TrackHyggeren har ikke brugerens Silo-adgangskode, så siden beder dem bruge deres egen.{% endif %}
+      {% if has_password %}Siden viser brugerens gemte Silo-adgangskode.{% else %}SiloTrack har ikke brugerens Silo-adgangskode, så siden beder dem bruge deres egen.{% endif %}
       {% if target.email and mail_enabled %}Linket sendes til {{ target.email }}.{% else %}Brugeren har ingen e-mailadresse{% if target.email %} (eller mail er ikke sat op){% endif %}, så du kopierer linket eller beskeden og sender den selv.{% endif %}
     </p>
     <form method="post" onsubmit="return confirm('Lave et nyt velkomstlink til {{ target.username|escapejs }}{% if target.email and mail_enabled %} og sende det til {{ target.email|escapejs }}{% endif %}?')">
@@ -95,7 +95,7 @@
   <div class="module th-box th-form">
     <h2>Nulstil adgangskode</h2>
     <p class="th-quiet">
-      Skift først adgangskoden i Silo. Skriv den samme her: TrackHyggeren tager den
+      Skift først adgangskoden i Silo. Skriv den samme her: SiloTrack tager den
       i brug for kontoen, gemmer den til Silo-ændringer, stopper gamle velkomstlinks
       og laver et nyt velkomstlink med den{% if target.email %}, som sendes til {{ target.email }}{% endif %}.
     </p>

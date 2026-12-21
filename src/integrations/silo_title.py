@@ -1,4 +1,4 @@
-"""What Silo knows about one title, for its TrackHyggeren page.
+"""What Silo knows about one title, for its SiloTrack page.
 
 In the library: the versions Silo has (4K, HDR, audio and subtitle
 languages) and, for a series, where the user is and the next episode to
@@ -270,7 +270,7 @@ def make_request(user, media_type, tmdb_id):
     if not state or state.get("needs_login"):
         return False, gettext(
             "Din Silo-nøgle må ikke lave ønsker endnu. Log ud og ind igen på "
-            "TrackHyggeren med din Silo-adgangskode, så opdateres den.",
+            "SiloTrack med din Silo-adgangskode, så opdateres den.",
         )
     if not state["requestable"]:
         return False, state["reason"] or gettext("Titlen kan ikke ønskes lige nu.")

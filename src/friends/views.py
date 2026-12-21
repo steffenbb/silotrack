@@ -199,7 +199,7 @@ def recommend(request):
                 friend,
                 "friends",
                 _("%(name)s anbefaler %(title)s") % {"name": name, "title": item.title},
-                note or _("Se den på din startside i TrackHyggeren."),
+                note or _("Se den på din startside i SiloTrack."),
                 reverse("home"),
             )
         sent.append(services.display_name(friend))
@@ -207,7 +207,7 @@ def recommend(request):
 
 
 def _book_links(user, recommendations):
-    """{item id: BookHyggeren page} for recommended books, when the user has the book app."""
+    """{item id: SiloBooks page} for recommended books, when the user has the book app."""
     from django.conf import settings  # noqa: PLC0415
 
     from app.models import BookLink, BookReader  # noqa: PLC0415

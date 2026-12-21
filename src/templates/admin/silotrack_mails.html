@@ -12,7 +12,7 @@
         {% for row in rows %}
           <tr>
             <td>{{ row.created_at|date:"j. M H:i" }}</td>
-            <td>{% if row.user %}<a href="{% url 'admin:trackhyggeren_account' row.user.id %}">{{ row.user.username }}</a>{% else %}—{% endif %}</td>
+            <td>{% if row.user %}<a href="{% url 'admin:silotrack_account' row.user.id %}">{{ row.user.username }}</a>{% else %}—{% endif %}</td>
             <td>{{ row.get_kind_display }}</td>
             <td>{{ row.to }}</td>
             <td>

@@ -1,4 +1,4 @@
-"""TrackHyggeren's taste model: what to suggest to whom, from Silo's catalog.
+"""SiloTrack's taste model: what to suggest to whom, from Silo's catalog.
 
 Every title in Silo is a weighted bag of what it is made of: its
 director(s) and lead actors, genres, keywords, film series, language,
@@ -16,7 +16,7 @@ count strongly. Comparing the taste with every title gives how well each
 fits (app.discover's scores).
 
 What gets suggested also uses what people with similar ratings on
-Hyggeren liked, how well rated the title is, friends' ratings and how new
+SiloTrack liked, how well rated the title is, friends' ratings and how new
 it is in Silo. Rows are then spread out (not ten films by one director,
 a film series from the first part not seen), get a couple of good picks
 just outside the usual taste, and "Til dig" rows get a new mix every

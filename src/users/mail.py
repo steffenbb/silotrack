@@ -51,7 +51,7 @@ def enabled():
 
 
 def absolute(path):
-    """A full link to a TrackHyggeren page, for mails."""
+    """A full link to a SiloTrack page, for mails."""
     return f"{settings.SITE_URL}{path}"
 
 
@@ -97,7 +97,7 @@ def send(to, kind, subject, template, context=None, *, user=None, onboarding=Non
         body["reply_to"] = settings.MAIL_REPLY_TO
     headers = {
         "Authorization": f"Bearer {settings.RESEND_API_KEY}",
-        "Idempotency-Key": f"trackhyggeren-{message.id}",
+        "Idempotency-Key": f"silotrack-{message.id}",
     }
     unsubscribe = context.get("unsubscribe_url")
     if unsubscribe:

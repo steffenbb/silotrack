@@ -1,13 +1,13 @@
-"""New on Hyggeren for you: titles Silo added lately that match the user's taste.
+"""New on Silo for you: titles Silo added lately that match the user's taste.
 
 Silo's "recently added" list is per user: only the libraries the user can
 see, without what they have already watched or marked "Not interested".
 Each title is scored by how well its genres match the genres of what the
-user has watched in Silo, with TrackHyggeren's own scores counting extra.
-Titles the user already tracks in TrackHyggeren are left out.
+user has watched in Silo, with SiloTrack's own scores counting extra.
+Titles the user already tracks in SiloTrack are left out.
 
 Genres are compared in Silo's own names on both sides, so it works whatever
-language TMDB answers TrackHyggeren in.
+language TMDB answers SiloTrack in.
 """
 
 import html
@@ -81,7 +81,7 @@ def _genres(card):
 
 
 def _scores(user):
-    """TrackHyggeren scores by (Silo type, TMDB ID)."""
+    """SiloTrack scores by (Silo type, TMDB ID)."""
     scores = {}
     for model, kind in ((Movie, "movie"), (TV, "series")):
         for media_id, score in model.objects.filter(

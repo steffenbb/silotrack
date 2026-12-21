@@ -21,7 +21,7 @@
     <div>
       <h1 class="text-3xl font-bold">{% translate "Kom i gang med Silo" %}</h1>
       <p class="text-gray-400 mt-1">
-        {% translate "Apps, tv og indstillinger til Hyggeren. Du logger ind med dit Silo-brugernavn" %}
+        {% translate "Apps, tv og indstillinger til Silo. Du logger ind med dit Silo-brugernavn" %}
         <code>{{ silo_name }}</code> {% translate "og din Silo-adgangskode." %}
       </p>
     </div>
@@ -39,15 +39,15 @@
     {% endif %}
 
     <a href="{% url 'open_books' %}" target="_blank" rel="noopener" class="block rounded-lg p-6 ring-1 ring-white/5 hover:ring-amber-500/50 transition" style="background: linear-gradient(135deg, rgba(180,83,9,.30), rgba(120,53,15,.12) 55%, #2a2f35);">
-      <h2 class="text-xl font-semibold">🎧 {% translate "Bøger: lyt og læs i BookHyggeren" %}</h2>
-      <p class="text-gray-300 mt-2">{% translate "Lydbøger og e-bøger med samme Silo-login. Det, du lytter til og læser, kommer af sig selv med i TrackHyggeren, og forsiden får rækken \"Lyt eller læs\" med bøger valgt ud fra det, du ser. Film og serier, der bygger på en bog, får et link til bogen." %}</p>
-      <span class="inline-block mt-3 text-sm font-semibold text-amber-300">{% translate "Åbn BookHyggeren →" %}</span>
+      <h2 class="text-xl font-semibold">🎧 {% translate "Bøger: lyt og læs i SiloBooks" %}</h2>
+      <p class="text-gray-300 mt-2">{% translate "Lydbøger og e-bøger med samme Silo-login. Det, du lytter til og læser, kommer af sig selv med i SiloTrack, og forsiden får rækken \"Lyt eller læs\" med bøger valgt ud fra det, du ser. Film og serier, der bygger på en bog, får et link til bogen." %}</p>
+      <span class="inline-block mt-3 text-sm font-semibold text-amber-300">{% translate "Åbn SiloBooks →" %}</span>
     </a>
 
     <section class="bg-[#2a2f35] rounded-lg p-6">
       <h2 class="text-xl font-semibold">{% translate "Profiler i din husstand" %}</h2>
       <p class="text-gray-300 mt-2">
-        {% translate "Har din Silo-konto flere profiler, fx til en partner eller børnene, kan de hver få deres egen TrackHyggeren-konto med deres egen historik. Kontoen får profilens navn (fx" %} <code>{% blocktranslate %}{{ silo_name }}-anna{% endblocktranslate %}</code>{% translate ") og samme adgangskode som din. Profiler med PIN-kode springes over." %}
+        {% translate "Har din Silo-konto flere profiler, fx til en partner eller børnene, kan de hver få deres egen SiloTrack-konto med deres egen historik. Kontoen får profilens navn (fx" %} <code>{% blocktranslate %}{{ silo_name }}-anna{% endblocktranslate %}</code>{% translate ") og samme adgangskode som din. Profiler med PIN-kode springes over." %}
       </p>
       <form method="post" class="mt-4 flex flex-wrap gap-3 items-center" autocomplete="off">
         {% csrf_token %}
@@ -66,8 +66,8 @@
     <section class="bg-[#2a2f35] rounded-lg p-6" id="silo-reset">
       <h2 class="text-xl font-semibold">{% translate "Nulstil din Silo-startskærm" %}</h2>
       <p class="text-gray-300 mt-2">
-        {% translate "Giver din Silo-profil Hyggerens startskærm igen: rækkerne i en god rækkefølge (fortsæt med at se, huskeliste, Dansk, det andre ser lige nu, nye sæsoner og meget mere), de samme rækker på bibliotekssiderne og plakater med opløsning, sprog og bedømmelse. Dine egne ændringer af rækkerne bliver erstattet." %}
-        {% translate "Rækkerne får navne på det sprog, TrackHyggeren viser for dig. Har du skiftet sprog, så nulstil her for at få navnene på det nye sprog." %}
+        {% translate "Giver din Silo-profil SiloTracks startskærm igen: rækkerne i en god rækkefølge (fortsæt med at se, huskeliste, Dansk, det andre ser lige nu, nye sæsoner og meget mere), de samme rækker på bibliotekssiderne og plakater med opløsning, sprog og bedømmelse. Dine egne ændringer af rækkerne bliver erstattet." %}
+        {% translate "Rækkerne får navne på det sprog, SiloTrack viser for dig. Har du skiftet sprog, så nulstil her for at få navnene på det nye sprog." %}
       </p>
       <form method="post" class="mt-4 flex flex-wrap gap-3 items-center" autocomplete="off">
         {% csrf_token %}

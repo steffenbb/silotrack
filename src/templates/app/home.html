@@ -36,15 +36,15 @@
       </div>
     {% endif %}
     {% if show_books %}
-      {# Users from before BookHyggeren: once, until closed or followed (any device) #}
+      {# Users from before SiloBooks: once, until closed or followed (any device) #}
       <div id="books-prompt" class="flex items-start gap-3 rounded-lg bg-[#2a2f35] p-4" style="border-left: 4px solid #6366f1;">
         <span class="text-2xl" style="line-height: 1;" aria-hidden="true">🎧</span>
         <div class="flex-1">
-          <p class="font-semibold text-white">{% translate "Hyggeren har også lydbøger og e-bøger" %}</p>
-          <p class="text-sm text-gray-400 mt-1">{% translate "BookHyggeren har Silos lydbøger og e-bøger, også uden net, og du logger ind med det samme login." %}</p>
+          <p class="font-semibold text-white">{% translate "Silo har også lydbøger og e-bøger" %}</p>
+          <p class="text-sm text-gray-400 mt-1">{% translate "SiloBooks har Silos lydbøger og e-bøger, også uden net, og du logger ind med det samme login." %}</p>
           <a href="{% url 'open_books' %}" target="_blank" rel="noopener"
              onclick="setTimeout(function(){var c=document.getElementById('books-prompt'); if(c) c.remove();}, 300)"
-             class="inline-block mt-2 text-sm font-semibold text-indigo-400 hover:underline">{% translate "Åbn BookHyggeren →" %}</a>
+             class="inline-block mt-2 text-sm font-semibold text-indigo-400 hover:underline">{% translate "Åbn SiloBooks →" %}</a>
         </div>
         <button type="button" class="text-gray-400 hover:text-white cursor-pointer text-xl px-1"
                 aria-label="{% translate 'Luk' %}" title="{% translate 'Luk' %}"
@@ -76,7 +76,7 @@
       {% if wrapped_year %}
         <a href="{% url 'wrapped_year' wrapped_year %}" class="rounded-lg p-5 block hover:opacity-90" style="background: linear-gradient(135deg, #312e81, #b45309);">
           <p class="text-xs uppercase tracking-wide" style="color: #fde68a;">{% translate "Nyt" %}</p>
-          <p class="text-xl font-bold mt-1 text-white">Hyggeren Wrapped {{ wrapped_year }}</p>
+          <p class="text-xl font-bold mt-1 text-white">SiloTrack Wrapped {{ wrapped_year }}</p>
           <p class="text-sm text-gray-200">{% translate "Se dit år i film og serier →" %}</p>
         </a>
       {% endif %}
@@ -84,7 +84,7 @@
       <div data-home-cache="rate" hx-get="{% url 'home_rate' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML">{% include "app/components/home_skeleton.html" %}</div>
     {% elif wrapped_year %}
       <a href="{% url 'wrapped_year' wrapped_year %}" class="rounded-lg p-5 block hover:opacity-90" style="background: linear-gradient(135deg, #312e81, #b45309);">
-        <p class="text-xl font-bold text-white">Hyggeren Wrapped {{ wrapped_year }}</p>
+        <p class="text-xl font-bold text-white">SiloTrack Wrapped {{ wrapped_year }}</p>
         <p class="text-sm text-gray-200">{% translate "Se dit år i film og serier →" %}</p>
       </a>
     {% endif %}
@@ -92,7 +92,7 @@
     <div data-home-cache="recommended" hx-get="{% url 'home_recommendations' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"></div>
     {# What friends watched lately; empty without friends who share #}
     <div data-home-cache="friends-watched" hx-get="{% url 'home_friends_watched' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"></div>
-    {# Books from BookHyggeren: "Lyt eller læs"; empty until it answers #}
+    {# Books from SiloBooks: "Lyt eller læs"; empty until it answers #}
     <div data-home-cache="books" hx-get="{% url 'home_books' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"></div>
     {# Series in progress that have stood still for months #}
     <div data-home-cache="stalled" hx-get="{% url 'home_stalled' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"></div>

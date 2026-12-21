@@ -116,7 +116,7 @@ class MailTests(DanishTestCase):
         self.assertEqual(sent.kind, MailMessage.Kind.PASSWORD)
         self.assertIn(link.token, post.call_args.kwargs["json"]["html"])
 
-    def test_welcome_mail_leaves_trackhyggeren_to_the_welcome_page(self):
+    def test_welcome_mail_leaves_silotrack_to_the_welcome_page(self):
         link = SiloOnboarding.objects.create(
             token="tok", user=self.user, silo_username="anna", account_created=True,
             expires_at=timezone.now() + timedelta(days=7),
@@ -133,7 +133,7 @@ class MailTests(DanishTestCase):
     def test_admin_can_send_one_digest_now(self):
         admin = get_user_model().objects.create_superuser("boss", password="x")
         self.client.force_login(admin)
-        url = reverse("admin:trackhyggeren_account", args=[self.user.id])
+        url = reverse("admin:silotrack_account", args=[self.user.id])
         with mock.patch("users.mail.requests.post", return_value=FakeResponse()) as post:
             response = self.client.post(url, {"action": "send_digest"}, follow=True)
         self.assertContains(response, "Ugens overblik er sendt til anna@example.com")
@@ -144,10 +144,10 @@ class MailTests(DanishTestCase):
     def test_admin_sends_a_welcome_mail_to_an_existing_user(self):
         admin = get_user_model().objects.create_superuser("boss", password="x")
         self.client.force_login(admin)
-        url = reverse("admin:trackhyggeren_account", args=[self.user.id])
+        url = reverse("admin:silotrack_account", args=[self.user.id])
         page = self.client.get(url)
         self.assertContains(page, "Har ikke fået en velkomstmail")
-        users_page = self.client.get(reverse("admin:trackhyggeren_users"))
+        users_page = self.client.get(reverse("admin:silotrack_users"))
         self.assertContains(users_page, '<span class="th-chip warn th-plain">Ingen velkomstmail</span>', count=2)
         with mock.patch("users.mail.requests.post", return_value=FakeResponse()) as post:
             response = self.client.post(url, {"action": "welcome"}, follow=True)
@@ -159,7 +159,7 @@ class MailTests(DanishTestCase):
         self.assertTrue(link.is_active)
         self.assertIn(link.token, post.call_args.kwargs["json"]["html"])
 
-        users_page = self.client.get(reverse("admin:trackhyggeren_users"))
+        users_page = self.client.get(reverse("admin:silotrack_users"))
         self.assertContains(users_page, '<span class="th-chip warn th-plain">Ingen velkomstmail</span>', count=1)
 
         # Again: the old link stops, a new one is sent
@@ -171,7 +171,7 @@ class MailTests(DanishTestCase):
     def test_welcome_mail_in_the_chosen_language(self):
         admin = get_user_model().objects.create_superuser("boss", password="x")
         self.client.force_login(admin)
-        url = reverse("admin:trackhyggeren_account", args=[self.user.id])
+        url = reverse("admin:silotrack_account", args=[self.user.id])
         self.assertContains(self.client.get(url), "Som nu (automatisk, lige nu dansk)")
         with mock.patch("users.mail.requests.post", return_value=FakeResponse()) as post:
             self.client.post(url, {"action": "welcome", "language": "en"})
@@ -185,7 +185,7 @@ class MailTests(DanishTestCase):
         self.user.save(update_fields=["email"])
         admin = get_user_model().objects.create_superuser("boss", password="x")
         self.client.force_login(admin)
-        url = reverse("admin:trackhyggeren_account", args=[self.user.id])
+        url = reverse("admin:silotrack_account", args=[self.user.id])
         with mock.patch("users.mail.requests.post") as post:
             response = self.client.post(url, {"action": "welcome"}, follow=True)
         post.assert_not_called()

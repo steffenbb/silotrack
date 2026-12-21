@@ -30,7 +30,7 @@ def fake_metadata(_media_type, media_id, _source, *_args, **_kw):
     return {"max_progress": 600 if str(media_id) == "4242" else None}
 
 
-@override_settings(TRACKHYGGEREN_BOOK_SECRET=SECRET)
+@override_settings(SILOTRACK_BOOK_SECRET=SECRET)
 @patch("app.providers.services.get_media_metadata", side_effect=fake_metadata)
 @patch("app.providers.services.search", side_effect=fake_search)
 class BookBridgeTests(TestCase):
@@ -44,7 +44,7 @@ class BookBridgeTests(TestCase):
         self.user.save()
 
     def post(self, body, secret=SECRET):
-        """Send a progress update the way BookHyggeren does."""
+        """Send a progress update the way SiloBooks does."""
         headers = {"HTTP_AUTHORIZATION": f"Bearer {secret}"} if secret else {}
         return self.client.post(
             reverse("book_bridge_progress"),
@@ -73,7 +73,7 @@ class BookBridgeTests(TestCase):
         """Return the user's only book."""
         return Book.objects.get(user=self.user)
 
-    @override_settings(TRACKHYGGEREN_BOOK_SECRET="")
+    @override_settings(SILOTRACK_BOOK_SECRET="")
     def test_hidden_without_secret(self, *_):
         """With no secret configured the endpoint does not exist."""
         self.assertEqual(self.post(self.body(), secret="").status_code, 404)
@@ -188,7 +188,7 @@ class BookBridgeTests(TestCase):
         self.assertFalse(self.post(body).json()["tracked"])
 
 
-@override_settings(TRACKHYGGEREN_BOOK_SECRET=SECRET)
+@override_settings(SILOTRACK_BOOK_SECRET=SECRET)
 @patch("app.providers.services.get_media_metadata", side_effect=fake_metadata)
 @patch("app.providers.services.search", side_effect=fake_search)
 class BookPlanTests(TestCase):
@@ -202,7 +202,7 @@ class BookPlanTests(TestCase):
         self.user.save()
 
     def post(self, *, planned=True, secret=SECRET):
-        """Mark Goblet of Fire as wanted (or not) the way BookHyggeren does."""
+        """Mark Goblet of Fire as wanted (or not) the way SiloBooks does."""
         headers = {"HTTP_AUTHORIZATION": f"Bearer {secret}"} if secret else {}
         return self.client.post(
             reverse("book_bridge_plan"),
@@ -253,7 +253,7 @@ class BookPlanTests(TestCase):
         self.assertEqual(media.status, Status.IN_PROGRESS.value)
 
 
-@override_settings(TRACKHYGGEREN_BOOK_SECRET=SECRET, SILO_URL="https://silo.example")
+@override_settings(SILOTRACK_BOOK_SECRET=SECRET, SILO_URL="https://silo.example")
 class SiloKeyTests(TestCase):
     """Tests for POST /bridge/books/silo-key."""
 
@@ -269,7 +269,7 @@ class SiloKeyTests(TestCase):
         self.user.save()
 
     def post(self, name, secret=SECRET):
-        """Ask for a reader's key the way BookHyggeren does."""
+        """Ask for a reader's key the way SiloBooks does."""
         return self.client.post(
             reverse("book_bridge_silo_key"),
             data={"silo_username": name},
@@ -294,7 +294,7 @@ class SiloKeyTests(TestCase):
         """Without the shared secret nothing is given out."""
         self.assertEqual(self.post("alex", "nope").status_code, 401)
 
-    @override_settings(TRACKHYGGEREN_BOOK_SECRET="")
+    @override_settings(SILOTRACK_BOOK_SECRET="")
     def test_hidden_without_secret(self):
         """The route does not exist while the secret is unset."""
         self.assertEqual(self.post("alex").status_code, 404)

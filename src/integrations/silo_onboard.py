@@ -1,6 +1,6 @@
-"""Set up a Silo user's TrackHyggeren connection from their username and password.
+"""Set up a Silo user's SiloTrack connection from their username and password.
 
-An admin of TrackHyggeren types in a Silo user's login. TrackHyggeren signs in
+An admin of SiloTrack types in a Silo user's login. SiloTrack signs in
 to Silo as that user (the same as signing in to the Silo web page), creates
 an API key for them with only the scopes the sync needs, and signs out again.
 The password is never sent anywhere but Silo's own login.
@@ -17,7 +17,7 @@ from integrations import silo
 
 logger = logging.getLogger(__name__)
 
-KEY_LABEL = "TrackHyggeren"
+KEY_LABEL = "SiloTrack"
 
 
 class SiloLoginError(silo.SiloError):
@@ -154,7 +154,7 @@ def key_scopes(token, profile_id):
 
 
 def create_key(token, profile_id):
-    """Create an API key bound to the profile, with the scopes TrackHyggeren uses."""
+    """Create an API key bound to the profile, with the scopes SiloTrack uses."""
     response = _call(
         "POST",
         "/api-keys",
@@ -194,9 +194,9 @@ def create_key(token, profile_id):
 
 
 def delete_other_keys(token, keep_id, profile_id):
-    """Delete the profile's other TrackHyggeren keys; keep keep_id.
+    """Delete the profile's other SiloTrack keys; keep keep_id.
 
-    Keys of the account's other profiles (household members' TrackHyggeren
+    Keys of the account's other profiles (household members' SiloTrack
     accounts) are left alone.
     """
     response = _call("GET", "/api-keys", token=token, profile_id=profile_id)
@@ -288,7 +288,7 @@ class SiloSession:
         return key
 
     def delete_old_keys(self, profile_id):
-        """Delete the profile's TrackHyggeren keys older than the newest one."""
+        """Delete the profile's SiloTrack keys older than the newest one."""
         for key_id in self.created_key_ids[-1:]:
             delete_other_keys(self.token, key_id, profile_id)
 

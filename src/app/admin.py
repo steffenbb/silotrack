@@ -114,10 +114,10 @@ for model in app_models:
             admin.site.register(model, MediaAdmin)
 
 
-# TrackHyggeren: name the admin and add the read-only statistics page
-admin.site.site_header = "TrackHyggeren"
-admin.site.site_title = "TrackHyggeren admin"
-admin.site.index_template = "admin/trackhyggeren_index.html"
+# SiloTrack: name the admin and add the read-only statistics page
+admin.site.site_header = "SiloTrack"
+admin.site.site_title = "SiloTrack admin"
+admin.site.index_template = "admin/silotrack_index.html"
 # The tabs replace Django's side menu
 admin.site.enable_nav_sidebar = False
 
@@ -155,43 +155,43 @@ def _get_urls():
     # Every page lives under its tab: Brugere, Silo, Drift, Mere
     return [
         # Brugere
-        _page("brugere/opret/", admin_onboarding.onboarding_view, "trackhyggeren_onboarding"),
-        _page("brugere/velkomstlinks/", admin_onboarding.links_view, "trackhyggeren_links"),
-        _page("brugere/konti/", admin_stats.users_view, "trackhyggeren_users"),
+        _page("brugere/opret/", admin_onboarding.onboarding_view, "silotrack_onboarding"),
+        _page("brugere/velkomstlinks/", admin_onboarding.links_view, "silotrack_links"),
+        _page("brugere/konti/", admin_stats.users_view, "silotrack_users"),
         _page(
             "brugere/konti/<int:user_id>/",
             admin_accounts.account_view,
-            "trackhyggeren_account",
+            "silotrack_account",
         ),
-        _page("brugere/mails/", admin_accounts.mails_view, "trackhyggeren_mails"),
+        _page("brugere/mails/", admin_accounts.mails_view, "silotrack_mails"),
         # Silo
-        _page("silo/grupper/", admin_silo_groups.groups_view, "trackhyggeren_silo_groups"),
+        _page("silo/grupper/", admin_silo_groups.groups_view, "silotrack_silo_groups"),
         _page(
             "silo/grupper/person/<str:account_id>/",
             admin_silo_groups.person_view,
-            "trackhyggeren_silo_person",
+            "silotrack_silo_person",
         ),
-        _page("silo/startskaerm/", admin_silo_preset.preset_view, "trackhyggeren_silo_preset"),
-        _page("silo/raekker/<int:user_id>/", admin_silo_rows.rows_view, "trackhyggeren_silo_rows"),
+        _page("silo/startskaerm/", admin_silo_preset.preset_view, "silotrack_silo_preset"),
+        _page("silo/raekker/<int:user_id>/", admin_silo_rows.rows_view, "silotrack_silo_rows"),
         _page(
             "silo/forbindelse/",
             admin_onboarding.connection_view,
-            "trackhyggeren_silo_connection",
+            "silotrack_silo_connection",
         ),
         # Drift
-        _page("drift/ser-nu/", admin_stats.now_watching_view, "trackhyggeren_now_watching"),
-        _page("drift/statistik/", admin_stats.statistics_view, "trackhyggeren_statistics"),
-        _page("drift/systemhelbred/", admin_stats.health_view, "trackhyggeren_health"),
+        _page("drift/ser-nu/", admin_stats.now_watching_view, "silotrack_now_watching"),
+        _page("drift/statistik/", admin_stats.statistics_view, "silotrack_statistics"),
+        _page("drift/systemhelbred/", admin_stats.health_view, "silotrack_health"),
         # Mere
-        _page("database/", admin_stats.database_view, "trackhyggeren_database"),
+        _page("database/", admin_stats.database_view, "silotrack_database"),
         # Old addresses
-        _moved("velkomst/", "trackhyggeren_onboarding"),
-        _moved("brugere/", "trackhyggeren_users"),
-        _moved("silo-grupper/", "trackhyggeren_silo_groups"),
-        _moved("silo-opsaetning/", "trackhyggeren_silo_preset"),
-        _moved("ser-nu/", "trackhyggeren_now_watching"),
-        _moved("statistik/", "trackhyggeren_statistics"),
-        _moved("helbred/", "trackhyggeren_health"),
+        _moved("velkomst/", "silotrack_onboarding"),
+        _moved("brugere/", "silotrack_users"),
+        _moved("silo-grupper/", "silotrack_silo_groups"),
+        _moved("silo-opsaetning/", "silotrack_silo_preset"),
+        _moved("ser-nu/", "silotrack_now_watching"),
+        _moved("statistik/", "silotrack_statistics"),
+        _moved("helbred/", "silotrack_health"),
         *_default_get_urls(),
     ]
 

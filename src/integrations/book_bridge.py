@@ -1,7 +1,7 @@
-"""Audiobook progress from BookHyggeren, and the reader's Silo key for e-books.
+"""Audiobook progress from SiloBooks, and the reader's Silo key for e-books.
 
-BookHyggeren (the Silo audiobook app) posts listening progress here so the
-book shows up In progress or Completed. Guarded by TRACKHYGGEREN_BOOK_SECRET,
+SiloBooks (the Silo audiobook app) posts listening progress here so the
+book shows up In progress or Completed. Guarded by SILOTRACK_BOOK_SECRET,
 sent as a bearer token; the route answers 404 while the secret is unset.
 
 Updates are idempotent and never move a book backwards: a stale update with
@@ -38,7 +38,7 @@ MAX_TEXT = 500
 
 
 def _authorized(request):
-    expected = settings.TRACKHYGGEREN_BOOK_SECRET
+    expected = settings.SILOTRACK_BOOK_SECRET
     if not expected:
         raise Http404
     scheme, _, token = request.headers.get("Authorization", "").partition(" ")
@@ -86,7 +86,7 @@ def find_user(silo_username):
     if len(candidates) == 1:
         return next(iter(candidates.values()))
     logger.info(
-        "BookHyggeren reader %r matches %s accounts",
+        "SiloBooks reader %r matches %s accounts",
         name,
         len(candidates),
     )
@@ -159,7 +159,7 @@ def match_book(book):
     else:
         # No catalogue entry: a manual book, stable across retries
         seed = book.get("id") or f"{_norm(title)}|{_norm(author)}"
-        media_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f"bookhyggeren:{seed}"))
+        media_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f"silobooks:{seed}"))
         match = (Sources.MANUAL.value, media_id, title or "Unknown", settings.IMG_NONE)
     cache.set(key, match, MATCH_TTL)
     return match
@@ -245,7 +245,7 @@ def apply_progress(user, match, fraction, *, finished):
 @csrf_exempt
 @require_POST
 def book_progress(request):  # noqa: PLR0911
-    """Record audiobook progress sent by BookHyggeren."""
+    """Record audiobook progress sent by SiloBooks."""
     if not _authorized(request):
         return HttpResponse(status=401)
     try:
@@ -265,7 +265,7 @@ def book_progress(request):  # noqa: PLR0911
 
     user = find_user(body.get("silo_username"))
     if user is None:
-        # Not an error to retry: the reader has no TrackHyggeren account
+        # Not an error to retry: the reader has no SiloTrack account
         return JsonResponse({"tracked": False, "reason": "unknown user"})
     book_api.seen_reader(user)
 
@@ -301,7 +301,7 @@ def book_progress(request):  # noqa: PLR0911
 def book_plan(request):
     """Add a book to the reader's Planned list, or take it off again.
 
-    Sent by BookHyggeren when the reader marks a book "want to read". Taking a
+    Sent by SiloBooks when the reader marks a book "want to read". Taking a
     book off only removes a plan that never started; real progress stays.
     """
     if not _authorized(request):
@@ -355,7 +355,7 @@ def book_plan(request):
 @csrf_exempt
 @require_POST
 def silo_key(request):
-    """Give BookHyggeren one reader's own Silo key, so it can show their e-books.
+    """Give SiloBooks one reader's own Silo key, so it can show their e-books.
 
     Only the account the Silo login name maps to (as for progress) is
     answered, and only while its key works; the key acts as that reader's

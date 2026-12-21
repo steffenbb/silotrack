@@ -88,7 +88,7 @@
 
 {% if books %}
 <h2 style="margin:0 0 4px;font-size:16px;">{% translate "Lyt eller læs" %}</h2>
-<p style="margin:0 0 10px;font-size:13px;color:#6b7280;">{% translate "Bøger i BookHyggeren, valgt ud fra det, du ser." %}</p>
+<p style="margin:0 0 10px;font-size:13px;color:#6b7280;">{% translate "Bøger i SiloBooks, valgt ud fra det, du ser." %}</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;">
   {% for book in books %}
   <tr>
@@ -139,7 +139,7 @@
 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 6px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;">
   <tr><td style="padding:14px 16px;font-size:14px;line-height:1.5;">
-    <strong>{% translate "Vidste du, at du kan se dette i TrackHyggeren?" %}</strong><br>
+    <strong>{% translate "Vidste du, at du kan se dette i SiloTrack?" %}</strong><br>
     {{ tip.text }} <a href="{{ tip.url }}" style="color:#6366f1;">{% translate "Prøv det" %}</a>
   </td></tr>
 </table>

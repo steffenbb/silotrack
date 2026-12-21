@@ -2,7 +2,7 @@ from django.db import migrations, models
 
 
 def existing_users_get_the_card(apps, schema_editor):
-    """Users from before BookHyggeren see the Home card once; new ones have it in their welcome mail."""
+    """Users from before SiloBooks see the Home card once; new ones have it in their welcome mail."""
     apps.get_model("users", "User").objects.update(books_prompt_done=False)
 
 

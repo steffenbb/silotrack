@@ -5,7 +5,7 @@
 {# Danish only #}
 
 {% block title %}
-  {% blocktranslate %}Hyggeren Wrapped {{ year }} - {{ APP_NAME }}{% endblocktranslate %}
+  {% blocktranslate %}SiloTrack Wrapped {{ year }} - {{ APP_NAME }}{% endblocktranslate %}
 {% endblock title %}
 
 {% block content %}
@@ -41,7 +41,7 @@
     {% endif %}
 
     <div class="wr-card wr-hero">
-      <p class="text-sm font-semibold uppercase tracking-widest" style="color: #fde68a;">{% translate "Hyggeren Wrapped" %}</p>
+      <p class="text-sm font-semibold uppercase tracking-widest" style="color: #fde68a;">{% translate "SiloTrack Wrapped" %}</p>
       <p class="wr-big mt-2">{{ year }}</p>
       <p class="text-lg mt-3" style="max-width: 34rem;">
         {% if w.total %}
@@ -142,9 +142,9 @@
         {% endif %}
         {% if w.percentile is not None %}
           <div class="wr-card wr-indigo">
-            <p class="text-sm uppercase tracking-wide" style="color: #c7d2fe;">{% translate "Dig og Hyggeren" %}</p>
+            <p class="text-sm uppercase tracking-wide" style="color: #c7d2fe;">{% translate "Dig og SiloTrack" %}</p>
             <p class="text-2xl font-bold mt-1">{% blocktranslate with top_percent=w.top_percent %}Top {{ top_percent }}%{% endblocktranslate %}</p>
-            <p class="wr-label">{% blocktranslate with percentile=w.percentile %}Du har set mere end {{ percentile }}% af Hyggerens brugere{% endblocktranslate %}</p>
+            <p class="wr-label">{% blocktranslate with percentile=w.percentile %}Du har set mere end {{ percentile }}% af SiloTracks brugere{% endblocktranslate %}</p>
           </div>
         {% endif %}
         {% if books and books.books_finished %}
@@ -164,8 +164,8 @@
         <h2 class="text-lg font-bold mb-3 text-center">{% translate "Del dit år" %}</h2>
         <div class="wr-card wr-hero wr-share">
           <div class="flex items-center gap-3">
-            <img src="{% static 'img/hyggeren-logo.png' %}" alt="" width="40" height="40" style="border-radius: 10px;">
-            <div><p class="font-bold">{% translate "Hyggeren Wrapped" %}</p><p class="text-sm" style="color: #fde68a;">{{ user.username }} · {{ year }}</p></div>
+            <img src="{% static 'img/silotrack-logo.png' %}" alt="" width="40" height="40" style="border-radius: 10px;">
+            <div><p class="font-bold">{% translate "SiloTrack Wrapped" %}</p><p class="text-sm" style="color: #fde68a;">{{ user.username }} · {{ year }}</p></div>
           </div>
           <div class="space-y-2">
             <p><span class="text-4xl font-extrabold">{% if w.estimated %}{% translate "ca." %} {% endif %}{{ w.hours }}</span> {% translate "timer" %}</p>

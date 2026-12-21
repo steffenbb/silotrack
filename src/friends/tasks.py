@@ -27,7 +27,7 @@ def mail_friend_request(friendship_id):
         message = mail.send(
             friendship.to_user.email,
             MailMessage.Kind.FRIEND,
-            _("%(name)s vil gerne være venner med dig på TrackHyggeren") % {"name": name},
+            _("%(name)s vil gerne være venner med dig på SiloTrack") % {"name": name},
             "mail/friend_request.html",
             {
                 "name": name,

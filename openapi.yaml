@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
-  title: TrackHyggeren API
+  title: SiloTrack API
   version: 0.1.2
-  description: OpenAPI schema for TrackHyggeren's API (based on Yamtrack)
+  description: OpenAPI schema for SiloTrack's API (based on Yamtrack)
   license:
     name: GNU AFFERO GENERAL PUBLIC LICENSE v3.0
     url: https://github.com/FuzzyGrim/Yamtrack/blob/dev/LICENSE

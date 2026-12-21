@@ -1,8 +1,8 @@
 """Welcome links for Silo users, made by an admin from their Silo login.
 
-The admin types in a Silo user's username and password. TrackHyggeren signs
+The admin types in a Silo user's username and password. SiloTrack signs
 in to Silo as them, creates their Silo API key, makes (or finds) their
-TrackHyggeren account, connects it, and returns a link to a welcome page that
+SiloTrack account, connects it, and returns a link to a welcome page that
 works for 7 days.
 """
 
@@ -63,9 +63,9 @@ WELCOME_FAQ = [
         ),
     ),
     (
-        gettext_noop("Hvad gør TrackHyggeren?"),
+        gettext_noop("Hvad gør SiloTrack?"),
         gettext_noop(
-            "TrackHyggeren følger med i, hvad du ser i Silo, og registrerer det inden "
+            "SiloTrack følger med i, hvad du ser i Silo, og registrerer det inden "
             "for cirka et minut. Du kan se din historik, statistik og bedømmelser, og "
             "du har en kopi af det hele, hvis noget ændres på serveren.",
         ),
@@ -73,8 +73,8 @@ WELCOME_FAQ = [
     (
         gettext_noop("Kan jeg skifte adgangskode?"),
         gettext_noop(
-            "Ja, i Silos indstillinger. Næste gang du logger ind på TrackHyggeren "
-            "med den nye adgangskode, skifter TrackHyggeren automatisk til den.",
+            "Ja, i Silos indstillinger. Næste gang du logger ind på SiloTrack "
+            "med den nye adgangskode, skifter SiloTrack automatisk til den.",
         ),
     ),
     (
@@ -99,7 +99,7 @@ class SetupError(Exception):
 
 
 def _find_account(username, profile_id):
-    """Return the TrackHyggeren user for this Silo profile or username, if any."""
+    """Return the SiloTrack user for this Silo profile or username, if any."""
     user_model = get_user_model()
     by_profile = user_model.objects.filter(silo_profile_id=profile_id).first()
     if by_profile:
@@ -161,7 +161,7 @@ def working_connection(user, profile_id):
 
 
 def _profile_username(silo_username, profile_name):
-    """A TrackHyggeren username for a household profile, like 'anton-kids'."""
+    """A SiloTrack username for a household profile, like 'anton-kids'."""
     user_model = get_user_model()
     base = slugify(f"{silo_username} {profile_name}")[:140] or silo_username
     candidate = base
@@ -173,7 +173,7 @@ def _profile_username(silo_username, profile_name):
 
 
 def _set_up_account(session, profile, username, password, notes):
-    """Make or connect the TrackHyggeren account of one Silo profile.
+    """Make or connect the SiloTrack account of one Silo profile.
 
     Return (user, created, connected): connected when a new key was stored.
     A new account's password is the Silo password.
@@ -196,7 +196,7 @@ def _set_up_account(session, profile, username, password, notes):
             user.save(update_fields=["silo_username"])
         remember_password(user, password)
         notes.append(
-            _("%(username)s already uses TrackHyggeren with a working Silo key.")
+            _("%(username)s already uses SiloTrack with a working Silo key.")
             % {"username": user.username},
         )
         return user, False, False
@@ -214,7 +214,7 @@ def _set_up_account(session, profile, username, password, notes):
             )
             notes.append(
                 _(
-                    "Created the TrackHyggeren account %(username)s with the "
+                    "Created the SiloTrack account %(username)s with the "
                     "same password as in Silo.",
                 )
                 % {"username": user.username},
@@ -222,7 +222,7 @@ def _set_up_account(session, profile, username, password, notes):
         else:
             notes.append(
                 _(
-                    "%(username)s already had a TrackHyggeren account; it is "
+                    "%(username)s already had a SiloTrack account; it is "
                     "now connected to Silo. Its password is unchanged.",
                 )
                 % {"username": user.username},
@@ -243,10 +243,10 @@ def set_up(  # noqa: PLR0913
     preset=True,
     language="",
 ):
-    """Set a Silo user up in TrackHyggeren and return their welcome link.
+    """Set a Silo user up in SiloTrack and return their welcome link.
 
     With profiles=True, the login's other household profiles get their own
-    TrackHyggeren accounts too (same password), named after the profile.
+    SiloTrack accounts too (same password), named after the profile.
     With preset=True, each profile set up gets the configured Silo start screen.
     language ("da" or "en") fixes the accounts' language first, so the
     start screen and the welcome mail use it; empty leaves it as it is.
@@ -329,7 +329,7 @@ def ensure_key(user, session):
     """Give the user a working key with every scope, while signed in to Silo.
 
     Replaces a key that stopped working or lacks the request and
-    notification scopes, and deletes the profile's older TrackHyggeren keys.
+    notification scopes, and deletes the profile's older SiloTrack keys.
     Return True when a new key was made.
     """
     profile_ids = {str(profile["id"]) for profile in session.profiles}
@@ -374,7 +374,7 @@ def set_language(user, language):
 
 
 def profile_language(profile_id):
-    """The language of the TrackHyggeren user on a Silo profile, else the default."""
+    """The language of the SiloTrack user on a Silo profile, else the default."""
     from app.middleware import default_language  # noqa: PLC0415
 
     user = get_user_model().objects.filter(silo_profile_id=str(profile_id)).first()
@@ -476,7 +476,7 @@ def renew_keys_lacking_scopes():
     """Give every account whose Silo key lacks a scope a new key.
 
     Signs in once per Silo account with the password kept for it. Accounts
-    without a kept password get theirs at their next TrackHyggeren sign-in.
+    without a kept password get theirs at their next SiloTrack sign-in.
     Return counts of renewed, current (fine after all), waiting (no password)
     and failed accounts.
     """
@@ -557,7 +557,7 @@ def reset_user(user):
 
 
 def add_household(user, password):
-    """Make TrackHyggeren accounts for the other profiles of the user's Silo login.
+    """Make SiloTrack accounts for the other profiles of the user's Silo login.
 
     Return (accounts, notes): accounts is a list of {"username", "profile",
     "created"} for the household's profiles. Raises SetupError when Silo
@@ -700,7 +700,7 @@ def welcome(request, token):
                 "faq": WELCOME_FAQ,
                 "silo_apps": _silo_apps(),
                 "jellyfin_apps": JELLYFIN_APPS,
-                "benefits": TRACKHYGGEREN_BENEFITS,
+                "benefits": SILOTRACK_BENEFITS,
             },
         )
     # The page holds a password: never cache it, never send it on as a referrer
@@ -731,7 +731,7 @@ def getting_started(request):
                     messages.success(
                         request,
                         _(
-                            "%(profile)s har fået en TrackHyggeren-konto: "
+                            "%(profile)s har fået en SiloTrack-konto: "
                             "brugernavn %(username)s, samme adgangskode som din.",
                         )
                         % account,
@@ -886,15 +886,15 @@ def link_url(onboarding):
     return mail.absolute(reverse("silo_welcome", args=[onboarding.token]))
 
 
-# What TrackHyggeren gives a new user, for the welcome mail
-TRACKHYGGEREN_BENEFITS = (
+# What SiloTrack gives a new user, for the welcome mail
+SILOTRACK_BENEFITS = (
     ("📺", gettext_noop("Fortsæt, hvor du slap"),
      gettext_noop("Se hvad der kører, og hop direkte tilbage i Silo fra din forside.")),
-    ("✨", gettext_noop("Nyt på serveren til dig"),
+    ("✨", gettext_noop("Nyt på Silo til dig"),
      gettext_noop("Nye film og serier, valgt ud fra det, du plejer at se.")),
     ("🔔", gettext_noop("Nye afsnit og kalender"),
      gettext_noop("Se når der er nye afsnit af dine serier, og hvad der kommer snart.")),
-    ("📊", gettext_noop("Statistik og Årets Wrapped"),
+    ("📊", gettext_noop("Statistik og SiloTrack Wrapped"),
      gettext_noop("Hvor meget du har set, dine favoritter og dit år i film og serier.")),
     ("🎬", gettext_noop("Ønsk film og serier"),
      gettext_noop("Bed om titler, serveren ikke har endnu, og følg dine ønsker.")),
@@ -942,7 +942,7 @@ def welcome_existing(admin, user, language=""):
     """A new welcome link for a user who already has an account; mail it if possible.
 
     Used for users who never got a welcome mail. The page shows the Silo
-    password when TrackHyggeren has it saved, and the Jellyfin details from
+    password when SiloTrack has it saved, and the Jellyfin details from
     an earlier link. Older links stop working. Return (onboarding, mail or None).
     """
     set_language(user, language)

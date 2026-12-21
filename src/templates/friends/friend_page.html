@@ -14,7 +14,7 @@
       <span class="flex items-center justify-center rounded-full bg-indigo-600/20 text-indigo-300 text-2xl font-bold shrink-0" style="width: 64px; height: 64px;">{{ name|first|upper }}</span>
       <div class="min-w-0 flex-1">
         <h1 class="text-3xl font-bold truncate">{{ name }}</h1>
-        <p class="text-gray-400">{% blocktranslate with username=friend.username %}{{ username }} · din ven på TrackHyggeren{% endblocktranslate %}</p>
+        <p class="text-gray-400">{% blocktranslate with username=friend.username %}{{ username }} · din ven på SiloTrack{% endblocktranslate %}</p>
       </div>
       <form method="post" action="{% url 'friend_remove' friend.id %}" onsubmit="return confirm('{% filter escapejs %}{% blocktranslate %}Fjern {{ name }} som ven? I kan stadig se jeres fælles lister.{% endblocktranslate %}{% endfilter %}');">
         {% csrf_token %}

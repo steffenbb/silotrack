@@ -1,4 +1,4 @@
-"""What TrackHyggeren reads from BookHyggeren: the "Lyt eller læs" row, the
+"""What SiloTrack reads from SiloBooks: the "Lyt eller læs" row, the
 reader's year and days, their follows, and the app's health.
 
 All calls go to settings.BOOKS_URL /api/integration/... with the shared bearer
@@ -28,7 +28,7 @@ ROW_MAX = 12
 
 
 def _enabled():
-    return bool(settings.TRACKHYGGEREN_BOOK_SECRET and settings.BOOKS_URL)
+    return bool(settings.SILOTRACK_BOOK_SECRET and settings.BOOKS_URL)
 
 
 def _call(method, path, **kwargs):
@@ -40,17 +40,17 @@ def _call(method, path, **kwargs):
             method,
             f"{settings.BOOKS_URL}/api/integration/{path}",
             headers={
-                "Authorization": f"Bearer {settings.TRACKHYGGEREN_BOOK_SECRET}",
-                "User-Agent": "TrackHyggeren/1.0",
+                "Authorization": f"Bearer {settings.SILOTRACK_BOOK_SECRET}",
+                "User-Agent": "SiloTrack/1.0",
             },
             timeout=TIMEOUT,
             **kwargs,
         )
     except requests.RequestException as error:
-        logger.info("BookHyggeren %s: %s", path, error)
+        logger.info("SiloBooks %s: %s", path, error)
         return None
     if response.status_code != 200:  # noqa: PLR2004
-        logger.info("BookHyggeren %s answered %s", path, response.status_code)
+        logger.info("SiloBooks %s answered %s", path, response.status_code)
         return None
     try:
         return response.json()
@@ -59,7 +59,7 @@ def _call(method, path, **kwargs):
 
 
 def silo_name(user):
-    """The name BookHyggeren knows the user by."""
+    """The name SiloBooks knows the user by."""
     return user.silo_username or user.username
 
 

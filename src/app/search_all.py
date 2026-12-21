@@ -111,7 +111,7 @@ def counts(results):
 
 
 def with_silo(results):
-    """The results, film and series ones marked in_silo when Hyggeren's Silo has them."""
+    """The results, film and series ones marked in_silo when Silo has them."""
     from integrations import silo_catalog  # noqa: PLC0415
 
     keys = [(r["media_type"], str(r["media_id"])) for r in results if r["kind"] != "person"]

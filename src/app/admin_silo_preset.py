@@ -1,4 +1,4 @@
-"""Admin page: the Hyggeren start screen preset for Silo users."""
+"""Admin page: the SiloTrack start screen preset for Silo users."""
 
 import json
 from datetime import timedelta
@@ -31,7 +31,7 @@ def preset_view(request):
         elif action == "apply_all":
             _apply_all(request)
         if action in ("save", "default", "copy", "apply_all"):
-            return redirect("admin:trackhyggeren_silo_preset")
+            return redirect("admin:silotrack_silo_preset")
 
     users = [
         user
@@ -48,7 +48,7 @@ def preset_view(request):
         **_runs(silo_onboarding.recent_reports()),
         "resettable_users": users,
     }
-    return TemplateResponse(request, "admin/trackhyggeren_silo_preset.html", context)
+    return TemplateResponse(request, "admin/silotrack_silo_preset.html", context)
 
 
 RUN_GAP = timedelta(minutes=10)
@@ -144,7 +144,7 @@ def _apply_one(request):
 
 
 def _apply_all(request):
-    """Queue the preset for everyone whose Silo password TrackHyggeren keeps.
+    """Queue the preset for everyone whose Silo password SiloTrack keeps.
 
     It runs in the background: a profile takes a few seconds, and doing them
     all inside this request would hold up the web server.

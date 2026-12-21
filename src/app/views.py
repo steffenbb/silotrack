@@ -54,7 +54,7 @@ LATEST_TRACKED_LIMIT = 50
 
 @require_GET
 def faq_view(request):
-    """Explain how TrackHyggeren and the Silo sync work."""
+    """Explain how SiloTrack and the Silo sync work."""
     return render(request, "app/faq.html", {"sections": faq.sections(request.user)})
 
 
@@ -216,7 +216,7 @@ def dismiss_email_prompt(request):
 
 @require_POST
 def dismiss_books_prompt(request):
-    """Close the Home card about BookHyggeren, for good."""
+    """Close the Home card about SiloBooks, for good."""
     request.user.books_prompt_done = True
     request.user.save(update_fields=["books_prompt_done"])
     return HttpResponse("")
@@ -224,7 +224,7 @@ def dismiss_books_prompt(request):
 
 @require_GET
 def open_books(request):
-    """Go to BookHyggeren from the Home card; the card is not shown again."""
+    """Go to SiloBooks from the Home card; the card is not shown again."""
     if not request.user.books_prompt_done:
         request.user.books_prompt_done = True
         request.user.save(update_fields=["books_prompt_done"])
@@ -1514,7 +1514,7 @@ def service_worker(request):  # noqa: ARG001
 
 @require_GET
 def wrapped(request, year=None):
-    """Hyggeren Wrapped: the user's year in films and series."""
+    """SiloTrack Wrapped: the user's year in films and series."""
     from app import wrapped as wrapped_stats  # noqa: PLC0415
 
     years = wrapped_stats.years_with_history(request.user)
@@ -1528,7 +1528,7 @@ def wrapped(request, year=None):
 
 
 def _book_year(user, year):
-    """The user's year in BookHyggeren, with hours worked out; None without it."""
+    """The user's year in SiloBooks, with hours worked out; None without it."""
     from integrations import book_home  # noqa: PLC0415
 
     found = book_home.year(user, year)
@@ -1621,7 +1621,7 @@ def stalled_action(request, tv_id):
 
 @require_GET
 def home_books(request):
-    """Home row "Lyt eller læs": books for the user from BookHyggeren."""
+    """Home row "Lyt eller læs": books for the user from SiloBooks."""
     from integrations import book_home, tasks  # noqa: PLC0415
 
     user = request.user

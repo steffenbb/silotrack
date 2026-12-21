@@ -186,7 +186,7 @@ def _silo_user(user_id):
 
 @shared_task(name="Silo: import history")
 def silo_import_history(user_id):
-    """Copy the user's whole Silo watch history into TrackHyggeren."""
+    """Copy the user's whole Silo watch history into SiloTrack."""
     user = _silo_user(user_id)
     if user is None:
         return "not connected"
@@ -230,7 +230,7 @@ def silo_import_history(user_id):
 
 @shared_task(name="Silo: export history")
 def silo_export_history(user_id):
-    """Mark everything watched in TrackHyggeren as watched in Silo."""
+    """Mark everything watched in SiloTrack as watched in Silo."""
     user = _silo_user(user_id)
     if user is None:
         return "not connected"
@@ -546,15 +546,15 @@ def silo_check_keys():
 
 @shared_task(name="Mail: weekly digest")
 def mail_weekly_digest():
-    """Send everyone with an email address their week on Hyggeren."""
+    """Send everyone with an email address their week on SiloTrack."""
     from users import mail_jobs  # noqa: PLC0415
 
     return mail_jobs.weekly_digest()
 
 
-@shared_task(name="Mail: BookHyggeren announcement")
+@shared_task(name="Mail: SiloBooks announcement")
 def mail_books_announcement():
-    """Once: tell everyone with an email address about BookHyggeren (no one twice)."""
+    """Once: tell everyone with an email address about SiloBooks (no one twice)."""
     from users import mail_jobs  # noqa: PLC0415
 
     return mail_jobs.books_announcement()
@@ -578,7 +578,7 @@ def silo_renew_keys_lacking_scopes():
 
 @shared_task(name="Silo: apply start screen")
 def silo_apply_preset(silo_username, encrypted_password, profile_ids=None):
-    """Sign in to Silo as a user and give profiles the Hyggeren setup.
+    """Sign in to Silo as a user and give profiles the SiloTrack setup.
 
     The password comes encrypted, as it is stored for welcome links, so it
     is never in the task queue in plain text. The result is kept for the
@@ -600,7 +600,7 @@ def silo_apply_preset(silo_username, encrypted_password, profile_ids=None):
             for profile_id in profile_ids or [session.account.profile_id]:
                 report = silo_onboarding.apply_preset(session, profile_id)
                 silo_onboarding.remember_report(silo_username, report)
-        # A fresh start screen: Hyggeren's rows back in, named in the user's language
+        # A fresh start screen: SiloTrack's rows back in, named in the user's language
         for user_id in get_user_model().objects.filter(
             silo_profile_id__in=profile_ids or [session.account.profile_id],
             silo_rows=True,
@@ -873,7 +873,7 @@ def silo_requests_follow_up():
     return sum(result for result in results if isinstance(result, int))
 
 
-@shared_task(name="Silo: Hyggeren rows and lists")
+@shared_task(name="Silo: SiloTrack rows and lists")
 @memory_guard.heavy()
 def silo_collections_all():
     """The shown lists in everyone's Silo, both ways (the rows are made every hour)."""
@@ -903,7 +903,7 @@ def silo_collections_lists(user_id):
     return silo_collections.sync_user(user, lists_only=True)
 
 
-@shared_task(name="Silo: remove Hyggeren rows")
+@shared_task(name="Silo: remove SiloTrack rows")
 def silo_collections_remove(user_id):
     """Delete the rows' collections of a user who turned them off."""
     from integrations import silo_collections  # noqa: PLC0415
@@ -925,7 +925,7 @@ def silo_collections_lists_all():
     return {user.id: result for user, result in zip(users, results, strict=True) if result}
 
 
-@shared_task(name="Silo: Hyggeren rows for one user")
+@shared_task(name="Silo: SiloTrack rows for one user")
 def silo_collections_all_one(user_id):
     """Rows and lists for one user, right after they turned the rows on."""
     from integrations import silo_collections  # noqa: PLC0415
@@ -937,7 +937,7 @@ def silo_collections_all_one(user_id):
 @shared_task(name="Silo: Til dig rows")
 @memory_guard.heavy()
 def silo_collections_for_you():
-    """Fill Hyggeren's rows again each hour, right after Opdag's snapshots.
+    """Fill SiloTrack's rows again each hour, right after Opdag's snapshots.
 
     Every row is worked out again from the taste as it is now, "Til dig"
     included, and the evening's row follows the hour. The first run of an
@@ -1020,7 +1020,7 @@ def taste_model_evaluate():
 
 @shared_task(name="Books: home rows")
 def books_home_rows():
-    """The "Lyt eller læs" row from BookHyggeren, for every active user."""
+    """The "Lyt eller læs" row from SiloBooks, for every active user."""
     from integrations import book_home  # noqa: PLC0415
 
     return book_home.refresh_all()
@@ -1040,7 +1040,7 @@ def books_home_row_one(user_id):
 
 @shared_task(name="Books: adaptations")
 def books_adaptations():
-    """Films and series based on BookHyggeren's books, and authors with a TMDB page."""
+    """Films and series based on SiloBooks's books, and authors with a TMDB page."""
     from integrations import adaptations  # noqa: PLC0415
 
     return adaptations.rebuild()

@@ -1,4 +1,4 @@
-"""Pages and page parts that show the user's Silo data in TrackHyggeren."""
+"""Pages and page parts that show the user's Silo data in SiloTrack."""
 
 from django.contrib import messages
 from django.core.cache import cache
@@ -162,7 +162,7 @@ def home_new_for_you(request):
 
 @require_GET
 def home_popular(request):
-    """Home row: what Hyggeren watched this week (counts only)."""
+    """Home row: what SiloTrack watched this week (counts only)."""
     from integrations import silo_home  # noqa: PLC0415
 
     return render(
@@ -203,7 +203,7 @@ def _has_silo_login(user):
 
 @require_POST
 def list_silo_toggle(request, list_id):
-    """Show a TrackHyggeren list in Silo (both ways), or stop."""
+    """Show a SiloTrack list in Silo (both ways), or stop."""
     from integrations import silo_collections  # noqa: PLC0415
     from lists.models import CustomList  # noqa: PLC0415
     from users.models import SiloCollection  # noqa: PLC0415
@@ -236,7 +236,7 @@ def list_silo_toggle(request, list_id):
 
 @require_POST
 def silo_rows_toggle(request):
-    """Turn Hyggeren's rows on the Silo start screen on or off."""
+    """Turn SiloTrack's rows on the Silo start screen on or off."""
     from integrations import tasks  # noqa: PLC0415
 
     user = request.user

@@ -32,7 +32,7 @@ def quick_health(request):
 # Jobs a deploy should not cut off: long, and costly to start over
 LONG_JOBS = (
     "Silo: Til dig rows",
-    "Silo: Hyggeren rows and lists",
+    "Silo: SiloTrack rows and lists",
     "Silo: catalog file",
     "Silo: catalog full",
     "Silo: catalog news",

@@ -1,4 +1,4 @@
-"""The Hyggeren start screen, library rows and poster badges for Silo users.
+"""The SiloTrack start screen, library rows and poster badges for Silo users.
 
 A preset describes, page by page, which rows a profile sees and in what
 order. Applying it while signed in to Silo as the user replaces that
@@ -89,7 +89,7 @@ def add_popular_today(data):
 POPULAR_MONTH_ROW = {
     "recipe": "trending_on_server",
     "config": {"window": "30d"},
-    "title": "Populært på Hyggeren denne måned",
+    "title": "Populært på Silo denne måned",
 }
 
 # Titles with a perfect IMDb score usually have a handful of votes; Silo
@@ -217,9 +217,9 @@ def add_smart_lists(data):
     return changed
 
 
-# Start screen rows taken off in December 2026: Hyggeren's own rows from
+# Start screen rows taken off in December 2026: SiloTrack's own rows from
 # Opdag (integrations.silo_collections) took their place.
-# On the library pages Hyggeren's rows ("Film til dig", "Fordi du så", its own
+# On the library pages SiloTrack's rows ("Film til dig", "Fordi du så", its own
 # "Danske film" / "Danske serier" newest first ...) do these
 RETIRED_LIBRARY_ROWS = (
     "Anbefalet til dig", "Danske film", "Danske serier",
@@ -228,7 +228,7 @@ RETIRED_LIBRARY_ROWS = (
     # "Klar til binge" = "Serier du kan binge", "Trender i verden" = "Top 10
     # serier i dag", "Under 90 minutter" = "Kort og godt"), or titles few
     # would pick ("Bedst bedømte", "80'erne", "90'erne", "Studie i fokus",
-    # "Tilfældige forslag", "Tåreperser" with Fight Club). Hyggeren's
+    # "Tilfældige forslag", "Tåreperser" with Fight Club). SiloTrack's
     # taste-ranked rows took their place: "Højt bedømte film til dig", "Film
     # fra 80'erne til dig", "Dokumentarer til dig" ...
     "Nyeste film", "HDR", "Tåreperser", "Under 90 minutter", "80'erne", "90'erne",
@@ -249,22 +249,22 @@ def retired_library_row(title, recipe, page):
         or (page == "movies" and title in RETIRED_MOVIE_ROWS)
     )
 RETIRED_HOME_ROWS = (
-    # December 2026, second round: Hyggeren's rows do the same better
+    # December 2026, second round: SiloTrack's rows do the same better
     # ("Til dig", "Fordi du så", "Jul i Silo", "Top 10 i dag", "Populært på
-    # Hyggeren denne uge")
+    # SiloTrack denne uge")
     "Anbefalet til dig",
     "Dagens bedste match til dig",
     "Sæsonens udvalg",
     "Trender i hele verden",
-    "Populært på Hyggeren denne måned",
+    "Populært på Silo denne måned",
     "Nyeste afsnit",
     "Det ser din husstand",
-    "Mest sete på Hyggeren denne uge",
+    "Mest sete på Silo denne uge",
     "Danske film",
     "Danske serier",
     "Nye udgivelser",
-    # Anything new, unranked: Hyggeren's "Nyt på Hyggeren til dig" does it by taste
-    "Nyt på Hyggeren denne måned",
+    # Anything new, unranked: SiloTrack's "Nyt på Silo til dig" does it by taste
+    "Nyt på Silo denne måned",
     "Date night",
     "Ugens genre-roulette",
     "Flot i 4K",
@@ -282,7 +282,7 @@ RETIRED_HOME_ROWS = (
 
 
 # Silo's own rows taken off the start screen by their type (their titles change);
-# "Senest udgivet" (Hyggeren's, by release date) took "Nye udgivelser"'s place
+# "Senest udgivet" (SiloTrack's, by release date) took "Nye udgivelser"'s place
 RETIRED_HOME_TYPES = ("because_you_watched", "recently_released")
 
 
@@ -319,7 +319,7 @@ HIDE_EVERYWHERE = ["recently_added"]
 
 DEFAULT_PRESET = {
     "home": {
-        # Hidden Gems stays hidden: Hyggeren's own "Skjulte perler" (from
+        # Hidden Gems stays hidden: SiloTrack's own "Skjulte perler" (from
         # Opdag, silo_collections) takes its place
         "hide": [*HIDE_EVERYWHERE, "generated", "hidden_gems"],
         "rows": [
@@ -331,7 +331,7 @@ DEFAULT_PRESET = {
                         "library_ids": [], "match": "all",
                         "sort": {"field": "release_date", "order": "desc"}}},
             {"recipe": "trending_on_server", "config": {"window": "24h"},
-             "title": "Det ser andre på Hyggeren lige nu"},
+             "title": "Det ser andre på Silo lige nu"},
             {"admin": "returning_shows", "title": "Nye sæsoner af dine serier"},
             {"recipe": "similar_users_liked", "title": "Folk med din smag elsker"},
             {"recipe": "collection_posters", "title": "Samlinger",
@@ -399,7 +399,7 @@ DEFAULT_PRESET = {
 add_smart_lists(DEFAULT_PRESET)
 
 
-# English names for the built-in rows, for profiles whose TrackHyggeren user
+# English names for the built-in rows, for profiles whose SiloTrack user
 # uses English. A row in a saved preset can also carry its own "title_en".
 EN_TITLES = {
     "80'erne": "The 80s",
@@ -414,7 +414,7 @@ EN_TITLES = {
     "Danske klassikere": "Danish classics",
     "Danske serier": "Danish series",
     "Date night": "Date night",
-    "Det ser andre på Hyggeren lige nu": "What others on Hyggeren are watching now",
+    "Det ser andre på Silo lige nu": "What others on Silo are watching now",
     "Det ser din husstand": "What your household is watching",
     "Din huskeliste": "Your watchlist",
     "Dine favoritter": "Your favourites",
@@ -439,7 +439,7 @@ EN_TITLES = {
     "Klassikere": "Classics",
     "Kort og godt": "Short and sweet",
     "Mest sete denne måned": "Most watched this month",
-    "Mest sete på Hyggeren denne uge": "Most watched on Hyggeren this week",
+    "Mest sete på Silo denne uge": "Most watched on Silo this week",
     "Nordic noir": "Nordic noir",
     "Nordisk": "Nordic",
     "Nye afsnit denne uge": "New episodes this week",
@@ -449,9 +449,9 @@ EN_TITLES = {
     "Nyeste afsnit": "Latest episodes",
     "Nyeste film": "Latest films",
     "Nyt i 4K": "New in 4K",
-    "Nyt på Hyggeren denne måned": "New on Hyggeren this month",
+    "Nyt på Silo denne måned": "New on Silo this month",
     "Næste lydbog i serien": "Next audiobook in the series",
-    "Populært på Hyggeren denne måned": "Popular on Hyggeren this month",
+    "Populært på Silo denne måned": "Popular on Silo this month",
     "Populært på denne server": "Popular on this server",
     "På kanten af sædet": "On the edge of your seat",
     "Samlinger": "Collections",
@@ -579,8 +579,8 @@ OWN_ROWS_AFTER = 2  # The user's own collection rows go after the first preset r
 def _own_collection_rows(session, profile_id, params):
     """The page's rows that show one of the user's own collections.
 
-    These are rows the user made in Silo, and Hyggeren's rows from
-    TrackHyggeren. Removed and hidden ones are kept as they are, so a row
+    These are rows the user made in Silo, and SiloTrack's rows from
+    SiloTrack. Removed and hidden ones are kept as they are, so a row
     the user took away stays away.
     """
     try:

@@ -1,8 +1,8 @@
 {% load i18n silo_tags %}
-{# Home: what TrackHyggeren users watched this week; counts only (Danish only) #}
+{# Home: what SiloTrack users watched this week; counts only (Danish only) #}
 {% if rows %}
   <div>
-    <h2 class="text-lg font-semibold mb-3">{% translate "Populært på Hyggeren denne uge" %}</h2>
+    <h2 class="text-lg font-semibold mb-3">{% translate "Populært på SiloTrack denne uge" %}</h2>
     <div class="flex gap-3 overflow-x-auto pb-2" style="scroll-snap-type: x mandatory;">
       {% for row in rows %}
         {% silo_poster row as in_silo %}

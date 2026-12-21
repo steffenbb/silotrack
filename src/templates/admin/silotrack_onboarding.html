@@ -31,7 +31,7 @@
           {% endif %}
         </div>
       {% endfor %}
-      <p><a href="{% url 'admin:trackhyggeren_links' %}">Se alle velkomstlinks →</a></p>
+      <p><a href="{% url 'admin:silotrack_links' %}">Se alle velkomstlinks →</a></p>
     </div>
   {% endif %}
 
@@ -39,13 +39,13 @@
     <h2>Ny bruger</h2>
     {% if not manager %}
       <p>
-        TrackHyggeren skal bruge et Silo-administratorlogin for at oprette brugere.
-        <a href="{% url 'admin:trackhyggeren_silo_connection' %}">Gem det under Silo › Forbindelse</a>.
+        SiloTrack skal bruge et Silo-administratorlogin for at oprette brugere.
+        <a href="{% url 'admin:silotrack_silo_connection' %}">Gem det under Silo › Forbindelse</a>.
       </p>
     {% else %}
       <p class="th-quiet">
         Brugeren oprettes i Silo med en tilfældig adgangskode, får samme login på
-        TrackHyggeren, Hyggerens startskærm i Silo og et velkomstlink, der virker i 7 dage.
+        SiloTrack, SiloTracks startskærm i Silo og et velkomstlink, der virker i 7 dage.
         Linket sendes til e-mailadressen, og du kan også kopiere det her.
       </p>
       {% if groups_error %}<p class="errornote">Kunne ikke hente grupperne: {{ groups_error }}</p>{% endif %}
@@ -64,7 +64,7 @@
               <option value="{{ group.id }}" {% if group.is_default %}selected{% endif %}>{{ group.name }}{% if group.is_default %} (standard){% endif %}</option>
             {% endfor %}
           </select>
-          <small class="th-quiet">Gruppen bestemmer bibliotekerne. <a href="{% url 'admin:trackhyggeren_silo_groups' %}">Redigér grupper</a></small>
+          <small class="th-quiet">Gruppen bestemmer bibliotekerne. <a href="{% url 'admin:silotrack_silo_groups' %}">Redigér grupper</a></small>
         </p>
         {% include "admin/partials/th_language_select.html" with prefix="new" %}
         <p class="th-check">
@@ -79,8 +79,8 @@
   <details class="module th-box th-form th-fold">
     <summary>Har brugeren allerede en Silo-konto?</summary>
     <p class="th-quiet">
-      Skriv deres Silo-login. TrackHyggeren laver deres API-nøgle og
-      TrackHyggeren-konto med samme login (eller finder den, de har), sætter
+      Skriv deres Silo-login. SiloTrack laver deres API-nøgle og
+      SiloTrack-konto med samme login (eller finder den, de har), sætter
       startskærmen op og giver dig et velkomstlink.
     </p>
     <form method="post" autocomplete="off">
@@ -95,7 +95,7 @@
         <input type="password" name="password" id="th-password" required autocomplete="new-password">
       </p>
       {% include "admin/partials/th_language_select.html" with prefix="one" %}
-      {% include "admin/partials/trackhyggeren_onboarding_options.html" with prefix="one" %}
+      {% include "admin/partials/silotrack_onboarding_options.html" with prefix="one" %}
       <p><input type="submit" class="default th-wide" value="Forbind og lav link"></p>
     </form>
     <details class="th-fold-inner">
@@ -108,7 +108,7 @@
           <textarea name="bulk" id="th-bulk" rows="5" placeholder="kerteminde Hemmelig123&#10;Steen EndnuEnKode456" spellcheck="false" autocomplete="off"></textarea>
         </p>
         {% include "admin/partials/th_language_select.html" with prefix="bulk" %}
-        {% include "admin/partials/trackhyggeren_onboarding_options.html" with prefix="bulk" %}
+        {% include "admin/partials/silotrack_onboarding_options.html" with prefix="bulk" %}
         <p><input type="submit" class="default th-wide" value="Forbind alle og lav links"></p>
       </form>
     </details>

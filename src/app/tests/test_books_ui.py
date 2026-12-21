@@ -29,7 +29,7 @@ ROW = {
 }
 
 
-@override_settings(TRACKHYGGEREN_BOOK_SECRET="s", BOOKS_URL="https://book.example")
+@override_settings(SILOTRACK_BOOK_SECRET="s", BOOKS_URL="https://book.example")
 class BookHomeTests(TestCase):
     """The "Lyt eller læs" row from the book app."""
 

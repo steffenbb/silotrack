@@ -1,19 +1,19 @@
-"""Hyggeren's rows on the Silo start screen, and lists shown in Silo.
+"""SiloTrack's rows on the Silo start screen, and lists shown in Silo.
 
 Silo's API keys cannot touch personal collections, so this signs in with
-the login TrackHyggeren keeps for the user (users.silo_onboarding.
+the login SiloTrack keeps for the user (users.silo_onboarding.
 stored_password) once a day, and:
 
 - keeps personal collections filled: "Til dig" (from the taste model,
   a new mix every hour), "Fordi du så X" (from the user's
   ratings), "Dine venner anbefaler", a seasonal row (Christmas in
   December, horror in October, family films the rest of the year) and
-  "Bedst på Hyggeren";
+  "Bedst på SiloTrack";
 - puts "Film til dig" and "Serier til dig" on the film and series
   library pages, also with a new mix every hour;
 - puts a start screen row for each on the profile's home, after the first
   two rows, unless the user removed it there (then it stays removed);
-- syncs the TrackHyggeren lists the user chose to show in Silo, both ways:
+- syncs the SiloTrack lists the user chose to show in Silo, both ways:
   what was added or removed on either side since the last sync is done on
   the other side too.
 
@@ -48,9 +48,9 @@ HOME_ROWS = (
     "taste", "taste:2", "taste:3",  # the user's taste groups (taste_model.interests): "Mere som X og Y"
     "theme:1", "theme:2", "theme:3", "theme:4", "theme:5",  # "Fordi du kan lide X"
     "theme:6",  # (themes, moods and genre rows like "koreanske thrillere")
-    "new",  # "Nyt på Hyggeren til dig"
+    "new",  # "Nyt på Silo til dig"
     "top10",  # "Top 10 i dag": TMDB's and Trakt's trending titles that Silo has
-    "hot",  # "Hot lige nu til dig": what is hot now (Hyggeren, TMDB, Trakt) that fits the user
+    "hot",  # "Hot lige nu til dig": what is hot now (SiloTrack, TMDB, Trakt) that fits the user
     "occasion",  # the evening's row: "Fredagsfilm", "Søndagshygge" ...
     "unfinished",  # started and left a while ago
     "actor", "director",  # "Mere med X" / "Mere fra X": who turns up most in what the user sees
@@ -478,14 +478,14 @@ def wanted(user, row, previous=(), skip=(), memo=None):
         from integrations import silo_new_for_you  # noqa: PLC0415
 
         cards = silo_new_for_you.new_for_you(user, limit=ROW_SIZE)
-        return _("Nyt på Hyggeren til dig"), [c["content_id"] for c in cards if c.get("content_id")]
+        return _("Nyt på Silo til dig"), [c["content_id"] for c in cards if c.get("content_id")]
     if kind == "popular":
         from integrations import silo_home  # noqa: PLC0415
 
         rows = silo_home.popular(limit=ROW_SIZE)
         found = silo_catalog.find_many(user, [(r["media_type"], str(r["media_id"])) for r in rows])
         ids = [found[(r["media_type"], str(r["media_id"]))].content_id for r in rows if (r["media_type"], str(r["media_id"])) in found]
-        return _("Populært på Hyggeren denne uge"), _by_match(user, ids)
+        return _("Populært på SiloTrack denne uge"), _by_match(user, ids)
     if kind == "people":
         from app import views_discover  # noqa: PLC0415
 
@@ -509,7 +509,7 @@ def wanted(user, row, previous=(), skip=(), memo=None):
     if kind == "friends":
         return _("Dine venner anbefaler"), _silo_ids(discover.friends_favourites(user, limit=ROW_SIZE))
     if kind == "top":
-        return _("Bedst på Hyggeren"), _silo_ids(discover.hyggeren_top(user, "all", limit=ROW_SIZE))
+        return _("Bedst på SiloTrack"), _silo_ids(discover.silotrack_top(user, "all", limit=ROW_SIZE))
     if kind == "season":
         return _season(user)
     if kind in EXTRA_KINDS:
@@ -766,10 +766,10 @@ def _by_match(user, ids):
 def _description(kind):
     if kind in ROTATING:
         return _(
-            "Udvalgt til dig af TrackHyggeren ud fra det du ser og giver stjerner. "
+            "Udvalgt til dig af SiloTrack ud fra det du ser og giver stjerner. "
             "Får et nyt udvalg hver time.",
         )
-    return _("Lavet af TrackHyggeren ud fra Opdag. Skifter med Opdag hver time.")
+    return _("Lavet af SiloTrack ud fra Opdag. Skifter med Opdag hver time.")
 
 
 def _row_text(kind, name):
@@ -1654,7 +1654,7 @@ def _clear_library(remote, library_id, ours, user=None):
 
 
 def sync_list(user, remote, link, existing):
-    """Two-way sync of a TrackHyggeren list with its Silo collection."""
+    """Two-way sync of a SiloTrack list with its Silo collection."""
     from app.models import Item  # noqa: PLC0415
     from lists.models import CustomList, CustomListItem  # noqa: PLC0415
 

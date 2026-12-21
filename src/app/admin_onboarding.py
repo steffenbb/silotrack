@@ -59,7 +59,7 @@ def onboarding_view(request):
         "groups": groups,
         "groups_error": groups_error,
     }
-    return TemplateResponse(request, "admin/trackhyggeren_onboarding.html", context)
+    return TemplateResponse(request, "admin/silotrack_onboarding.html", context)
 
 
 # How far a welcome link's person has come, in the order the list shows them
@@ -84,7 +84,7 @@ def links_view(request):
         action = request.POST.get("action")
         if action in ("revoke", "extend", "mail"):
             _change_link(request, action)
-        return redirect("admin:trackhyggeren_links")
+        return redirect("admin:silotrack_links")
 
     silo_onboarding.forget_old_passwords()
     links = list(
@@ -113,7 +113,7 @@ def links_view(request):
         "rows": rows,
         "active_count": sum(1 for row in rows if row["link"].is_active),
     }
-    return TemplateResponse(request, "admin/trackhyggeren_links.html", context)
+    return TemplateResponse(request, "admin/silotrack_links.html", context)
 
 
 def connection_view(request):
@@ -124,14 +124,14 @@ def connection_view(request):
             _manager_action(request, action)
         elif action == "server_check":
             _server_check(request)
-            return redirect(reverse("admin:trackhyggeren_silo_connection") + "#server")
+            return redirect(reverse("admin:silotrack_silo_connection") + "#server")
         elif action == "realtime_probe":
             _realtime_probe(request)
-            return redirect(reverse("admin:trackhyggeren_silo_connection") + "#realtime")
+            return redirect(reverse("admin:silotrack_silo_connection") + "#realtime")
         elif action == "snapshot":
             _take_snapshot(request)
-            return redirect(reverse("admin:trackhyggeren_silo_connection") + "#snapshot")
-        return redirect("admin:trackhyggeren_silo_connection")
+            return redirect(reverse("admin:silotrack_silo_connection") + "#snapshot")
+        return redirect("admin:silotrack_silo_connection")
 
     snapshot = cache.get(SNAPSHOT_KEY)
     context = {
@@ -149,7 +149,7 @@ def connection_view(request):
             if link.is_active
         ],
     }
-    return TemplateResponse(request, "admin/trackhyggeren_silo_connection.html", context)
+    return TemplateResponse(request, "admin/silotrack_silo_connection.html", context)
 
 
 def _set_up_one(request, username, password):
@@ -345,7 +345,7 @@ def _server_check(request):
             messages.warning(
                 request,
                 f"{label}: Silo tillod det ikke ({outcome}). "
-                "TrackHyggeren bruger hver brugers egen nøgle i stedet.",
+                "SiloTrack bruger hver brugers egen nøgle i stedet.",
             )
 
 
