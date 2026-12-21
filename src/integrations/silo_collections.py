@@ -769,12 +769,17 @@ def _description(kind):
             "Udvalgt til dig af TrackHyggeren ud fra det du ser og giver stjerner. "
             "Får et nyt udvalg hver time.",
         )
+    if kind == "smart":
+        return _(
+            "Levende SmartListe fra TrackHyggeren. Opdaterer sig selv når nye titler lander "
+            "eller når du ser noget.",
+        )
     return _("Lavet af TrackHyggeren ud fra Opdag. Skifter med Opdag hver time.")
 
 
 def _row_text(kind, name):
     """The row's description: a line written for its heading (Mistral, shared), else the plain one."""
-    if kind not in ROTATING:
+    if kind not in ROTATING and kind != "smart":
         from app import ai_text  # noqa: PLC0415
 
         try:
@@ -1607,7 +1612,7 @@ def place_library_rows(remote, links, user=None):
         from users.models import SiloCollection  # noqa: PLC0415
 
         ours |= set(
-            SiloCollection.objects.filter(user=user).exclude(silo_id="").exclude(kind="list")
+            SiloCollection.objects.filter(user=user).exclude(silo_id="").exclude(kind__in=("list", "smart"))
             .values_list("silo_id", flat=True)
         )
     added = 0
@@ -1651,6 +1656,72 @@ def _clear_library(remote, library_id, ours, user=None):
         for position, override in enumerate(kept):
             override["position"] = position
         remote.save_library_rows(library_id, kept)
+
+
+SMART_ROW_SIZE = 30
+
+
+def set_smart_list_in_silo(user, name, *, enabled):
+    """Enable or disable Silo collection syncing for a saved Opdag SmartList."""
+    from app import discover_more  # noqa: PLC0415
+    from users.models import SiloCollection  # noqa: PLC0415
+
+    key = discover_more.smart_list_key(name)
+    if enabled:
+        SiloCollection.objects.update_or_create(
+            user=user,
+            kind="smart",
+            key=key,
+            defaults={"name": name.strip()[:40]},
+        )
+        if getattr(user, "silo_profile_id", ""):
+            try:
+                queue_lists(user.id)
+            except Exception:  # noqa: BLE001 - sync will still pick it up on the next run
+                logger.info("Could not queue smart list sync for %s", user.id, exc_info=True)
+        return
+    link = SiloCollection.objects.filter(user=user, kind="smart", key=key).first()
+    if link is None:
+        return
+    if not link.silo_id:
+        link.delete()
+        return
+    # Mark for remote deletion on the next sync (matches custom list "gone-…" convention)
+    link.key = f"gone-{key}"[:100]
+    link.save(update_fields=["key"])
+    if getattr(user, "silo_profile_id", ""):
+        try:
+            queue_lists(user.id)
+        except Exception:  # noqa: BLE001
+            logger.info("Could not queue smart list removal for %s", user.id, exc_info=True)
+
+
+def sync_smart_list(user, remote, link, existing):
+    """One-way live sync of a saved Opdag SmartList to a Silo collection.
+
+    Re-evaluates the SmartList query against the user's current Silo catalog:
+    watched titles drop out automatically and newly arriving matching titles appear.
+    Returns True if the collection is active, False if it was removed.
+    """
+    from app import discover_more  # noqa: PLC0415
+
+    entry = next(
+        (s for s in discover_more.saved_filters(user) if s["key"] == link.key and s.get("in_silo")),
+        None,
+    )
+    if entry is None:
+        if link.silo_id and link.silo_id in existing:
+            remote.delete(link.silo_id)
+        link.delete()
+        return False
+    ids = discover_more.smart_list_items(user, entry["query"], limit=SMART_ROW_SIZE)
+    _ensure_collection(remote, link, entry["name"], existing)
+    _fill(remote, link.silo_id, ids)
+    link.members = ids
+    link.error = ""
+    link.synced_at = timezone.now()
+    link.save()
+    return True
 
 
 def sync_list(user, remote, link, existing):
@@ -1712,12 +1783,14 @@ def sync_user(user, *, lists_only=False, rotating_only=False):
 
     rotating_only: the rows only (every hour, with Opdag); the
     lists wait for the daily run. "Til dig" gets a new mix every hour.
+    Living SmartLists refresh alongside both rows and lists.
     """
     from users.models import SiloCollection  # noqa: PLC0415
 
     want_rows = user.silo_rows and not lists_only
     list_links = [] if rotating_only else list(SiloCollection.objects.filter(user=user, kind="list"))
-    if not (want_rows or list_links) or not silo_catalog.has_index(user):
+    smart_links = list(SiloCollection.objects.filter(user=user, kind="smart"))
+    if not (want_rows or list_links or smart_links) or not silo_catalog.has_index(user):
         return None
     from integrations import silo_onboard  # noqa: PLC0415
 
@@ -1729,7 +1802,9 @@ def sync_user(user, *, lists_only=False, rotating_only=False):
     if not cache.add(lock, "1", SYNC_LOCK_SECONDS):
         return {"error": "a sync of this user is running"}
     try:
-        return _sync_user(user, list_links, want_rows=want_rows, rotating_only=rotating_only)
+        return _sync_user(
+            user, list_links, want_rows=want_rows, rotating_only=rotating_only, smart_links=smart_links,
+        )
     except silo_onboard.SiloLoginError as error:
         # A changed password: rows wait for a new login instead of failing every hour
         cache.set(refused, fingerprint, LOGIN_REFUSED_SECONDS)
@@ -1772,9 +1847,9 @@ def release_sync_locks():
     return len(ids)
 
 
-def _sync_user(user, list_links, *, want_rows, rotating_only):
+def _sync_user(user, list_links, *, want_rows, rotating_only, smart_links=()):
     del rotating_only  # the rows are the same; the lists are not in list_links
-    report = {"rows": 0, "added": 0, "lists": 0}
+    report = {"rows": 0, "added": 0, "lists": 0, "smart": 0}
     from app import ai_text  # noqa: PLC0415
 
     with signed_in(user) as session, translation.override(user.ui_language), ai_text.background():
@@ -1786,6 +1861,16 @@ def _sync_user(user, list_links, *, want_rows, rotating_only):
         except SyncError as error:
             logger.info("Silo collections for %s: %s", user.id, error)
             return {"error": str(error)}
+        synced_smart = []
+        for link in smart_links:
+            try:
+                if sync_smart_list(user, remote, link, existing):
+                    report["smart"] += 1
+                    if link.silo_id:
+                        synced_smart.append(link)
+            except SyncError as error:
+                link.error = str(error)[:300]
+                link.save(update_fields=["error"])
         if want_rows:
             links = sync_managed(user, remote, existing, HOME_ROWS)
             library_links = sync_managed(user, remote, existing, LIBRARY_PAGE_ROWS)
@@ -1793,7 +1878,7 @@ def _sync_user(user, list_links, *, want_rows, rotating_only):
             cache.delete(RENEW_KEY.format(user_id=user.id))
             report["rows"] = len(links) + len(library_links)
             try:
-                report["added"] = place_rows(remote, links, user=user)
+                report["added"] = place_rows(remote, links + synced_smart, user=user)
             except SyncError as error:
                 logger.info("Silo start screen for %s: %s", user.id, error)
                 report["error"] = str(error)
@@ -1801,6 +1886,12 @@ def _sync_user(user, list_links, *, want_rows, rotating_only):
                 report["added"] += place_library_rows(remote, library_links, user=user)
             except SyncError as error:
                 logger.info("Silo library pages for %s: %s", user.id, error)
+                report["error"] = str(error)
+        elif synced_smart or (smart_links and remote.deleted):
+            try:
+                report["added"] += place_rows(remote, synced_smart, user=None)
+            except SyncError as error:
+                logger.info("Silo smart rows for %s: %s", user.id, error)
                 report["error"] = str(error)
         for link in list_links:
             try:

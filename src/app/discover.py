@@ -1320,6 +1320,16 @@ class Filters:
     mood: str = ""  # a mood search in the user's own words (app.mood_search), filters taken out
     asked: str = ""  # the mood search as written, when filters were taken out of it
     understood: tuple = ()  # the filters read from it ("decade", "lang", ...)
+    extra_genres: tuple = ()  # additional ANDed genres from hybrid subgenres ("rom-com", "sci-fi horror")
+    exclude_genres: tuple = ()  # negated genres ("uden gys", "no romance")
+    exclude_words: tuple = ()  # negated plot/keyword words ("without violence")
+    seed_title: str = ""  # display title of a resolved seed anchor ("som Severance")
+    seed_id: str = ""  # content_id of the resolved seed anchor
+    year_min: int | None = None
+    year_max: int | None = None
+    max_minutes: int | None = None
+    min_rating: float | None = None
+    obscurity: str = ""  # "", "hidden", or "mainstream"
 
     @classmethod
     def from_query(cls, query):
@@ -1361,14 +1371,51 @@ class Filters:
             if found[name] and not getattr(self, name):
                 setattr(self, name, found[name])
                 taken.append(name)
+        if found["extra_genres"]:
+            extras = tuple(g for g in found["extra_genres"] if g in GENRES and g != self.genre)
+            if extras:
+                self.extra_genres = extras
+                taken.append("extra_genres")
+        if found["exclude_genres"]:
+            excl_g = tuple(g for g in found["exclude_genres"] if g in GENRES)
+            if excl_g:
+                self.exclude_genres = excl_g
+                taken.append("exclude_genres")
+        if found["exclude_words"]:
+            self.exclude_words = tuple(found["exclude_words"])
+            taken.append("exclude_words")
+        if found["year_min"] is not None:
+            self.year_min = found["year_min"]
+            taken.append("year_min")
+        if found["year_max"] is not None:
+            self.year_max = found["year_max"]
+            taken.append("year_max")
+        if found["max_minutes"] is not None:
+            self.max_minutes = found["max_minutes"]
+            taken.append("max_minutes")
+        if found["min_rating"] is not None:
+            self.min_rating = found["min_rating"]
+            taken.append("min_rating")
+        if found["obscurity"]:
+            self.obscurity = found["obscurity"]
+            taken.append("obscurity")
+        rest = found["rest"]
+        if found["seed_title"]:
+            resolved = mood_search.resolve_seed(found["seed_title"], media_type=self.type)
+            if resolved is not None:
+                self.seed_id, self.seed_title, _idx = resolved
+                taken.append("seed_title")
+            else:
+                rest = f"{found['seed_title']} {rest}".strip()
         if taken:
-            self.asked, self.mood, self.understood = self.mood, found["rest"], tuple(taken)
+            self.asked, self.mood, self.understood = self.mood, rest, tuple(taken)
         return self
 
     @property
     def understood_labels(self):
         """What the mood search was read as, for the note under the box."""
         labels = []
+        year_range_emitted = False
         for name in self.understood:
             if name == "type":
                 labels.append(_("Film") if self.type == "movie" else _("Serier"))
@@ -1382,6 +1429,33 @@ class Filters:
                 labels.append(COUNTRY_NAMES.get(self.country, self.country))
             elif name == "genre":
                 labels.append(GENRES[self.genre][0])
+            elif name == "extra_genres":
+                for g in self.extra_genres:
+                    labels.append(GENRES[g][0])
+            elif name == "exclude_genres":
+                for g in self.exclude_genres:
+                    labels.append(f"{_('Uden')} {str(GENRES[g][0]).lower()}")
+            elif name == "exclude_words":
+                for w in self.exclude_words:
+                    labels.append(f"{_('Uden')} {w}")
+            elif name == "seed_title" and self.seed_title:
+                labels.append(f"{_('Ligner')} {self.seed_title}")
+            elif name in ("year_min", "year_max"):
+                if year_range_emitted:
+                    continue
+                if self.year_min is not None and self.year_max is not None:
+                    labels.append(f"{self.year_min}–{self.year_max}")
+                    year_range_emitted = True
+                elif self.year_min is not None:
+                    labels.append(f"{_('Efter')} {self.year_min}")
+                elif self.year_max is not None:
+                    labels.append(f"{_('Før')} {self.year_max}")
+            elif name == "max_minutes" and self.max_minutes is not None:
+                labels.append(f"{_('Under')} {self.max_minutes} min")
+            elif name == "min_rating" and self.min_rating is not None:
+                labels.append(f"{_('Mindst')} {self.min_rating:g}")
+            elif name == "obscurity":
+                labels.append(_("Skjulte perler") if self.obscurity == "hidden" else _("Populære"))
         return labels
 
     @property
@@ -1390,7 +1464,9 @@ class Filters:
         return any(
             (self.type, self.genre, self.decade, self.length, self.lang,
              self.country, self.friends, self.seen, self.where != "silo",
-             self.sort != "match", self.everything, self.preset, self.theme, self.mood),
+             self.sort != "match", self.everything, self.preset, self.theme, self.mood,
+             self.extra_genres, self.exclude_genres, self.exclude_words, self.seed_id,
+             self.year_min, self.year_max, self.max_minutes, self.min_rating, self.obscurity),
         )
 
     def query(self, **change):
@@ -1412,7 +1488,8 @@ class Filters:
             "stemning": self.asked or self.mood,
         }
         for name in self.understood:  # read from the words again, not fixed in the address
-            values[name] = ""
+            if name in values:
+                values[name] = ""
         values.update({k: v for k, v in change.items()})
         from urllib.parse import urlencode  # noqa: PLC0415
 
@@ -1434,9 +1511,28 @@ def _where(filters):
     if filters.genre:
         parts.append("t.idx IN (SELECT idx FROM c.title_genres WHERE key = $genre)")
         params["genre"] = filters.genre
+    for n, extra_genre in enumerate(filters.extra_genres):
+        key = f"extra_g{n}"
+        parts.append(f"t.idx IN (SELECT idx FROM c.title_genres WHERE key = ${key})")
+        params[key] = extra_genre
+    if filters.exclude_genres:
+        parts.append("t.idx NOT IN (SELECT idx FROM c.title_genres WHERE key IN (SELECT unnest(strs($excl_genres))))")
+        params["excl_genres"] = list(filters.exclude_genres)
+    if filters.exclude_words:
+        from app import mood_search  # noqa: PLC0415
+
+        excl_sql = mood_search.exclude_words_where(filters.exclude_words, params)
+        if excl_sql:
+            parts.append(f"({excl_sql})")
     if filters.decade:
         parts.append("(t.year // 10) * 10 = $decade")
         params["decade"] = filters.decade
+    if filters.year_min is not None:
+        parts.append("coalesce(t.year, 0) >= $year_min")
+        params["year_min"] = filters.year_min
+    if filters.year_max is not None:
+        parts.append("coalesce(t.year, 9999) <= $year_max")
+        params["year_max"] = filters.year_max
     if filters.length:
         _label, movie_min, movie_max, ep_min, ep_max = LENGTHS[filters.length]
         parts.append(
@@ -1445,6 +1541,12 @@ def _where(filters):
             "ELSE t.runtime >= $ep_min AND t.runtime < $ep_max END",
         )
         params.update(movie_min=movie_min, movie_max=movie_max, ep_min=ep_min, ep_max=ep_max)
+    if filters.max_minutes is not None:
+        parts.append("coalesce(t.runtime, 0) > 0 AND t.runtime <= $max_minutes")
+        params["max_minutes"] = filters.max_minutes
+    if filters.min_rating is not None:
+        parts.append("coalesce(t.rating, 0) >= $min_rating")
+        params["min_rating"] = filters.min_rating
     if filters.lang == "nordic":
         parts.append("t.language IN (SELECT unnest(strs($nordic)))")
         params["nordic"] = list(NORDIC)
@@ -1458,8 +1560,11 @@ def _where(filters):
         parts.append("coalesce(s.friends_avg, 0) >= 7")
     if filters.preset:
         parts.append(f"({preset_where(filters.preset)})")
-    if filters.mood:
-        plan = mood_plan(filters.mood)
+    if filters.seed_id:
+        parts.append("t.content_id <> $seed_id")
+        params["seed_id"] = filters.seed_id
+    if filters.mood or filters.seed_id:
+        plan = mood_plan(filters.mood, seed_id=filters.seed_id, obscurity=filters.obscurity)
         parts.append(f"({plan['where']})")
         params.update(plan["params"])
     if filters.theme in THEME_WHERE:
@@ -1542,17 +1647,17 @@ def _clean_mood(text):
 _MOOD_PLANS = {}
 
 
-def mood_plan(text):
+def mood_plan(text, *, seed_id="", obscurity=""):
     """app.mood_search.plan(), kept a minute: the count and the page ask for the same search."""
     import time  # noqa: PLC0415
 
     from app import mood_search  # noqa: PLC0415
 
     store = catalog_store.get()
-    key = (text, store.name if store else None, int(time.time() // 60))
+    key = (text, seed_id, obscurity, store.name if store else None, int(time.time() // 60))
     found = _MOOD_PLANS.get(key)
     if found is None:
-        found = mood_search.plan(text)
+        found = mood_search.plan(text, seed_id=seed_id, obscurity=obscurity)
         if len(_MOOD_PLANS) > 200:  # noqa: PLR2004
             _MOOD_PLANS.clear()
         _MOOD_PLANS[key] = found
@@ -1561,8 +1666,18 @@ def mood_plan(text):
 
 def order_of(filters):
     """The ORDER BY of the filters' results."""
-    if filters.mood and filters.sort == "match":
-        return mood_plan(filters.mood)["order"]
+    if (filters.mood or filters.seed_id) and filters.sort == "match":
+        return mood_plan(filters.mood, seed_id=filters.seed_id, obscurity=filters.obscurity)["order"]
+    if filters.obscurity == "hidden" and filters.sort == "match":
+        return (
+            "s.exact * 0.5 + 60 * (1.0 - least(1.0, ln(1 + greatest(coalesce(t.vote_count, 0), 0)) / ln(10001)))"
+            " * greatest(0.5, coalesce(t.quality, 0.5)) DESC, coalesce(t.vote_count, 0) ASC"
+        )
+    if filters.obscurity == "mainstream" and filters.sort == "match":
+        return (
+            "s.exact + 15 * least(1.0, ln(1 + greatest(coalesce(t.vote_count, 0), 0)) / ln(10001)) DESC, "
+            "t.popularity DESC"
+        )
     if filters.sort == "match" and filters.preset and PRESETS[filters.preset].get("order"):
         return PRESETS[filters.preset]["order"]
     return ORDERS[filters.sort]
@@ -1659,7 +1774,11 @@ def results(user, filters):
         order=order_of(filters),
         limit=PAGE_SIZE,
         offset=(filters.page - 1) * PAGE_SIZE,
-        join=mood_plan(filters.mood)["join"] if filters.mood and filters.sort == "match" else "",
+        join=(
+            mood_plan(filters.mood, seed_id=filters.seed_id, obscurity=filters.obscurity)["join"]
+            if (filters.mood or filters.seed_id) and filters.sort == "match"
+            else ""
+        ),
     )
     return cards([t for t, _m in found], ctx, known={t.content_id: m for t, m in found}), total
 

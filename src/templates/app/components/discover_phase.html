@@ -1,0 +1,20 @@
+{% load i18n %}
+{# Active viewing phase: "Lige nu er du inde i …" #}
+{% if phase and cards %}
+  <div>
+    <div class="flex items-end justify-between gap-3 mb-3">
+      <div>
+        <h2 class="text-lg font-semibold text-white">
+          {% blocktranslate with label=phase.label %}Lige nu er du inde i: {{ label }}{% endblocktranslate %}
+        </h2>
+        <p class="text-xs text-gray-400">
+          {% blocktranslate count count=phase.count %}{{ count }} titel på det seneste{% plural %}{{ count }} titler på det seneste{% endblocktranslate %}{% if phase.titles %} · {{ phase.titles|join:", " }}{% endif %}
+        </p>
+      </div>
+      {% if query %}
+        <a href="{% url 'discover' %}?{{ query }}" class="shrink-0 text-sm text-indigo-400 hover:underline" hx-boost="true">{% translate "Se alle" %} →</a>
+      {% endif %}
+    </div>
+    {% include "app/components/discover_row.html" with cards=cards %}
+  </div>
+{% endif %}

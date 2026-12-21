@@ -205,11 +205,18 @@ def build(user, year):  # noqa: C901, PLR0915
         "first": _first_or_last(movies, episodes, first=True),
         "last": _first_or_last(movies, episodes, first=False),
         "percentile": _percentile(user, start, end, total),
+        "phases": _yearly_phases(user, year),
     }
     if result["percentile"] is not None:
         result["top_percent"] = max(1, 100 - result["percentile"])
     cache.set(key, result, CACHE_SECONDS)
     return result
+
+
+def _yearly_phases(user, year):
+    from app import phases  # noqa: PLC0415
+
+    return phases.yearly_phases(user, year)
 
 
 def _first_or_last(movies, episodes, *, first):

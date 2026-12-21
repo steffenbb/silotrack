@@ -1572,28 +1572,109 @@ def toggle_never(user, genre):
     return genre in never
 
 
+def smart_list_key(name):
+    """Stable short key for a saved SmartList name (for SiloCollection.key)."""
+    import hashlib  # noqa: PLC0415
+
+    return hashlib.sha256((name or "").strip().casefold().encode()).hexdigest()[:16]
+
+
 def saved_filters(user):
-    """[{"name", "query"}] the user saved."""
-    return list(prefs(user).get("saved", []))
+    """[{"name", "query", "in_silo", "key"}] the user saved."""
+    out = []
+    for entry in prefs(user).get("saved", []):
+        name = entry.get("name", "")
+        out.append({
+            "name": name,
+            "query": entry.get("query", ""),
+            "in_silo": bool(entry.get("in_silo", False)),
+            "key": smart_list_key(name),
+        })
+    return out
 
 
-def save_filters(user, name, query):
+def save_filters(user, name, query, *, in_silo=None):
     """Keep a filter set under a name (replacing one with that name)."""
     name = name.strip()[:40]
     if not name or not query:
         return
     values = prefs(user)
+    existing = next((s for s in values.get("saved", []) if s.get("name") == name), None)
+    sync_silo = bool(existing.get("in_silo", False)) if in_silo is None and existing else bool(in_silo)
     saved = [s for s in values.get("saved", []) if s.get("name") != name]
-    saved.insert(0, {"name": name, "query": query[:500]})
+    saved.insert(0, {"name": name, "query": query[:500], "in_silo": sync_silo})
     values["saved"] = saved[:SAVED_MAX]
     _save(user, values)
+    if sync_silo:
+        from integrations import silo_collections  # noqa: PLC0415
+
+        silo_collections.set_smart_list_in_silo(user, name, enabled=True)
+
+
+def toggle_saved_silo(user, name):
+    """Toggle whether a saved SmartList syncs as a live Silo collection row. Returns new bool or None."""
+    name = (name or "").strip()
+    values = prefs(user)
+    saved = list(values.get("saved", []))
+    new_state = None
+    for entry in saved:
+        if entry.get("name") == name:
+            new_state = not bool(entry.get("in_silo", False))
+            entry["in_silo"] = new_state
+            break
+    if new_state is None:
+        return None
+    values["saved"] = saved
+    _save(user, values)
+    from integrations import silo_collections  # noqa: PLC0415
+
+    silo_collections.set_smart_list_in_silo(user, name, enabled=new_state)
+    return new_state
 
 
 def delete_filters(user, name):
-    """Forget a saved filter set."""
+    """Forget a saved filter set (and schedule removal of its Silo row if synced)."""
     values = prefs(user)
     values["saved"] = [s for s in values.get("saved", []) if s.get("name") != name]
     _save(user, values)
+    from integrations import silo_collections  # noqa: PLC0415
+
+    silo_collections.set_smart_list_in_silo(user, name, enabled=False)
+
+
+def smart_list_items(user, query, limit=30):
+    """Evaluate a saved SmartList query against the user's current Silo catalog, returning content IDs.
+
+    Titles watched since are dropped automatically (unless the SmartList explicitly saved seen=1),
+    and newly arriving matching titles appear on the next sync.
+    """
+    from urllib.parse import parse_qs  # noqa: PLC0415
+
+    raw = parse_qs(query or "", keep_blank_values=False)
+    flat = {k: v[0] for k, v in raw.items() if v}
+    flat.pop("page", None)
+    filters = discover.Filters.from_query(flat)
+    if filters.where == "missing":
+        return []
+    ctx = discover.context(user)
+    where, params = discover._where(filters)  # noqa: SLF001
+    if filters.sort == "random":
+        params["seed"] = f"{user.id}-{timezone.localdate()}"
+    join = (
+        discover.mood_plan(filters.mood, seed_id=filters.seed_id, obscurity=filters.obscurity)["join"]
+        if (filters.mood or filters.seed_id) and filters.sort == "match"
+        else ""
+    )
+    found = discover.scored_titles(
+        user,
+        ctx,
+        where,
+        params,
+        order=discover.order_of(filters),
+        limit=limit,
+        join=join,
+    )
+    return [title.content_id for title, _match in found]
 
 
 def hidden_titles(user, limit=24):

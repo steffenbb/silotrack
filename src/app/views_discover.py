@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 MEDIA_MODELS = {"movie": Movie, "tv": TV}
 SECTIONS = (
     "match", "taste", "collections", "people", "friends", "top", "gems",
-    "pick", "themes", "rated", "two", "preset", "after",
+    "pick", "themes", "rated", "two", "preset", "after", "phase",
 )
 ROW_PRESETS = ("kort", "klassikere", "boble", "planlagt")
 
@@ -101,7 +101,8 @@ def discover_page(request):
             {"key": key, "label": discover.PRESETS[key]["label"], "query": discover.Filters(preset=key).query()}
             for key in discover.THEME_PRESETS
         ],
-        "saved": discover_more.saved_filters(request.user),
+        "saved": (saved := discover_more.saved_filters(request.user)),
+        "active_saved": next((s for s in saved if s["query"] == filters.query()), None),
         "row_presets": ROW_PRESETS,
         "filter_count": _filter_count(filters),
         "preset_label": discover.PRESETS[filters.preset]["label"] if filters.preset else "",
@@ -142,7 +143,8 @@ def _results_context(user, filters):
         "total": total,
         "has_more": filters.page * discover.PAGE_SIZE < total,
         "filters": filters,
-        "mood_simple": bool(filters.mood) and discover.mood_plan(filters.mood)["simple"],
+        "mood_simple": bool(filters.mood or filters.seed_id)
+        and discover.mood_plan(filters.mood, seed_id=filters.seed_id, obscurity=filters.obscurity)["simple"],
         "books_mood_url": books_mood_url(filters.asked or filters.mood),
     }
 
@@ -203,7 +205,8 @@ def describe_search(request):
             "cards": cards[:DESCRIBED_SHOWN],
             "total": total,
             "filters": filters,
-            "simple": bool(filters.mood) and discover.mood_plan(filters.mood)["simple"],
+            "simple": bool(filters.mood or filters.seed_id)
+            and discover.mood_plan(filters.mood, seed_id=filters.seed_id, obscurity=filters.obscurity)["simple"],
         },
     )
 
@@ -263,7 +266,7 @@ def discover_section(request, name):
 # (app.opdag_snapshot), made every hour: a rating or watch does not
 # make them again, it only takes the titles the user has seen out of them.
 # Not "two": it hangs on a friend's marks too
-KEPT_SECTIONS = {"match", "gems", "pick", "themes", "rated", "after", "preset"}
+KEPT_SECTIONS = {"match", "gems", "pick", "themes", "rated", "after", "phase", "preset"}
 
 
 def section_key(user, name, key=""):
@@ -290,6 +293,13 @@ def work_out(user, name, key):
     if name == "after":
         row = discover_more.after_row(user)
         return {"row": row, "cards": row["cards"] if row else []}
+    if name == "phase":
+        from app import phases  # noqa: PLC0415
+
+        found = phases.phase_cards(user)
+        if not found:
+            return {"phase": None, "cards": [], "query": ""}
+        return found
     return {
         "key": key,
         "heading": discover.PRESETS[key].get("heading") or discover.PRESETS[key]["label"],
@@ -311,7 +321,7 @@ def kept_section(user, name, key=""):
 
 
 # In page order: what shows first is ready first
-WARM_ORDER = [("pick", ""), ("match", ""), ("after", ""), ("themes", ""), ("rated", "")] + [
+WARM_ORDER = [("pick", ""), ("match", ""), ("after", ""), ("phase", ""), ("themes", ""), ("rated", "")] + [
     ("preset", key) for key in ROW_PRESETS
 ] + [("gems", "")]
 
@@ -512,16 +522,21 @@ def discover_never(request):
 
 @require_POST
 def discover_save_filters(request):
-    """Keep the current filters under a name, or forget a saved set."""
+    """Keep the current filters under a name, toggle Silo row sync, or forget a saved set."""
     from django.shortcuts import redirect  # noqa: PLC0415
-
-    if request.POST.get("delete"):
-        discover_more.delete_filters(request.user, request.POST.get("delete", ""))
-        return HttpResponse("")
-    query = request.POST.get("query", "")
-    discover_more.save_filters(request.user, request.POST.get("name", ""), query)
     from django.urls import reverse  # noqa: PLC0415
 
+    query = request.POST.get("query", "")
+    if request.POST.get("delete"):
+        discover_more.delete_filters(request.user, request.POST.get("delete", ""))
+        if request.POST.get("redirect") == "1":
+            return redirect(reverse("discover"))
+        return HttpResponse("")
+    if request.POST.get("toggle_silo"):
+        discover_more.toggle_saved_silo(request.user, request.POST.get("toggle_silo", ""))
+        return redirect(f"{reverse('discover')}?{query}" if query else reverse("discover"))
+    in_silo = True if request.POST.get("in_silo") == "1" else None
+    discover_more.save_filters(request.user, request.POST.get("name", ""), query, in_silo=in_silo)
     return redirect(f"{reverse('discover')}?{query}" if query else reverse("discover"))
 
 

@@ -105,6 +105,24 @@
         <p class="text-sm text-gray-300 mt-3">{% translate "Din travleste måned var" %} <b>{{ w.best_month }}</b>{% translate ", og" %} <b>{{ w.favourite_weekday }}</b> {% translate "er din yndlingsdag til at se noget." %}</p>
       </div>
 
+      {% if w.phases %}
+        <div class="wr-card">
+          <h2 class="text-lg font-bold mb-3">{% translate "Årets faser" %}</h2>
+          <ol class="space-y-3">
+            {% for p in w.phases %}
+              <li class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <div class="min-w-0">
+                  <b class="text-white">{{ p.label }}</b>
+                  <span class="text-xs text-gray-400"> · {% blocktranslate count count=p.count %}{{ count }} titel{% plural %}{{ count }} titler{% endblocktranslate %}</span>
+                  {% if p.titles %}<p class="text-xs text-gray-400 truncate">{{ p.titles|join:", " }}</p>{% endif %}
+                </div>
+                <span class="text-xs text-indigo-300 shrink-0">{{ p.start_date|date:"j. M" }}{% if p.start_date != p.end_date %} – {{ p.end_date|date:"j. M" }}{% endif %}</span>
+              </li>
+            {% endfor %}
+          </ol>
+        </div>
+      {% endif %}
+
       <div class="wr-grid">
         {% if w.binge_count > 1 %}
           <div class="wr-card">
