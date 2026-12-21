@@ -1,4 +1,4 @@
-"""Silo › Rækker: what Hyggeren's Silo rows of a user hold, next to what Opdag shows.
+"""Silo › Rækker: what Silo rows of a user hold, next to what Opdag shows.
 
 For checking that the rows in Silo follow Opdag: the rows as stored, the
 order last written, and (on asking) what each row would hold now.
@@ -173,7 +173,7 @@ def _people(user):
 
 
 def _new_check(user):
-    """"Nyt på Hyggeren til dig" now, with the taste model's match of each title, next to the
+    """"Nyt på Silo til dig" now, with the taste model's match of each title, next to the
     model's own pick of what Silo added lately (the same window)."""
     from app import discover  # noqa: PLC0415
     from integrations import silo_new_for_you  # noqa: PLC0415
@@ -359,7 +359,7 @@ def _silo_get(user, path, params):
 
 
 def rows_view(request, user_id):
-    """One user's Hyggeren rows in Silo."""
+    """One user's SiloTrack rows in Silo."""
     from users.models import SiloCollection  # noqa: PLC0415
 
     user = get_object_or_404(get_user_model(), id=user_id)
@@ -401,4 +401,4 @@ def rows_view(request, user_id):
         ) if request.GET.get("probe") else None,
         "watchlist": _watchlist(user) if request.GET.get("watchlist") else None,
     }
-    return TemplateResponse(request, "admin/trackhyggeren_silo_rows.html", context)
+    return TemplateResponse(request, "admin/silotrack_silo_rows.html", context)

@@ -2266,9 +2266,9 @@ class HomeDismissal(models.Model):
 
 
 class BookLink(models.Model):
-    """A BookHyggeren book id and the book item it was matched to.
+    """A SiloBooks book id and the book item it was matched to.
 
-    Recorded whenever BookHyggeren posts a book, so answers to it can use its
+    Recorded whenever SiloBooks posts a book, so answers to it can use its
     own ids (integrations.book_api).
     """
 
@@ -2285,7 +2285,7 @@ class BookLink(models.Model):
 
 
 class BookReader(models.Model):
-    """A user BookHyggeren has asked or told about: they use the book app."""
+    """A user SiloBooks has asked or told about: they use the book app."""
 
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
@@ -2300,7 +2300,7 @@ class BookReader(models.Model):
 
 
 class Adaptation(models.Model):
-    """A film or series based on a book BookHyggeren has (integrations.adaptations)."""
+    """A film or series based on a book SiloBooks has (integrations.adaptations)."""
 
     work_key = models.CharField(max_length=200)
     tmdb_id = models.CharField(max_length=20)

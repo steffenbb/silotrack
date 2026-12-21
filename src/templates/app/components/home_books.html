@@ -1,10 +1,10 @@
 {% load i18n %}
-{# Home: "Lyt eller læs", books from BookHyggeren (integrations.book_home); empty until the first answer #}
+{# Home: "Lyt eller læs", books from SiloBooks (integrations.book_home); empty until the first answer #}
 {% if books %}
   <div>
     <div class="flex items-baseline justify-between mb-3">
       <h2 class="text-lg font-semibold">{% translate "Lyt eller læs" %}</h2>
-      <a href="{{ books_url }}" target="_blank" rel="noopener" class="text-sm text-indigo-400 hover:underline">{% translate "Åbn BookHyggeren" %} →</a>
+      <a href="{{ books_url }}" target="_blank" rel="noopener" class="text-sm text-indigo-400 hover:underline">{% translate "Åbn SiloBooks" %} →</a>
     </div>
     <div class="flex gap-3 overflow-x-auto pb-2" style="scroll-snap-type: x mandatory;">
       {% for book in books %}

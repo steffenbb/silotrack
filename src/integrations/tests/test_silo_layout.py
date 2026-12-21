@@ -14,7 +14,7 @@ def _link(kind, shown=0, started=0):
 
 
 def _preset_page():
-    """The default preset's start screen with Hyggeren's rows put in a block."""
+    """The default preset's start screen with SiloTrack's rows put in a block."""
     rows = []
     for entry in silo_preset.DEFAULT_PRESET["home"]["rows"]:
         row = {"id": str(len(rows)), "title": entry.get("title", ""),
@@ -26,7 +26,7 @@ def _preset_page():
     links = {}
     for n, (kind, name) in enumerate([
         ("foryou", "Til dig"), ("because", "Fordi du så Dune"), ("friends", "Dine venner anbefaler"),
-        ("season", "Jul i Silo"), ("top", "Bedst på Hyggeren"), ("after", "Efter Severance"),
+        ("season", "Jul i Silo"), ("top", "Bedst på SiloTrack"), ("after", "Efter Severance"),
         ("list", "Weekend"), ("released", "Senest udgivet"),
     ]):
         links[f"c{n}"] = _link(kind)

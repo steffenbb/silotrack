@@ -1,8 +1,8 @@
 """The order of the rows on a profile's Silo start screen and library pages.
 
-Each time Hyggeren's rows are synced (daily, and when "Til dig" gets a new
+Each time SiloTrack's rows are synced (daily, and when "Til dig" gets a new
 mix every hour), the visible rows of a page are put in a new order:
-Hyggeren's personal rows, the preset's rows and the server's built-in rows
+SiloTrack's personal rows, the preset's rows and the server's built-in rows
 alike.
 
 The order works like a streaming service's front page:
@@ -32,7 +32,7 @@ The order works like a streaming service's front page:
 
 If the user moves rows around in Silo themselves, the order they chose is
 kept: the page is left alone until the start screen is reset from
-TrackHyggeren (the preset is applied again).
+SiloTrack (the preset is applied again).
 """
 
 import datetime
@@ -50,7 +50,7 @@ logger = logging.getLogger(__name__)
 NOW = "now"  # continue, new episodes: things already under way
 PERSONAL = "personal"  # picked for this user
 MINE = "mine"  # the user's own: watchlist, lists, favourites
-SOCIAL = "social"  # what others on Hyggeren watch
+SOCIAL = "social"  # what others on SiloTrack watch
 LOCAL = "local"  # Danish and Nordic
 FRESH = "fresh"  # new on the server or in the world
 THEME = "theme"  # moods, genres, eras, formats, collections
@@ -69,7 +69,7 @@ PINNED = ("continue", "watchlist", "released", "season", "after", "foryou")
 # Kinds that count as one for spacing: the user's own rows are personal too
 FAMILY = {MINE: PERSONAL}
 
-# Hyggeren's own rows by their kind in users.SiloCollection
+# SiloTrack's own rows by their kind in users.SiloCollection
 MANAGED = {
     "after": (PERSONAL, 95),
     "foryou": (PERSONAL, 92),
@@ -150,8 +150,8 @@ TYPES = {
 
 # The preset's rows by their Danish title, where the type alone says too little
 TITLES = {
-    "Det ser andre på Hyggeren lige nu": (SOCIAL, 78),
-    "Populært på Hyggeren denne måned": (SOCIAL, 64),
+    "Det ser andre på Silo lige nu": (SOCIAL, 78),
+    "Populært på Silo denne måned": (SOCIAL, 64),
     "Nyeste afsnit": (NOW, 80),
     "Nye afsnit denne uge": (NOW, 80),
     "Nye sæsoner": (NOW, 82),
@@ -298,12 +298,12 @@ def retired(row, sections=None):
     section = (sections or {}).get(str(row.get("section_id") or row.get("id") or ""))
     section_type, config = _type_and_config(row, sections)
     if config.get("user_collection_id") or ((section or {}).get("config") or {}).get("user_collection_id"):
-        return False  # Hyggeren's own rows and the user's lists ("Skjulte perler" from Opdag)
+        return False  # SiloTrack's own rows and the user's lists ("Skjulte perler" from Opdag)
     titles = {row.get("title") or "", row.get("user_title") or "", (section or {}).get("title") or ""}
     if {_danish_title(t) for t in titles if t} & set(silo_preset.RETIRED_HOME_ROWS):
         return True
     if section_type in silo_preset.RETIRED_HOME_TYPES:
-        return True  # Silo's own "Because you watched": Hyggeren's "Fordi du så" rows do it
+        return True  # Silo's own "Because you watched": SiloTrack's "Fordi du så" rows do it
     added = row.get("is_user_added") or (section or {}).get("is_custom")
     if not added:
         return False
@@ -511,7 +511,7 @@ def order(rows, links=None, now=None, seed="", sections=None, facts=None):  # no
 
     Rows the user hid or removed go last, in their old order. facts:
     collection id -> {"points": relevance points, "ids": first titles,
-    "genres": Counter} (row_facts), for Hyggeren's own rows.
+    "genres": Counter} (row_facts), for SiloTrack's own rows.
     """
     links = links or {}
     facts = facts or {}
@@ -591,7 +591,7 @@ def _record(user, scope):
 
 
 def moved_by_user(user, scope, rows):
-    """True when the visible rows are not in the order Hyggeren last left them."""
+    """True when the visible rows are not in the order SiloTrack last left them."""
     record = _record(user, scope)
     if record is None or record.error == "manual":
         return record is not None
@@ -651,11 +651,11 @@ def arrange(user, rows, scope, links, sections=None):
 
 
 def row_facts(user, rows, links, sections=None):
-    """{collection id: {"points", "ids", "genres"}} for Hyggeren's visible rows.
+    """{collection id: {"points", "ids", "genres"}} for SiloTrack's visible rows.
 
     points: how well the row's first titles match the user (discover's
     match, 0..100) against their middle row, RELEVANCE_PER_MATCH a point and
-    at most RELEVANCE_POINTS either way. Rows Hyggeren picked for the user
+    at most RELEVANCE_POINTS either way. Rows SiloTrack picked for the user
     ("Til dig", "Fordi du så") are about them already and get none.
     """
     from app import discover  # noqa: PLC0415

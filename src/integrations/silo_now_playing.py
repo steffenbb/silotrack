@@ -12,7 +12,7 @@ Three sources, best first:
 2. The profile's in-progress list (GET /progress), which every connected key
    can read. Silo moves the position about every 10 seconds while playing.
    A player paused in the Silo app keeps refreshing the entry's timestamp
-   without moving the position, so TrackHyggeren remembers the position
+   without moving the position, so SiloTrack remembers the position
    between lookups and shows the entry as paused once it stops moving.
 
 A play that has not moved for an hour is no longer shown, so a paused play

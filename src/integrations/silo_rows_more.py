@@ -1,4 +1,4 @@
-"""More of Hyggeren's own Silo start screen rows (integrations.silo_collections).
+"""More of SiloTrack's own Silo start screen rows (integrations.silo_collections).
 
 - "occasion": a row for the time it is (the rows are filled every hour):
   short episodes in the day, short and light titles on a weeknight, cosy
@@ -10,7 +10,7 @@
   those have "Nyt fra folk du følger");
 - "top10": today's ten most talked-about and watched titles in the world
   (TMDB's trending list with Trakt's trending and most watched) that Silo has;
-- "hot": what is hot right now (Hyggeren, TMDB and Trakt) that fits the user.
+- "hot": what is hot right now (SiloTrack, TMDB and Trakt) that fits the user.
 
 Each returns (name, [content ids]) or None, like silo_collections.wanted.
 """
@@ -332,7 +332,7 @@ HOT_SHARE = 0.4  # of a title's place: how hot it is (the rest: how well it fits
 
 
 def hot(user):
-    """"Hot lige nu til dig": what is watched and talked about now (on Hyggeren, TMDB
+    """"Hot lige nu til dig": what is watched and talked about now (on SiloTrack, TMDB
     and Trakt, discover.hot_keys) that fits the user, the hottest good fits first."""
     from app import discover  # noqa: PLC0415
 

@@ -12,13 +12,13 @@
     <div>
       <h1 class="text-3xl font-bold">{% translate "Dine ønsker" %}</h1>
       <p class="text-gray-400 mt-1">
-        {% translate "Titler du har ønsket til Hyggeren. Mangler en film eller serie, så find den med søgningen øverst og tryk" %} <b>{% translate "Ønsk denne titel" %}</b> {% translate "på dens side." %}
+        {% translate "Titler du har ønsket til Silo. Mangler en film eller serie, så find den med søgningen øverst og tryk" %} <b>{% translate "Ønsk denne titel" %}</b> {% translate "på dens side." %}
       </p>
     </div>
 
     {% if requests is None %}
       <div class="bg-[#2a2f35] rounded-lg p-6 text-gray-300">
-        {% translate "Din Silo-nøgle må ikke se ønsker endnu. Log ud og ind igen på TrackHyggeren med din Silo-adgangskode, så opdateres den automatisk." %}
+        {% translate "Din Silo-nøgle må ikke se ønsker endnu. Log ud og ind igen på SiloTrack med din Silo-adgangskode, så opdateres den automatisk." %}
       </div>
     {% elif requests %}
       <ul class="bg-[#2a2f35] rounded-lg overflow-hidden divide-y divide-white/5">

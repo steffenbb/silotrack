@@ -1,10 +1,10 @@
-"""What BookHyggeren reads from TrackHyggeren: friends, recommendations, ratings,
+"""What SiloBooks reads from SiloTrack: friends, recommendations, ratings,
 finished books, adaptations and people.
 
 The writing side (progress, plans, Silo key) is integrations.book_bridge; both
 use the same bearer secret. Readers are named by their Silo login (`user=` in
-queries, `silo_username` in bodies) and books by BookHyggeren's own ids, which
-BookLink remembers from every book BookHyggeren posts. Times are epoch ms.
+queries, `silo_username` in bodies) and books by SiloBooks's own ids, which
+BookLink remembers from every book SiloBooks posts. Times are epoch ms.
 """
 
 import json
@@ -60,7 +60,7 @@ def from_ms(value):
 
 
 def absolute(path):
-    """A full TrackHyggeren URL for a path."""
+    """A full SiloTrack URL for a path."""
     return settings.SITE_URL.rstrip("/") + path
 
 
@@ -74,7 +74,7 @@ def seen_reader(user):
 
 
 def remember_book(book, item):
-    """Keep BookHyggeren's id for the item, so answers can use it."""
+    """Keep SiloBooks's id for the item, so answers can use it."""
     book_id = str(book.get("id") or "").strip()[:200]
     if not book_id:
         return
@@ -139,7 +139,7 @@ def _avatar(user):
 
 
 def _links_for(item_ids):
-    """Item id → BookHyggeren book id (the newest link wins)."""
+    """Item id → SiloBooks book id (the newest link wins)."""
     found = {}
     for item_id, book_id in (
         BookLink.objects.filter(item_id__in=item_ids)
@@ -263,7 +263,7 @@ def _notify(user, friend, item, note):
             friend,
             "friends",
             _("%(name)s anbefaler %(title)s") % {"name": name, "title": item.title},
-            note or _("Se den på din startside i TrackHyggeren."),
+            note or _("Se den på din startside i SiloTrack."),
             reverse("home"),
         )
 
@@ -455,7 +455,7 @@ def title_page(tmdb_id, kind, title):
 @_guarded
 @require_GET
 def adaptations(request):
-    """Films and series based on BookHyggeren's books, changed since `since`."""
+    """Films and series based on SiloBooks's books, changed since `since`."""
     since, limit = _page(request)
     rows = list(
         Adaptation.objects.filter(since).order_by("updated_at", "id")[: limit + 1],
@@ -498,7 +498,7 @@ def person_page(tmdb_id):
 @_guarded
 @require_GET
 def people_active(request):
-    """Whether the reader uses TrackHyggeren, and how many people they follow."""
+    """Whether the reader uses SiloTrack, and how many people they follow."""
     user = book_bridge.find_user(request.GET.get("user"))
     if user is None:
         return JsonResponse({"active": False, "follows": 0, "last_seen": None})
@@ -514,7 +514,7 @@ def people_active(request):
 @_guarded
 @require_GET
 def people_follows(request):
-    """The people the reader follows on TrackHyggeren."""
+    """The people the reader follows on SiloTrack."""
     user = book_bridge.find_user(request.GET.get("user"))
     if user is None:
         return JsonResponse({"people": []})

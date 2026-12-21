@@ -1,4 +1,4 @@
-"""Template tags linking TrackHyggeren titles to Silo."""
+"""Template tags linking SiloTrack titles to Silo."""
 
 import logging
 

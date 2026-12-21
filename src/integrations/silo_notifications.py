@@ -214,9 +214,9 @@ def push_new(user):
     for item in fresh[-PUSH_MAX:]:
         kind = (item.get("type") or "").replace(".", "_").replace("-", "_").lower()
         flags = item.get("reason_flags") or {}
-        title = item.get("series_title") or _flag_title(flags) or "Hyggeren"
+        title = item.get("series_title") or _flag_title(flags) or "Silo"
         with translation.override(user.ui_language):
-            label = str(TYPES.get(kind, _("Ny besked fra Hyggeren")))
+            label = str(TYPES.get(kind, _("Ny besked fra Silo")))
         if item.get("season_number") and item.get("episode_number"):
             title = f"{title} S{item['season_number']} E{item['episode_number']}"
         push.notify(user, "silo", label, title, reverse("silo_notifications"))

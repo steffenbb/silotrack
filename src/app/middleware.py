@@ -35,14 +35,14 @@ class AutoLoginMiddleware:
 
 
 def default_language():
-    """The server's language (Danish on Hyggeren), as "da" or "en"."""
+    """The server's language (Danish on SiloTrack), as "da" or "en"."""
     return "da" if settings.LANGUAGE_CODE.lower().startswith("da") else "en"
 
 
 def browser_language(request):
     """Danish when the browser's first choice is Danish, else English.
 
-    A request that names no language gets the server's (Danish on Hyggeren).
+    A request that names no language gets the server's (Danish on SiloTrack).
     """
     header = request.META.get("HTTP_ACCEPT_LANGUAGE", "")
     first = header.split(",")[0].split(";")[0].strip().lower()

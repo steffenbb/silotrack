@@ -1,4 +1,4 @@
-"""A compressed copy of TrackHyggeren's database, for the nightly backup."""
+"""A compressed copy of SiloTrack's database, for the nightly backup."""
 
 import gzip
 import hmac
@@ -87,7 +87,7 @@ class BackupView(drf_views.APIView):
         return super().get_authenticators()
 
     def get(self, request):
-        """Return the database as trackhyggeren-YYYY-MM-DD.sqlite3.gz (?scope=core: without
+        """Return the database as silotrack-YYYY-MM-DD.sqlite3.gz (?scope=core: without
         the tables the server builds again, REBUILT_TABLES)."""
         core = request.query_params.get("scope") == "core"
         database = settings.DATABASES["default"]
@@ -114,7 +114,7 @@ class BackupView(drf_views.APIView):
             shutil.rmtree(workdir, ignore_errors=True)
             raise
 
-        name = f"trackhyggeren-{timezone.localtime():%Y-%m-%d}.sqlite3.gz"
+        name = f"silotrack-{timezone.localtime():%Y-%m-%d}.sqlite3.gz"
         response = StreamingHttpResponse(
             _stream_and_delete(gz_path, workdir),
             content_type="application/gzip",

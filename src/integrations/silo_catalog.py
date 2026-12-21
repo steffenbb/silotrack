@@ -157,7 +157,7 @@ class Title:
 
     @property
     def url(self):
-        """The title's page in TrackHyggeren."""
+        """The title's page in SiloTrack."""
         return reverse(
             "media_details",
             args=["tmdb", self.media_type, self.tmdb_id, slugify(self.title_en) or "-"],
@@ -521,7 +521,7 @@ def _enrich_one(row):
 
 
 def _wanted_first():
-    """Content ids of titles someone on Hyggeren tracks or picked: filled in first."""
+    """Content ids of titles someone on SiloTrack tracks or picked: filled in first."""
     from app.models import TV, Movie, TastePick  # noqa: PLC0415
     from users.models import SiloTitle  # noqa: PLC0415
 

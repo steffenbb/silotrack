@@ -2,7 +2,7 @@
 
 Silo's own "Anbefalet til dig", "Dagens bedste match til dig", "Because you
 watched", "Sæsonens udvalg", "Trender i hele verden" and "Populært på
-Hyggeren denne måned": Hyggeren's own rows do the same (silo_preset).
+Silo denne måned": SiloTrack's own rows do the same (silo_preset).
 """
 
 from django.db import migrations

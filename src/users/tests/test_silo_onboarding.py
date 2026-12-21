@@ -157,7 +157,7 @@ class SetUpTests(DanishTestCase):
             self.silo.made_keys(),
             [
                 {
-                    "label": "TrackHyggeren",
+                    "label": "SiloTrack",
                     "scopes": [
                         "catalog:read",
                         "watch:read",
@@ -290,7 +290,7 @@ class WelcomePageTests(DanishTestCase):
         self.assertContains(page, "org.siloserver.silo")
         self.assertContains(page, "settings/home-screen")
         self.assertContains(page, "Bonus til dig", count=2)
-        self.assertContains(page, "Nyt på Hyggeren til dig")
+        self.assertContains(page, "Nyt på Silo til dig")
         self.assertContains(page, "Din historik er gemt")
         self.assertContains(page, "Log ind med de samme oplysninger som ovenfor")
         self.assertEqual(page["Cache-Control"], "no-store")
@@ -302,7 +302,7 @@ class WelcomePageTests(DanishTestCase):
         """A browser that doesn't ask for Danish gets the page in English."""
         page = self.client.get(reverse("silo_welcome", args=["tok123"]), HTTP_ACCEPT_LANGUAGE="en-GB")
 
-        self.assertContains(page, "Welcome to Hyggeren")
+        self.assertContains(page, "Welcome to Silo")
         self.assertContains(page, "Your login details")
         self.assertContains(page, "Continue where you left off")
         self.assertContains(page, "What is Silo?")
@@ -418,7 +418,7 @@ class ProfilesAndBulkTests(DanishTestCase):
 
 @override_settings(SILO_URL=SILO)
 class SiloPasswordLoginTests(DanishTestCase):
-    """Signing in to TrackHyggeren with the (changed) Silo password."""
+    """Signing in to SiloTrack with the (changed) Silo password."""
 
     def setUp(self):
         """A user set up from Silo whose Silo password has since changed."""
@@ -437,7 +437,7 @@ class SiloPasswordLoginTests(DanishTestCase):
         self.user.save()
 
     def test_new_silo_password_signs_in_and_is_kept(self):
-        """Silo accepts the new password, so TrackHyggeren takes it too."""
+        """Silo accepts the new password, so SiloTrack takes it too."""
         self.assertTrue(self.client.login(username="newbie", password="new-silo-pass"))
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password("new-silo-pass"))
@@ -445,7 +445,7 @@ class SiloPasswordLoginTests(DanishTestCase):
         self.assertEqual(self.silo.made_keys(), [])
 
     def test_wrong_password_is_refused(self):
-        """A password neither TrackHyggeren nor Silo knows is refused."""
+        """A password neither SiloTrack nor Silo knows is refused."""
         self.assertFalse(self.client.login(username="newbie", password="nope"))
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password("old-pass"))
@@ -465,8 +465,8 @@ class SiloPasswordLoginTests(DanishTestCase):
         """A key made before requests/notifications existed is replaced."""
         self.silo.scope_status = 403
         self.silo.keys = [
-            {"id": "old", "label": "TrackHyggeren", "profile_id": PROFILE},
-            {"id": "kid-key", "label": "TrackHyggeren", "profile_id": "kid"},
+            {"id": "old", "label": "SiloTrack", "profile_id": PROFILE},
+            {"id": "kid-key", "label": "SiloTrack", "profile_id": "kid"},
             {"id": "own", "label": "My script", "profile_id": PROFILE},
         ]
 
@@ -475,7 +475,7 @@ class SiloPasswordLoginTests(DanishTestCase):
         self.user.refresh_from_db()
         self.assertEqual(helpers.decrypt(self.user.silo_api_key), "sa_new_key")
         deleted = [path for method, path, _b in self.silo.calls if method == "DELETE"]
-        # Only this profile's old TrackHyggeren key goes
+        # Only this profile's old SiloTrack key goes
         self.assertEqual(deleted, ["/api-keys/old"])
 
     def test_all_keys_lacking_scopes_are_renewed(self):
@@ -714,7 +714,7 @@ class BackgroundPresetTests(DanishTestCase):
         self.assertEqual(reports[0]["name"], "newbie")
 
     def test_rows_are_named_in_the_users_language(self, _import):
-        """A profile whose TrackHyggeren user uses English gets English rows."""
+        """A profile whose SiloTrack user uses English gets English rows."""
         from integrations import tasks  # noqa: PLC0415
 
         get_user_model().objects.create_user(

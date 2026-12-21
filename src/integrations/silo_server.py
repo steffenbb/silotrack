@@ -10,7 +10,7 @@ endpoints, and the login is an organization admin). So callers treat None as
 "unknown" and fall back to the per-user reads. A refusal is remembered for a
 while so the per-user reads are not slowed by asking again every time.
 
-TrackHyggeren signs in once and reuses the session token (kept encrypted in
+SiloTrack signs in once and reuses the session token (kept encrypted in
 the cache) until Silo stops accepting it.
 """
 

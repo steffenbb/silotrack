@@ -131,7 +131,7 @@ class NewForYouTests(DanishTestCase):
         self.assertEqual(len(refused), 1)
 
     def test_tracked_titles_are_left_out(self):
-        """What TrackHyggeren already has is not new to the user."""
+        """What SiloTrack already has is not new to the user."""
         cards, _fake = self.run_with([card("notebook2", "movie", ["Crime"], "11036")])
         self.assertEqual(cards, [])
 
@@ -154,5 +154,5 @@ class NewForYouTests(DanishTestCase):
         fake = FakeSilo(HISTORY, [card("mindhunter", "series", ["Crime"], "3")])
         with patch("integrations.silo.requests.request", side_effect=fake):
             page = self.client.get("/home/new-for-you")
-        self.assertContains(page, "Nyt på Hyggeren til dig")
+        self.assertContains(page, "Nyt på Silo til dig")
         self.assertContains(page, "Mindhunter")

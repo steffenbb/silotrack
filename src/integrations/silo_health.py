@@ -18,7 +18,7 @@ from integrations import silo
 logger = logging.getLogger(__name__)
 
 KEY_STATE_SECONDS = 7 * 24 * 60 * 60
-BACKUP_KEY = "trackhyggeren-last-backup"
+BACKUP_KEY = "silotrack-last-backup"
 BACKUP_STALE = timedelta(hours=36)
 
 OPTIONAL_PROBES = {
@@ -148,7 +148,7 @@ def last_backup():
     }
 
 
-BACKUP_ALARM_KEY = "trackhyggeren-backup-alarm"
+BACKUP_ALARM_KEY = "silotrack-backup-alarm"
 BACKUP_ALARM_SECONDS = 24 * 60 * 60
 
 
@@ -168,7 +168,7 @@ def backup_alarm(users):
         return 0
     hours = int((timezone.now() - backup["at"]).total_seconds() // 3600)
     message = {
-        "title": "TrackHyggeren: backup mangler",
+        "title": "SiloTrack: backup mangler",
         "body": f"Seneste backup er {hours} timer gammel. Tjek den natlige backup.",
         "url": "/admin/",
     }

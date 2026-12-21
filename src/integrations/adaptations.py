@@ -1,13 +1,13 @@
-"""Which films and series are based on BookHyggeren's books, and which book
+"""Which films and series are based on SiloBooks's books, and which book
 authors have a TMDB person page.
 
 Made nightly ("Books: adaptations"):
 
-1. BookHyggeren's works, page by page (book_home.works).
+1. SiloBooks's works, page by page (book_home.works).
 2. Wikidata: every film or series with a TMDB id that is "based on" (P144) a
    written work (one with an author, P50), with the work's titles, year,
    OpenLibrary id and author.
-3. Each Wikidata work is matched to a BookHyggeren work: by OpenLibrary work
+3. Each Wikidata work is matched to a SiloBooks work: by OpenLibrary work
    id (0.97), by title and author's surname (0.9), or by title alone when
    only one of their works has that title (0.6, not shown by them).
 4. Silo titles tagged "based on novel or book" whose title is one of their
@@ -28,7 +28,7 @@ from django.utils import timezone
 logger = logging.getLogger(__name__)
 
 WIKIDATA = "https://query.wikidata.org/sparql"
-HEADERS = {"User-Agent": "TrackHyggeren/1.0 (book adaptations)", "Accept": "application/sparql-results+json"}
+HEADERS = {"User-Agent": "SiloTrack/1.0 (book adaptations)", "Accept": "application/sparql-results+json"}
 TIMEOUT = 120
 BATCH = 300
 KIND_PROPERTY = {"movie": "P4947", "tv": "P4983"}
@@ -188,7 +188,7 @@ def film_info(keys):
 
 
 def book_works():
-    """Every BookHyggeren work, or None when the book app does not answer."""
+    """Every SiloBooks work, or None when the book app does not answer."""
     from integrations import book_home  # noqa: PLC0415
 
     import time  # noqa: PLC0415
@@ -212,7 +212,7 @@ def book_works():
 
 
 class WorkIndex:
-    """BookHyggeren's works by OpenLibrary id, by title and author, and by title."""
+    """SiloBooks's works by OpenLibrary id, by title and author, and by title."""
 
     def __init__(self, works):
         self.by_ol = {}

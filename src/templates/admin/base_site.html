@@ -1,22 +1,22 @@
 {% extends "admin/base.html" %}
 {% load static i18n th_admin %}
 
-{# TrackHyggeren's look for the admin: dark like the app, phone friendly #}
+{# SiloTrack's look for the admin: dark like the app, phone friendly #}
 
-{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:"TrackHyggeren admin" }}{% endblock %}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:"SiloTrack admin" }}{% endblock %}
 
 {% block extrastyle %}
   {{ block.super }}
   <meta name="theme-color" content="#181a1b">
   <link rel="icon" type="image/png" sizes="32x32" href="{% static 'favicon/favicon-32x32.png' %}">
-  <link rel="stylesheet" href="{% th_static 'css/trackhyggeren-admin.css' %}">
+  <link rel="stylesheet" href="{% th_static 'css/silotrack-admin.css' %}">
 {% endblock %}
 
 {% block branding %}
   <div id="site-name">
     <a href="{% url 'admin:index' %}" class="th-brand">
-      <img src="{% static 'img/hyggeren-logo.png' %}" alt="" width="32" height="32">
-      <span>TrackHyggeren <small>admin</small></span>
+      <img src="{% static 'img/silotrack-logo.png' %}" alt="" width="32" height="32">
+      <span>SiloTrack <small>admin</small></span>
     </a>
   </div>
 {% endblock %}
@@ -30,7 +30,7 @@
         <span class="th-account-name">{% firstof user.get_short_name user.get_username %}</span>
       </summary>
       <div class="th-account-menu">
-        <a href="{% url 'home' %}">{% trans "Back to TrackHyggeren" %}</a>
+        <a href="{% url 'home' %}">{% trans "Back to SiloTrack" %}</a>
         {% if user.has_usable_password %}<a href="{% url 'admin:password_change' %}">{% trans "Change password" %}</a>{% endif %}
         <form id="logout-form" method="post" action="{% url 'admin:logout' %}">
           {% csrf_token %}

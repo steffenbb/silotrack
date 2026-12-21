@@ -3,7 +3,7 @@
 1. Richer natural-language mood query parsing (seed titles, negative cues,
    year ranges, runtime caps, rating qualifiers, obscurity, hybrid subgenres).
 2. Living Saved SmartLists synced to Silo collections and home-screen rows.
-3. Explicit Viewing Phases on Opdag and Hyggeren Wrapped.
+3. Explicit Viewing Phases on Opdag and SiloTrack Wrapped.
 """
 
 from contextlib import contextmanager

@@ -42,7 +42,7 @@ def _get(path, **params):
 
 
 def title_url(media_type, tmdb_id, title):
-    """A TMDB title's page in TrackHyggeren."""
+    """A TMDB title's page in SiloTrack."""
     return reverse(
         "media_details",
         args=["tmdb", media_type, tmdb_id, slugify(title) or "-"],
@@ -50,7 +50,7 @@ def title_url(media_type, tmdb_id, title):
 
 
 def person_url(person_id, name):
-    """A person's page in TrackHyggeren."""
+    """A person's page in SiloTrack."""
     return reverse("person", args=[person_id, slugify(name) or "-"])
 
 

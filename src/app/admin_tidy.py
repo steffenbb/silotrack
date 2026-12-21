@@ -7,7 +7,7 @@ Runs from AppConfig.ready, after the admin has found every app's tables
 from django.contrib import admin
 from django.contrib.admin.exceptions import NotRegistered
 
-# Tables TrackHyggeren never uses: hidden media types and unused schedules
+# Tables SiloTrack never uses: hidden media types and unused schedules
 UNUSED = (
     ("app", "boardgame"),
     ("app", "book"),

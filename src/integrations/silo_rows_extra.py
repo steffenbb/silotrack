@@ -1,4 +1,4 @@
-"""Still more of Hyggeren's own Silo rows (integrations.silo_collections).
+"""Still more of SiloTrack's own Silo rows (integrations.silo_collections).
 
 - "released": "Senest udgivet", films and series by release date, newest
   first (a series by its first episode), up to today;

@@ -1,7 +1,7 @@
 {
-    "name": "TrackHyggeren",
-    "short_name": "TrackHyggeren",
-    "description": "Din filmdagbog til Hyggeren: hvad du ser, nyt til dig og din statistik",
+    "name": "SiloTrack",
+    "short_name": "SiloTrack",
+    "description": "Din filmdagbog til Silo: hvad du ser, nyt til dig og din statistik",
     "start_url": "/",
     "id": "/",
     "display": "standalone",

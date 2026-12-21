@@ -14,12 +14,12 @@ AUTH = {"HTTP_AUTHORIZATION": f"Bearer {SECRET}"}
 GOBLET = {"id": "eb-1", "title": "Harry Potter and the Goblet of Fire", "author": "J.K. Rowling", "isbn": "9781781102480"}
 
 
-@override_settings(TRACKHYGGEREN_BOOK_SECRET=SECRET, SITE_URL="https://tracker.example")
+@override_settings(SILOTRACK_BOOK_SECRET=SECRET, SITE_URL="https://tracker.example")
 @patch("app.providers.services.get_media_metadata", side_effect=fake_metadata)
 @patch("app.providers.services.search", side_effect=fake_search)
 @patch("users.push.notify")
 class BookApiTests(TestCase):
-    """The endpoints BookHyggeren reads and writes besides progress."""
+    """The endpoints SiloBooks reads and writes besides progress."""
 
     def setUp(self):
         """Two friends, both on Silo; only Anna has used the book app."""

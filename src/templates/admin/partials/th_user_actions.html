@@ -1,5 +1,5 @@
 {# A user's account and Silo actions as menu buttons; "next" brings you back #}
-<form method="post" action="{% url 'admin:trackhyggeren_users' %}">
+<form method="post" action="{% url 'admin:silotrack_users' %}">
   {% csrf_token %}
   <input type="hidden" name="user_id" value="{{ target.id }}">
   {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
@@ -10,7 +10,7 @@
     <button type="submit" name="action" value="disconnect_silo" class="th-danger" data-confirm="Fjerne {{ target.username }}s Silo-forbindelse? Historikken bliver.">Fjern Silo-forbindelse</button>
   {% endif %}
   {% if target.is_active %}
-    <button type="submit" name="action" value="welcome" formaction="{% url 'admin:trackhyggeren_account' target.id %}" data-confirm="Lave et nyt velkomstlink til {{ target.username }}{% if target.email %} og sende det til {{ target.email }}{% endif %}?">{% if target.email %}Send velkomstmail{% else %}Lav velkomstlink{% endif %}</button>
+    <button type="submit" name="action" value="welcome" formaction="{% url 'admin:silotrack_account' target.id %}" data-confirm="Lave et nyt velkomstlink til {{ target.username }}{% if target.email %} og sende det til {{ target.email }}{% endif %}?">{% if target.email %}Send velkomstmail{% else %}Lav velkomstlink{% endif %}</button>
     {% if target != request.user %}
       <button type="submit" name="action" value="deactivate" class="th-danger" data-confirm="Deaktivere {{ target.username }}? Brugeren kan ikke længere logge ind; intet slettes.">Deaktivér konto</button>
     {% endif %}

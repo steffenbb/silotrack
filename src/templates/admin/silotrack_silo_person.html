@@ -2,7 +2,7 @@
 
 {% block breadcrumbs %}
   <div class="breadcrumbs">
-    <a href="{% url 'admin:trackhyggeren_silo_groups' %}">‹ Grupper</a> ›
+    <a href="{% url 'admin:silotrack_silo_groups' %}">‹ Grupper</a> ›
     {{ person.display_name|default:person.email|default:"Person" }}
   </div>
 {% endblock breadcrumbs %}
@@ -24,7 +24,7 @@
   {% if not manager %}
     <p class="errornote">
       Der er ikke gemt noget Silo-administratorlogin.
-      <a href="{% url 'admin:trackhyggeren_silo_connection' %}">Gem det under Silo › Forbindelse</a>.
+      <a href="{% url 'admin:silotrack_silo_connection' %}">Gem det under Silo › Forbindelse</a>.
     </p>
   {% elif error %}
     <p class="errornote">Kunne ikke hente fra Silo: {{ error }}</p>

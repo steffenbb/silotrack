@@ -2,7 +2,7 @@
 
 A mark made here is also set in Silo (its recommendations then leave the
 title out too), and marks made in Silo are read in once a day. Every
-suggestion in TrackHyggeren (Home rows, Opdag, More like this) skips them.
+suggestion in SiloTrack (Home rows, Opdag, More like this) skips them.
 """
 
 import logging

@@ -249,7 +249,7 @@ class PageTests(DanishTestCase):
         """Wrapped shows the year's numbers and the top series."""
         page = self.client.get(reverse("wrapped_year", args=[timezone.now().year]))
         self.assertEqual(page.status_code, 200)
-        self.assertContains(page, "Hyggeren Wrapped")
+        self.assertContains(page, "SiloTrack Wrapped")
         self.assertContains(page, "Game of Thrones")
         self.assertContains(page, "The Matrix")
         self.assertEqual(page.context["w"]["episodes"], 4)

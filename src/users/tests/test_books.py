@@ -11,7 +11,7 @@ from users.tests.test_mail import FakeResponse
 
 
 @override_settings(RESEND_API_KEY="re_test", SITE_URL="https://t.example", BOOKS_URL="https://book.example")
-class BookHyggerenTests(DanishTestCase):
+class SiloBooksTests(DanishTestCase):
     def setUp(self):
         users = get_user_model().objects
         self.anna = users.create_user(username="anna", password="x", email="anna@example.com")
@@ -44,7 +44,7 @@ class BookHyggerenTests(DanishTestCase):
             self.assertEqual(mail_jobs.books_announcement(), 1)
         self.assertEqual(post.call_count, 1)
 
-    def test_the_welcome_mail_links_to_bookhyggeren(self):
+    def test_the_welcome_mail_links_to_silobooks(self):
         with mock.patch("users.mail.requests.post", return_value=FakeResponse()) as post:
             mail.send("anna@example.com", "welcome", "Hej", "mail/welcome.html",
                       {"url": "https://t.example/v/x", "username": "anna", "expires": None}, user=self.anna)
@@ -60,7 +60,7 @@ class BookHyggerenTests(DanishTestCase):
         self.client.post(reverse("dismiss_books_prompt"))
         self.assertFalse(self.client.get(reverse("home")).context["show_books"])
 
-    def test_following_the_card_opens_bookhyggeren_and_hides_it(self):
+    def test_following_the_card_opens_silobooks_and_hides_it(self):
         get_user_model().objects.filter(id=self.anna.id).update(books_prompt_done=False)
         self.client.force_login(self.anna)
         response = self.client.get(reverse("open_books"))

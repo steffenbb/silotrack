@@ -1,6 +1,6 @@
 """Take Silo's "Nye udgivelser" off the saved start screen preset.
 
-Hyggeren's own "Senest udgivet" (films and series by release date) took its
+SiloTrack's own "Senest udgivet" (films and series by release date) took its
 place (silo_preset.RETIRED_HOME_ROWS).
 """
 

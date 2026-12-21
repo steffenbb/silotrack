@@ -478,7 +478,7 @@ class User(AbstractUser):
     weekly_digest_enabled = models.BooleanField(default=True)
     # The Home card asking for an email address was closed for good
     email_prompt_dismissed = models.BooleanField(default=False)
-    # The Home card about BookHyggeren was closed or followed (stays gone on
+    # The Home card about SiloBooks was closed or followed (stays gone on
     # every device). Done from the start for new users: their welcome mail
     # has the link; users from before it came get the card (migration 0098)
     books_prompt_done = models.BooleanField(default=True)
@@ -492,7 +492,7 @@ class User(AbstractUser):
     # Push notifications to the installed app, by kind
     push_episodes = models.BooleanField(default=True)
     push_silo = models.BooleanField(default=True)
-    # Hyggeren's own rows on the Silo start screen, kept up to date daily
+    # SiloTrack's own rows on the Silo start screen, kept up to date daily
     silo_rows = models.BooleanField(default=True)
     push_friends = models.BooleanField(default=True)
     permission_mails_sent = models.PositiveSmallIntegerField(default=0)
@@ -854,7 +854,7 @@ class SiloOnboarding(models.Model):
     """A welcome link for a Silo user, made by an admin; it works for 7 days.
 
     The page shows the user's login, how to start watching, and that their
-    TrackHyggeren account is ready. The password is only kept (encrypted)
+    SiloTrack account is ready. The password is only kept (encrypted)
     while the link works, and only if the admin chose to show it.
     """
 
@@ -866,7 +866,7 @@ class SiloOnboarding(models.Model):
     )
     silo_username = models.CharField(max_length=150)
     password = models.TextField(blank=True, default="")
-    # True when this link's setup made the TrackHyggeren account, so the
+    # True when this link's setup made the SiloTrack account, so the
     # account's password is the Silo password
     account_created = models.BooleanField(default=False)
     # Silo's "Connect apps" details for Jellyfin apps, read at setup
@@ -949,7 +949,7 @@ class SiloPreset(models.Model):
 
 
 class SiloManagerLogin(models.Model):
-    """The Silo organization admin login TrackHyggeren uses; one row.
+    """The Silo organization admin login SiloTrack uses; one row.
 
     The password is encrypted with a key made from the server's SECRET, which
     is not in the database or its backups. Pages never show it; admins can
@@ -989,7 +989,7 @@ class SiloManagerLogin(models.Model):
 
 
 class SiloPersonalLibraries(models.Model):
-    """Libraries TrackHyggeren gave one Silo person outside their group.
+    """Libraries SiloTrack gave one Silo person outside their group.
 
     Silo keeps the real setting (the person's own access group); this
     remembers what was chosen and where their profiles were before.
@@ -1221,11 +1221,11 @@ class SiloVisible(models.Model):
 
 
 class SiloCollection(models.Model):
-    """A personal Silo collection TrackHyggeren keeps up to date.
+    """A personal Silo collection SiloTrack keeps up to date.
 
     kind is one of the managed rows ("foryou", "because", "friends",
     "season", "top"), a library page's "Til dig" row ("foryou-movie",
-    "foryou-tv") or "list" for a TrackHyggeren list shown in Silo (key is
+    "foryou-tv") or "list" for a SiloTrack list shown in Silo (key is
     the list id).
     members is what both sides held after the last sync, so a change on
     either side can be told apart from one on the other.

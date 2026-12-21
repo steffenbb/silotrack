@@ -1056,7 +1056,7 @@ class TasteModelTests(DanishTestCase):
         with override_settings(ROOT_URLCONF="app.tests.admin_urls"), \
                 patch("app.admin_stats._worker_jobs", return_value=None), \
                 patch("app.admin_stats._bridge_status", return_value=None):
-            response = self.client.get(reverse("admin:trackhyggeren_health"))
+            response = self.client.get(reverse("admin:silotrack_health"))
         self.assertContains(response, "Smagsmodel: 40 titler")
         self.assertContains(response, "Træfsikkerhed")
         self.assertContains(response, "popularitet")

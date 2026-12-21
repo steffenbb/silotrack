@@ -21,7 +21,7 @@ User = get_user_model()
 
 
 class SecurityAndPerfHardeningTests(TestCase):
-    """Verify non-behavior-changing security & perf fixes across TrackHyggeren."""
+    """Verify non-behavior-changing security & perf fixes across SiloTrack."""
 
     def setUp(self):
         self.user = User.objects.create_user(username="alice", password="pw-test-123")

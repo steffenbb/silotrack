@@ -474,7 +474,7 @@ class HiddenMediaTypesTests(TestCase):
 
     @override_settings(HIDDEN_MEDIA_TYPES=["manga", "game", "comic", "boardgame"])
     def test_books_have_a_sidebar_tab(self):
-        """Books are tracked from BookHyggeren, so they get their sidebar tab."""
+        """Books are tracked from SiloBooks, so they get their sidebar tab."""
         user = get_user_model().objects.create_user(username="reader", password="x")  # noqa: S106
         self.assertIn("book", user.get_enabled_media_types())
 

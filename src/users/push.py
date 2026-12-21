@@ -68,7 +68,7 @@ def vapid_key():
 
 @functools.lru_cache(maxsize=2)
 def _vapid_key(secret):
-    seed = hashlib.sha256(f"trackhyggeren-vapid:{secret}".encode()).digest()
+    seed = hashlib.sha256(f"silotrack-vapid:{secret}".encode()).digest()
     # Any value from 1 to the curve order minus one is a valid key
     order = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551
     number = int.from_bytes(seed, "big") % (order - 1) + 1

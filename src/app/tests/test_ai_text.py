@@ -93,7 +93,7 @@ class RowDescriptionTests(TestCase):
         with mock.patch.object(ai_text, "row_description", return_value="Skarpe krimier fra Korea."):
             self.assertEqual(silo_collections._row_text("theme", "Kun serier: koreanske krimier"), "Skarpe krimier fra Korea.")  # noqa: SLF001
             rotating = next(iter(silo_collections.ROTATING))
-            self.assertIn("TrackHyggeren", silo_collections._row_text(rotating, "Til dig"))  # noqa: SLF001
+            self.assertIn("SiloTrack", silo_collections._row_text(rotating, "Til dig"))  # noqa: SLF001
         with mock.patch.object(ai_text, "row_description", return_value=None):
             self.assertIn("Opdag", silo_collections._row_text("theme", "Fordi du kan lide humor"))  # noqa: SLF001
 

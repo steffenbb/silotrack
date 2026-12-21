@@ -8,7 +8,7 @@ a DuckDB file) and the user's own titles, so it answers in milliseconds:
 - a match score for every title in their Silo, from its quality, how well
   it fits that taste and what friends gave it;
 - filters that combine (type, genre, decade, length, language, friends);
-- Hyggeren's top lists, friends' favourites and hidden gems;
+- SiloTrack's top lists, friends' favourites and hidden gems;
 - film collections the user is part way through.
 
 Titles marked Not interested never show, and titles the user has seen only
@@ -675,7 +675,7 @@ WITH
         CASE WHEN dirs.v IS NOT NULL THEN greatest(-1.0, least(1.0, dirs.v / 2)) END AS pv,
         coalesce(fit.fit, 0.0) AS fit, fr.avg AS friends_avg,
         coalesce(link.link, 0.0) AS link, coalesce(near.near, 0.0) AS near, plot.plot AS plot, coalesce(cf.cf, cw.cw) AS cf, t.suggestable,
-        -- How well known: TMDB popularity, and what is watched on Hyggeren and trending on TMDB now
+        -- How well known: TMDB popularity, and what is watched on SiloTrack and trending on TMDB now
         least(1.0, ln(1 + greatest(coalesce(t.popularity, 0), 0)) / ln(1 + $pop_top)) * 0.6
             + 0.4 * coalesce(hot.w, 0.0)
             - $pop_over * greatest(0.0, least(1.0, ln(1 + greatest(coalesce(t.popularity, 0), 0)) / ln(1 + $pop_top))
@@ -1033,28 +1033,28 @@ def pop_share(watched, learned):
 
 
 def hot_keys():
-    """{mkey: 0..1} watched on Hyggeren this week, trending on TMDB today and on Trakt, best first."""
-    on_hyggeren, elsewhere = hot_parts()
-    found = dict(on_hyggeren)
+    """{mkey: 0..1} watched on SiloTrack this week, trending on TMDB today and on Trakt, best first."""
+    on_silotrack, elsewhere = hot_parts()
+    found = dict(on_silotrack)
     for key, value in elsewhere.items():
         found[key] = max(found.get(key, 0.0), value)
     return found
 
 
 def hot_parts():
-    """({mkey: 0..1} watched on Hyggeren this week, {mkey: 0..1} trending on TMDB today and on Trakt)."""
+    """({mkey: 0..1} watched on SiloTrack this week, {mkey: 0..1} trending on TMDB today and on Trakt)."""
     found = cache.get("discover-hot-2")
     if found is not None:
         return found
-    on_hyggeren, elsewhere = {}, {}
+    on_silotrack, elsewhere = {}, {}
     try:
         from integrations import silo_home  # noqa: PLC0415
 
         rows = silo_home.popular(limit=40)
         for n, row in enumerate(rows):
-            on_hyggeren[f"{row['media_type']}:{row['media_id']}"] = round(1.0 - 0.5 * n / max(1, len(rows)), 3)
+            on_silotrack[f"{row['media_type']}:{row['media_id']}"] = round(1.0 - 0.5 * n / max(1, len(rows)), 3)
     except Exception:  # noqa: BLE001 - popularity alone still works
-        logger.info("Popular on Hyggeren for the scores failed", exc_info=True)
+        logger.info("Popular on SiloTrack for the scores failed", exc_info=True)
     # TMDB trending as the rows job fetched it today (never fetched from here)
     trending = cache.get(f"tmdb-trending-day-{timezone.localdate()}") or []
     for n, (media_type, tmdb_id) in enumerate(trending):
@@ -1067,7 +1067,7 @@ def hot_parts():
     for n, (media_type, tmdb_id) in enumerate(charts):
         key = f"{media_type}:{tmdb_id}"
         elsewhere[key] = max(elsewhere.get(key, 0.0), round(0.8 - 0.4 * n / max(1, len(charts)), 3))
-    found = (on_hyggeren, elsewhere)
+    found = (on_silotrack, elsewhere)
     cache.set("discover-hot-2", found, HOT_SECONDS)
     return found
 
@@ -1076,12 +1076,12 @@ def hot_params(leave_out=()):
     """The scores' "hot now" as SQL parameters.
 
     leave_out: (type, tmdb id) keys the taste model's check hides. What is
-    watched on Hyggeren counts the user's own latest plays, and the hidden
+    watched on SiloTrack counts the user's own latest plays, and the hidden
     titles are just those: for them only TMDB's and Trakt's trending count.
     """
     found = hot_keys()
     if leave_out:
-        _on_hyggeren, elsewhere = hot_parts()
+        _on_silotrack, elsewhere = hot_parts()
         for media_type, tmdb_id in leave_out:
             key = f"{media_type}:{tmdb_id}"
             if key in found:
@@ -1947,8 +1947,8 @@ def _top_rows(period):
     return ranked[:40]
 
 
-def hyggeren_top(user, period="all", limit=20):
-    """Hyggeren's best rated titles: [{...}] with average and votes."""
+def silotrack_top(user, period="all", limit=20):
+    """SiloTrack's best rated titles: [{...}] with average and votes."""
     from app import people  # noqa: PLC0415
 
     key = f"discover-top-{period}-{timezone.localdate().year}"
@@ -2044,7 +2044,7 @@ GEM_MAX_VOTES_TV = 1500
 def hidden_gems(user, limit=18):
     """Well rated titles in the user's Silo that hardly anyone here watched."""
     ctx = context(user)
-    watched = [f"{m}:{t}" for (m, t), n in _hyggeren_watch_counts().items() if n > 1]
+    watched = [f"{m}:{t}" for (m, t), n in _silotrack_watch_counts().items() if n > 1]
     found = scored_titles(
         user,
         ctx,
@@ -2062,7 +2062,7 @@ def hidden_gems(user, limit=18):
     return cards([t for t, _m in found], ctx, known={t.content_id: m for t, m in found})
 
 
-def _hyggeren_watch_counts():
+def _silotrack_watch_counts():
     key = "discover-watch-counts"
     found = cache.get(key)
     if found is None:

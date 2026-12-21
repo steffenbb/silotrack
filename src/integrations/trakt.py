@@ -121,7 +121,7 @@ def session():
         "Content-Type": "application/json",
         "trakt-api-version": "2",
         "trakt-api-key": client_id(),
-        "User-Agent": "TrackHyggeren",
+        "User-Agent": "SiloTrack",
     })
     return found
 
@@ -232,7 +232,7 @@ def charts_now():
 
 
 def _due(limit):
-    """Content ids to read next: titles someone on Hyggeren tracks first, then the best known."""
+    """Content ids to read next: titles someone on SiloTrack tracks first, then the best known."""
     from integrations import silo_catalog  # noqa: PLC0415
     from users.models import SiloTitle  # noqa: PLC0415
 

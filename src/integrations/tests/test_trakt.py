@@ -135,7 +135,7 @@ class TraktTests(TestCase):
             hot = discover.hot_keys()
         self.assertGreater(hot["movie:1"], hot["tv:9"])
 
-    def test_hidden_titles_lose_only_hyggeren_heat(self, _sleep):
+    def test_hidden_titles_lose_only_silotrack_heat(self, _sleep):
         from app import discover  # noqa: PLC0415
 
         cache.clear()
@@ -146,9 +146,9 @@ class TraktTests(TestCase):
             check = discover.hot_params([("tv", "5"), ("tv", "7"), ("movie", "3")])
         plain = dict(zip(plain["hk"], plain["hw"], strict=True))
         check = dict(zip(check["hk"], check["hw"], strict=True))
-        self.assertEqual(plain["tv:5"], 1.0)  # watched most on Hyggeren
+        self.assertEqual(plain["tv:5"], 1.0)  # watched most on SiloTrack
         self.assertEqual(check["tv:5"], 0.8)  # hidden: Trakt's trending alone
-        self.assertEqual(check["tv:7"], 0.0)  # hidden and only watched on Hyggeren
+        self.assertEqual(check["tv:7"], 0.0)  # hidden and only watched on SiloTrack
         self.assertNotIn("movie:3", check)
 
     def test_watchers_mix_into_popularity(self, _sleep):

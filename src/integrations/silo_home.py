@@ -1,8 +1,8 @@
-"""Home page rows built from Silo and TrackHyggeren data.
+"""Home page rows built from Silo and SiloTrack data.
 
 - New episodes: series the user follows where Silo has the next episode.
 - Rate it: titles the user finished lately and has not rated yet.
-- Popular on Hyggeren: what TrackHyggeren users watched this week, as
+- Popular on SiloTrack: what SiloTrack users watched this week, as
   counts only (never who).
 - Because you watched: TMDB recommendations for the user's recent
   favourites, only titles Silo has and the user has not tracked. Built by a
@@ -265,8 +265,8 @@ def rate(user, media_type, media_pk, score):
 
 
 def popular(limit=POPULAR_SHOWN):
-    """What TrackHyggeren users watched most this week: counts, never who."""
-    cached = cache.get(f"popular-on-hyggeren-2-{limit}")
+    """What SiloTrack users watched most this week: counts, never who."""
+    cached = cache.get(f"popular-on-silotrack-2-{limit}")
     if cached is not None:
         return cached
     since = timezone.now() - POPULAR_WINDOW
@@ -316,7 +316,7 @@ def popular(limit=POPULAR_SHOWN):
                 "kind": pgettext_lazy("media kind", "film") if kind == "movie" else pgettext_lazy("media kind", "serie"),
             },
         )
-    cache.set(f"popular-on-hyggeren-2-{limit}", rows, POPULAR_CACHE)
+    cache.set(f"popular-on-silotrack-2-{limit}", rows, POPULAR_CACHE)
     return rows
 
 

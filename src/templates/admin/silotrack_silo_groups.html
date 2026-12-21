@@ -59,7 +59,7 @@
   {% if not manager %}
     <p class="errornote">
       Der er ikke gemt noget Silo-administratorlogin.
-      <a href="{% url 'admin:trackhyggeren_silo_connection' %}">Gem det under Silo › Forbindelse</a>.
+      <a href="{% url 'admin:silotrack_silo_connection' %}">Gem det under Silo › Forbindelse</a>.
     </p>
   {% elif error %}
     <p class="errornote">Kunne ikke hente fra Silo: {{ error }}</p>
@@ -99,7 +99,7 @@
                       </label>
                       <span></span>
                       <span></span>
-                      <a class="th-own-link" href="{% url 'admin:trackhyggeren_silo_person' member.account_id %}" title="Vælg biblioteker kun for denne person">Egne biblioteker{% if member.account_id in personal %} ✓{% endif %} ›</a>
+                      <a class="th-own-link" href="{% url 'admin:silotrack_silo_person' member.account_id %}" title="Vælg biblioteker kun for denne person">Egne biblioteker{% if member.account_id in personal %} ✓{% endif %} ›</a>
                     </li>
                   {% endfor %}
                 </ul>
@@ -177,7 +177,7 @@
         <p class="th-quiet">Personer med deres egne biblioteker. Hver har en gruppe for sig selv; ret den på personens side.</p>
         {% for row in personal_groups %}
           <p>
-            {% for member in row.members|slice:":1" %}<a href="{% url 'admin:trackhyggeren_silo_person' member.account_id %}"><strong>{{ member.person }}</strong></a>{% empty %}<strong>{{ row.group.name }}</strong>{% endfor %}
+            {% for member in row.members|slice:":1" %}<a href="{% url 'admin:silotrack_silo_person' member.account_id %}"><strong>{{ member.person }}</strong></a>{% empty %}<strong>{{ row.group.name }}</strong>{% endfor %}
             {% if row.members|length > 1 %}<small class="th-quiet">({{ row.members|length }} profiler)</small>{% endif %}:
             {% if row.all_libraries %}<span class="th-pill">Alle biblioteker</span>{% else %}{% for lib in row.libraries %}<span class="th-pill">{{ lib.name }}</span>{% empty %}<span class="th-quiet">ingen biblioteker</span>{% endfor %}{% endif %}
           </p>

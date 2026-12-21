@@ -1,11 +1,11 @@
-"""Syncing watch history between Silo and TrackHyggeren.
+"""Syncing watch history between Silo and SiloTrack.
 
 Three flows share this module:
 
 - Live events: the Silo bridge relays each user's Silo realtime events to
-  TrackHyggeren, and process_event records what they describe.
+  SiloTrack, and process_event records what they describe.
 - Import from Silo: copies the profile's finished movies and episodes into
-  TrackHyggeren with the time Silo recorded them. The same code, run every
+  SiloTrack with the time Silo recorded them. The same code, run every
   few minutes from the last sync point, catches anything the bridge missed.
 - Export to Silo: marks what is watched here as watched in Silo.
 

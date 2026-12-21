@@ -404,10 +404,10 @@ ADMIN_USERNAMES = config("ADMIN_USERNAMES", default="", cast=Csv())
 
 TRACK_TIME = config("TRACK_TIME", default=True, cast=bool)
 
-# TrackHyggeren settings
+# SiloTrack settings
 
 # Name shown in the UI, page titles and the web app manifest
-APP_NAME = config("APP_NAME", default="TrackHyggeren")
+APP_NAME = config("APP_NAME", default="SiloTrack")
 # Display name of the connected Silo server (used in FAQ/templates)
 SERVER_NAME = config("SERVER_NAME", default="Silo")
 
@@ -431,7 +431,7 @@ SILO_DANISH_LIBRARIES = [
     for item in config("SILO_DANISH_LIBRARIES", default="", cast=Csv())
     if item.strip().isdigit()
 ]
-# BookHyggeren: Silo's audiobooks and e-books, same login (welcome mail, Home card)
+# SiloBooks: Silo's audiobooks and e-books, same login (welcome mail, Home card)
 BOOKS_URL = config("BOOKS_URL", default="").rstrip("/")
 # The address Jellyfin apps (Infuse, Moonfin...) connect to; empty uses what Silo reports
 SILO_JELLYFIN_URL = config("SILO_JELLYFIN_URL", default="").rstrip("/")
@@ -439,7 +439,7 @@ SILO_JELLYFIN_URL = config("SILO_JELLYFIN_URL", default="").rstrip("/")
 # Mail through Resend. Without a key, mails are logged and marked failed.
 RESEND_API_KEY = config("RESEND_API_KEY", default="")
 RESEND_WEBHOOK_SECRET = config("RESEND_WEBHOOK_SECRET", default="")
-MAIL_FROM = config("MAIL_FROM", default="TrackHyggeren <noreply@example.com>")
+MAIL_FROM = config("MAIL_FROM", default="SiloTrack <noreply@example.com>")
 MAIL_REPLY_TO = config("MAIL_REPLY_TO", default="")
 # The address links in mails point to
 SITE_URL = config(
@@ -474,11 +474,11 @@ SILO_BRIDGE_SECRET = config(
     default=secret("SILO_BRIDGE_SECRET_FILE", default=""),
 )
 
-# Shared secret BookHyggeren sends with audiobook progress. The endpoint
+# Shared secret SiloBooks sends with audiobook progress. The endpoint
 # answers 404 while it is empty.
-TRACKHYGGEREN_BOOK_SECRET = config(
-    "TRACKHYGGEREN_BOOK_SECRET",
-    default=secret("TRACKHYGGEREN_BOOK_SECRET_FILE", default=""),
+SILOTRACK_BOOK_SECRET = config(
+    "SILOTRACK_BOOK_SECRET",
+    default=secret("SILOTRACK_BOOK_SECRET_FILE", default=""),
 )
 
 SPECTACULAR_ENABLE_SERVE = config(
@@ -493,8 +493,8 @@ SPECTACULAR_LOCAL_SERVER = {
 }
 
 SPECTACULAR_SETTINGS = {
-    "TITLE": "TrackHyggeren API",
-    "DESCRIPTION": "OpenAPI schema for TrackHyggeren's API (based on Yamtrack)",
+    "TITLE": "SiloTrack API",
+    "DESCRIPTION": "OpenAPI schema for SiloTrack's API (based on Yamtrack)",
     "VERSION": "0.1.2",
     "LICENSE": {
         "name": "GNU AFFERO GENERAL PUBLIC LICENSE v3.0",
@@ -781,7 +781,7 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": 60 * 10,  # every 10 minutes
     },
     "silo_collections_all": {
-        "task": "Silo: Hyggeren rows and lists",
+        "task": "Silo: SiloTrack rows and lists",
         # Daily: the shown lists both ways (the rows are made every hour)
         "schedule": crontab(hour=15, minute=47),
     },
@@ -799,7 +799,7 @@ CELERY_BEAT_SCHEDULE = {
     },
     "books_home_rows": {
         "task": "Books: home rows",
-        "schedule": crontab(minute=44),  # hourly: "Lyt eller læs" from BookHyggeren
+        "schedule": crontab(minute=44),  # hourly: "Lyt eller læs" from SiloBooks
     },
     "books_adaptations": {
         "task": "Books: adaptations",

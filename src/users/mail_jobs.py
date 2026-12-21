@@ -70,7 +70,7 @@ def permission_reminders(states):
             message = mail.send(
                 user.email,
                 MailMessage.Kind.PERMISSIONS,
-                _("Log ind på TrackHyggeren for at rette din Silo-forbindelse"),
+                _("Log ind på SiloTrack for at rette din Silo-forbindelse"),
                 "mail/permissions.html",
                 {
                     "login_url": mail.absolute(reverse("account_login")),
@@ -306,7 +306,7 @@ def _send_digest(user, start, end, server_popular=None):
         "preheader": (
             _("%(count)s afsnit og film i ugen") % {"count": stats["total"]}
             if stats["total"]
-            else _("Se hvad de andre på Hyggeren så")
+            else _("Se hvad de andre på SiloTrack så")
         ),
     }
     if month in WRAPPED_MONTHS:
@@ -318,7 +318,7 @@ def _send_digest(user, start, end, server_popular=None):
     return mail.send(
         user.email,
         MailMessage.Kind.DIGEST,
-        _("Din uge på Hyggeren: %(start)s–%(end)s") % {
+        _("Din uge på SiloTrack: %(start)s–%(end)s") % {
             # The month goes on the start too when the week spans two
             "start": formats.date_format(
                 timezone.localtime(start),
@@ -362,11 +362,11 @@ def weekly_digest(now=None):
     return sent
 
 
-# BookHyggeren announcement ------------------------------------------------------
+# SiloBooks announcement ------------------------------------------------------
 
 
 def books_announcement():
-    """Tell everyone with an address once that Hyggeren has audiobooks and e-books.
+    """Tell everyone with an address once that SiloTrack has audiobooks and e-books.
 
     Return how many were sent. Nobody gets it twice: not a user who has it
     already (unless Resend could not take it), and not a second account with
@@ -388,12 +388,12 @@ def books_announcement():
                 mail.send(
                     user.email,
                     MailMessage.Kind.BOOKS,
-                    _("Vidste du, at Hyggeren også har lydbøger og e-bøger?"),
+                    _("Vidste du, at Silo også har lydbøger og e-bøger?"),
                     "mail/books.html",
                     {"name": user.first_name or user.username, "url": settings.BOOKS_URL},
                     user=user,
                 )
             sent += 1
         except Exception:
-            logger.exception("BookHyggeren mail for %s failed", user.username)
+            logger.exception("SiloBooks mail for %s failed", user.username)
     return sent

@@ -150,7 +150,7 @@ def _results_context(user, filters):
 
 
 def books_mood_url(text):
-    """BookHyggeren's search for the tags a mood search names, or None."""
+    """SiloBooks's search for the tags a mood search names, or None."""
     import re  # noqa: PLC0415
 
     from django.conf import settings  # noqa: PLC0415
@@ -250,7 +250,7 @@ def discover_section(request, name):
         period = "year" if request.GET.get("period") == "year" else "all"
         context["period"] = period
         context["periods"] = [("all", _("Altid")), ("year", _("I år"))]
-        context["rows"] = discover.hyggeren_top(user, period)
+        context["rows"] = discover.silotrack_top(user, period)
     elif name == "two":
         friends_list = discover_more.friends_for_two(user)
         wanted = request.GET.get("friend", "")
@@ -686,7 +686,7 @@ def people_search(request):
 
 
 def _book_follows(user):
-    """The authors, series and narrators the user follows in BookHyggeren, when they use it."""
+    """The authors, series and narrators the user follows in SiloBooks, when they use it."""
     from app.models import BookReader  # noqa: PLC0415
     from integrations import book_home  # noqa: PLC0415
 

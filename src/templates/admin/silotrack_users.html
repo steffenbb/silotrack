@@ -24,7 +24,7 @@
             data-tags="{% if not row.email %}nomail {% endif %}{% if row.key_problem %}keyproblem {% endif %}{% if not row.silo_profile_id %}notsilo {% endif %}{% if not row.last_login %}neverin {% endif %}{% if not row.is_active %}off {% endif %}{% if row.silo_inactive %}siloinactive {% endif %}{% if row.is_active and not row.welcomed %}nowelcome{% endif %}">
           <span class="th-item-icon" aria-hidden="true">{{ row.username|slice:":1"|upper }}</span>
           <div class="th-item-main">
-            <a class="th-item-title" href="{% url 'admin:trackhyggeren_account' row.id %}">{{ row.username }}</a>
+            <a class="th-item-title" href="{% url 'admin:silotrack_account' row.id %}">{{ row.username }}</a>
             {% if row.is_superuser %}<small class="th-quiet">admin</small>{% endif %}
             <span class="th-item-sub">
               {% if row.email %}{{ row.email }}{% else %}<span style="color: #fbbf24;">Mangler e-mail</span>{% endif %}
@@ -62,7 +62,7 @@
           <details class="th-menu">
             <summary aria-label="Handlinger for {{ row.username }}">⋯</summary>
             <div class="th-menu-list">
-              <a href="{% url 'admin:trackhyggeren_account' row.id %}">E-mail og adgangskode</a>
+              <a href="{% url 'admin:silotrack_account' row.id %}">E-mail og adgangskode</a>
               {% include "admin/partials/th_user_actions.html" with target=row %}
             </div>
           </details>
@@ -76,7 +76,7 @@
     <div class="module">
       <h2>Kun i Silo</h2>
       <p class="th-quiet" style="margin: 8px 14px;">
-        Folk i Silo-organisationen uden en konto i TrackHyggeren, og invitationer
+        Folk i Silo-organisationen uden en konto i SiloTrack, og invitationer
         der ikke er taget imod endnu.
       </p>
       <ul class="th-list">
@@ -93,7 +93,7 @@
               {% if person.status and person.status != "active" %}<span class="th-chip warn">{{ person.status }}</span>{% endif %}
             </div>
             <div class="th-item-meta">{% if person.last_activity %}Aktiv {{ person.last_activity|date:"j. M" }}{% endif %}</div>
-            <a class="th-item-action button" href="{% url 'admin:trackhyggeren_silo_person' person.account_id %}">Biblioteker</a>
+            <a class="th-item-action button" href="{% url 'admin:silotrack_silo_person' person.account_id %}">Biblioteker</a>
           </li>
         {% endfor %}
         {% for invite in invitations %}

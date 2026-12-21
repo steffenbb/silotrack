@@ -93,7 +93,7 @@ class BuildOverridesTests(SimpleTestCase):
     def test_danish_row_only_in_danish_libraries(self):
         """A Danish row is added to the main libraries, not to e.g. Russian TV.
 
-        (Hyggeren's own "Danske serier" took the preset's place; the rule stays for others.)
+        (SiloTrack's own "Danske serier" took the preset's place; the rule stays for others.)
         """
         page = dict(silo_preset.DEFAULT_PRESET["libraries"]["series"])
         page["rows"] = [*page["rows"], {"recipe": "custom_filter", "title": "Danske serier", "config": {},
@@ -210,7 +210,7 @@ class SmartListTests(SimpleTestCase):
             "home": {"rows": [
                 {"admin": "continue_watching", "title": "Fortsæt med at se"},
                 {"recipe": "trending_on_server", "config": {"window": "24h"},
-                 "title": "Det ser andre på Hyggeren lige nu"},
+                 "title": "Det ser andre på Silo lige nu"},
                 {"recipe": "trending_on_server", "config": {"window": "24h"},
                  "title": "Populært på denne server"},
                 {"recipe": "custom_filter", "title": "Nordisk", "config": {}},
@@ -228,7 +228,7 @@ class SmartListTests(SimpleTestCase):
         self.assertTrue(silo_preset.add_smart_lists(data))
         titles = [row.get("title") for row in data["home"]["rows"]]
         self.assertEqual(len(titles), 5 + 1)
-        self.assertNotIn("Nyt på Hyggeren denne måned", titles)  # retired in December 2026
+        self.assertNotIn("Nyt på Silo denne måned", titles)  # retired in December 2026
         self.assertNotIn("Det ser din husstand", titles)  # retired in December 2026
         self.assertEqual(titles[titles.index("Nordisk") + 1], "Nordic noir")
         for kind in ("movies", "series"):
@@ -242,7 +242,7 @@ class SmartListTests(SimpleTestCase):
         silo_preset.add_smart_lists(data)
         popular = [r for r in data["home"]["rows"] if r.get("recipe") == "trending_on_server"]
         self.assertEqual([r["config"]["window"] for r in popular], ["24h", "30d"])
-        self.assertEqual(popular[1]["title"], "Populært på Hyggeren denne måned")
+        self.assertEqual(popular[1]["title"], "Populært på Silo denne måned")
 
     def test_running_twice_changes_nothing(self):
         """Rows already there are left alone."""
@@ -264,7 +264,7 @@ class RetiredRowTests(SimpleTestCase):
             self.assertNotIn(title, home)
         movies = [row.get("title") for row in silo_preset.DEFAULT_PRESET["libraries"]["movies"]["rows"]]
         series = [row.get("title") for row in silo_preset.DEFAULT_PRESET["libraries"]["series"]["rows"]]
-        # Hyggeren's own "Danske film" / "Danske serier" (newest first) took Silo's place
+        # SiloTrack's own "Danske film" / "Danske serier" (newest first) took Silo's place
         self.assertNotIn("Danske film", movies)
         self.assertNotIn("Danske serier", series)
         self.assertIn("Nye udgivelser", movies)

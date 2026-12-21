@@ -546,7 +546,7 @@ def phase_cards(user, limit=18, *, now=None):
 
 
 def yearly_phases(user, year, limit=6, *, movies=None, episodes=None):
-    """Chronological list of distinct viewing phases in `year`, for Hyggeren Wrapped."""
+    """Chronological list of distinct viewing phases in `year`, for SiloTrack Wrapped."""
     start = timezone.make_aware(timezone.datetime(year, 1, 1))
     end = timezone.make_aware(timezone.datetime(year + 1, 1, 1))
     found = detect_phases(user, start=start, end=end, movies=movies, episodes=episodes)

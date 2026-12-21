@@ -12,7 +12,7 @@ from integrations import silo_onboard
 
 logger = logging.getLogger(__name__)
 
-LABEL = "TrackHyggeren realtime test"
+LABEL = "SiloTrack realtime test"
 SYNC_SCOPES = ["catalog:read", "watch:read", "watch:write", "requests", "notifications"]
 VARIANTS = (
     ("Profilnøgle med sync-rettigheder (som i dag)", True, SYNC_SCOPES),

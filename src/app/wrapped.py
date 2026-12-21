@@ -1,7 +1,7 @@
-"""Hyggeren Wrapped: a user's year in films and series.
+"""SiloTrack Wrapped: a user's year in films and series.
 
-Built from TrackHyggeren's history. Runtimes, genres and countries come from
-the TMDB details TrackHyggeren already has cached; titles without them count
+Built from SiloTrack's history. Runtimes, genres and countries come from
+the TMDB details SiloTrack already has cached; titles without them count
 with an average runtime, so hours are shown as an estimate ("ca.").
 """
 
@@ -258,7 +258,7 @@ def _first_or_last(movies, episodes, *, first):
 
 
 def _percentile(user, start, end, total):
-    """The share of Hyggeren users who watched less than this user."""
+    """The share of SiloTrack users who watched less than this user."""
     if not total:
         return None
     cache_key = f"wrapped-counts-{start.year}"

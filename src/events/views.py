@@ -149,7 +149,7 @@ def download_calendar(_, token: str):
 
     # Create iCalendar object
     cal = icalendar.Calendar()
-    cal.add("prodid", "-//TrackHyggeren//EN")
+    cal.add("prodid", "-//SiloTrack//EN")
     cal.add("version", "2.0")
 
     for release in releases:

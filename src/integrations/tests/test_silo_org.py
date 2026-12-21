@@ -45,7 +45,7 @@ class FakeBloem:
         self.calls.append((method, path, token, body, idempotent))
         if path == "/organizations":
             return {"organizations": [
-                {"id": "org1", "name": "Hyggeren", "membership_role": "admin"},
+                {"id": "org1", "name": "Silo", "membership_role": "admin"},
             ]}
         if path == "/admin/session":
             return {"access_token": "admin-token",
@@ -134,7 +134,7 @@ class OrgSessionTests(TestCase):
             org.connect()
             self.assertEqual(org.token, "admin-token")
         self.login.refresh_from_db()
-        self.assertEqual(self.login.organization_name, "Hyggeren")
+        self.assertEqual(self.login.organization_name, "Silo")
         self.assertIsNotNone(self.login.last_ok_at)
         session_call = next(c for c in self.fake.calls if c[1] == "/admin/session")
         self.assertEqual(session_call[3], {"scope": "organization", "organization_id": "org1"})
@@ -249,12 +249,12 @@ class GroupAdminPageTests(TestCase):
         self.client.force_login(self.admin)
 
     def test_page_asks_for_login_first(self):
-        response = self.client.get(reverse("admin:trackhyggeren_silo_groups"))
+        response = self.client.get(reverse("admin:silotrack_silo_groups"))
         self.assertContains(response, "Der er ikke gemt noget Silo-administratorlogin")
 
     def test_page_hides_disabled_libraries(self):
         save_login()
-        response = self.client.get(reverse("admin:trackhyggeren_silo_groups"))
+        response = self.client.get(reverse("admin:silotrack_silo_groups"))
         self.assertContains(response, "Familie")
         self.assertContains(response, "Serier")
         self.assertContains(response, "Anna")
@@ -263,7 +263,7 @@ class GroupAdminPageTests(TestCase):
     def test_saving_a_group_keeps_its_hidden_libraries(self):
         save_login()
         self.client.post(
-            reverse("admin:trackhyggeren_silo_groups"),
+            reverse("admin:silotrack_silo_groups"),
             {"action": "update", "group_id": "10", "name": "Familie", "library_ids": ["2", "3"]},
         )
         put = next(c for c in self.fake.calls if c[0] == "PUT")
@@ -273,14 +273,14 @@ class GroupAdminPageTests(TestCase):
     def test_all_libraries_sends_none(self):
         save_login()
         self.client.post(
-            reverse("admin:trackhyggeren_silo_groups"),
+            reverse("admin:silotrack_silo_groups"),
             {"action": "create", "name": "Alt", "all_libraries": "on"},
         )
         post = next(c for c in self.fake.calls if c[0] == "POST" and c[1].endswith("/groups"))
         self.assertIsNone(post[3]["library_ids"])
 
     def test_manager_login_is_tested_encrypted_and_never_shown(self):
-        url = reverse("admin:trackhyggeren_silo_connection")
+        url = reverse("admin:silotrack_silo_connection")
         self.client.post(url, {
             "action": "manager_save", "manager_username": "boss", "manager_password": "hemmelig",
         })
@@ -290,7 +290,7 @@ class GroupAdminPageTests(TestCase):
         self.assertEqual(login.saved_by, self.admin)
         page = self.client.get(url)
         self.assertNotContains(page, "hemmelig")
-        create = self.client.get(reverse("admin:trackhyggeren_onboarding"))
+        create = self.client.get(reverse("admin:silotrack_onboarding"))
         self.assertNotContains(create, "hemmelig")
         self.assertContains(create, "Familie")  # The group choice for new users
 
@@ -299,7 +299,7 @@ class GroupAdminPageTests(TestCase):
             "integrations.silo_onboard.sign_in",
             side_effect=silo_org.silo_onboard.SiloLoginError("nej"),
         ):
-            self.client.post(reverse("admin:trackhyggeren_silo_connection"), {
+            self.client.post(reverse("admin:silotrack_silo_connection"), {
                 "action": "manager_save", "manager_username": "boss", "manager_password": "forkert",
             })
         self.assertIsNone(SiloManagerLogin.current())
@@ -323,7 +323,7 @@ class PersonalLibrariesTests(TestCase):
             username="admin", password="pw12345!", is_staff=True, is_superuser=True,  # noqa: S106
         )
         self.client.force_login(self.admin)
-        self.url = reverse("admin:trackhyggeren_silo_person", args=["5"])
+        self.url = reverse("admin:silotrack_silo_person", args=["5"])
 
     def _call(self, path):
         return [c for c in self.fake.calls if c[1] == path]
@@ -373,7 +373,7 @@ class PersonalLibrariesTests(TestCase):
     def test_personal_groups_are_not_offered_as_groups(self):
         self.client.post(self.url, {"action": "save", "library_ids": ["1"]})
         cache.clear()
-        page = self.client.get(reverse("admin:trackhyggeren_silo_groups"))
+        page = self.client.get(reverse("admin:silotrack_silo_groups"))
         self.assertContains(page, "Egne biblioteker")
         self.assertNotContains(page, '<option value="12">')
 

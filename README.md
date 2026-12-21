@@ -1,4 +1,4 @@
-# TrackHyggeren
+# SiloTrack
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
@@ -11,10 +11,10 @@ A heavily customized fork of [FuzzyGrim/Yamtrack](https://github.com/FuzzyGrim/Y
 
 ## Companion Repositories
 
-TrackHyggeren works standalone with Silo and optionally pairs with two companion services:
+SiloTrack works standalone with Silo and optionally pairs with two companion services:
 
-- **[silo-yamtrack-bridge-public](https://github.com/steffenbb/silo-yamtrack-bridge-public)** — lightweight Python sidecar that relays Silo watch activity (realtime WebSocket or 1-minute polling fallback) into TrackHyggeren.
-- **[bookhyggeren-public](https://github.com/steffenbb/bookhyggeren-public)** — audiobook and e-book PWA for Silo that syncs reading/listening progress, wish lists, ratings, friends, recommendations, and screen-adaptation links with TrackHyggeren.
+- **[silo-track-bridge](https://github.com/steffenbb/silo-track-bridge)** — lightweight Python sidecar that relays Silo watch activity (realtime WebSocket or 1-minute polling fallback) into SiloTrack.
+- **[silobooks](https://github.com/steffenbb/silobooks)** — audiobook and e-book PWA for Silo that syncs reading/listening progress, wish lists, ratings, friends, recommendations, and screen-adaptation links with SiloTrack.
 
 ---
 
@@ -36,10 +36,10 @@ Everything from upstream Yamtrack (tracking movies, series, seasons, episodes, a
 
 ### 3. Social, Friends & Year Wrapped
 - **Friends:** Friend requests, privacy toggle for activity visibility, friend profiles with taste-compatibility scores, *You both want to watch* intersections, collaborative lists, and friend title recommendations with personal notes.
-- **Year Wrapped & insights:** Shareable annual Wrapped page (estimated hours, films, episodes, streaks, biggest binge, favourite genres, language share, and book stats when connected to BookHyggeren) alongside time-of-day and month-over-month statistics.
+- **Year Wrapped & insights:** Shareable annual Wrapped page (estimated hours, films, episodes, streaks, biggest binge, favourite genres, language share, and book stats when connected to SiloBooks) alongside time-of-day and month-over-month statistics.
 
-### 4. BookHyggeren Companion Integration
-- Authenticated `/bridge/books/*` API (`TRACKHYGGEREN_BOOK_SECRET`) syncing audiobook and e-book listening/reading progress, wish lists (as *Planned* books), ratings, friends, recommendations, home *Listen or read* cards, and Wikidata/TMDB book-to-screen adaptation links.
+### 4. SiloBooks Companion Integration
+- Authenticated `/bridge/books/*` API (`SILOTRACK_BOOK_SECRET`) syncing audiobook and e-book listening/reading progress, wish lists (as *Planned* books), ratings, friends, recommendations, home *Listen or read* cards, and Wikidata/TMDB book-to-screen adaptation links.
 
 ### 5. Email, Web Push & Onboarding
 - **Resend email integration:** Weekly digest emails, friend request notifications, Silo permission reminders, and onboarding/password-reset emails with Resend delivery-webhook tracking.
@@ -71,13 +71,13 @@ Everything from upstream Yamtrack (tracking movies, series, seasons, episodes, a
 2. **Build and run** with Docker Compose (note: the default `docker-compose.yml` from upstream points to `ghcr.io/fuzzygrim/yamtrack`; build from this repository's `Dockerfile` instead so you run this fork):
 
    ```bash
-   docker build -t trackhyggeren .
+   docker build -t silotrack .
    docker run -d \
-     --name trackhyggeren \
+     --name silotrack \
      --env-file .env \
      -v ./db:/yamtrack/db \
      -p 8000:8000 \
-     trackhyggeren
+     silotrack
    ```
 
    Make sure a Redis instance is reachable at `REDIS_URL` (e.g. via a Compose network alongside `redis:8-alpine`). For PostgreSQL setup, reverse proxy headers, and upstream options, see the [Yamtrack documentation](https://fuzzygrim.github.io/Yamtrack/).
@@ -94,8 +94,8 @@ All settings are configured via environment variables — see [`.env.example`](.
 | **Branding** | `APP_NAME`, `SERVER_NAME`, `HIDDEN_MEDIA_TYPES`, `TRACK_TIME` | Custom app/server names and visible media types |
 | **Admin & Backup** | `ADMIN_ENABLED`, `ADMIN_USERNAMES`, `BACKUP_TOKEN` | Staff admin access and optional `GET /api/v1/backup/` token |
 | **Silo** | `SILO_URL`, `SILO_JELLYFIN_URL`, `SILO_SIGNUP`, `SILO_ONBOARDING`, `SILO_DANISH_LIBRARIES` | Silo server endpoints, signup/onboarding toggles, optional library IDs for Danish preset rows |
-| **Bridge** | `SILO_BRIDGE_SECRET`, `SILO_BRIDGE_STATUS_URL` | Shared secret and status URL for `silo-yamtrack-bridge` |
-| **BookHyggeren** | `BOOKS_URL`, `TRACKHYGGEREN_BOOK_SECRET` | Companion audiobook/e-book app URL and shared secret |
+| **Bridge** | `SILO_BRIDGE_SECRET`, `SILO_BRIDGE_STATUS_URL` | Shared secret and status URL for `silo-track-bridge` |
+| **SiloBooks** | `BOOKS_URL`, `SILOTRACK_BOOK_SECRET` | Companion audiobook/e-book app URL and shared secret |
 | **Discovery & AI** | `TMDB_API`, `TRAKT_CLIENT_ID`, `WORKER_ID`, `WORKER_API`, `WORKER_GATEWAY`, `WORKER_DAILY_NEURONS`, `WORKER_MONTHLY_USD`, `TAGS_SPRINT_DAY` | Metadata providers and optional Cloudflare Workers AI embeddings/tagging |
 | **Email (Resend)** | `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `MAIL_FROM`, `MAIL_REPLY_TO` | Transactional emails, weekly digests, and delivery webhooks |
 

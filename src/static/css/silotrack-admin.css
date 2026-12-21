@@ -1,4 +1,4 @@
-/* TrackHyggeren admin: the app's dark colours, cards and phone layouts.
+/* SiloTrack admin: the app's dark colours, cards and phone layouts.
    Django's admin is themed through its CSS variables; the same values apply
    whichever theme the toggle picks, so the admin always matches the app. */
 
@@ -137,7 +137,7 @@ ul.messagelist li { border-radius: 10px; margin: 0 24px 10px; color: #fff; backg
 #nav-sidebar .module { border-radius: 10px; }
 .toggle-nav-sidebar { background: #1b1e22; border-color: var(--th-line); color: var(--th-quiet); }
 
-/* TrackHyggeren front page tiles */
+/* SiloTrack front page tiles */
 .th-hero { margin-bottom: 22px; }
 .th-hero h1 { margin-bottom: 4px !important; }
 .th-hero p { color: var(--th-quiet); margin: 0; }
@@ -208,7 +208,7 @@ ul.messagelist li { border-radius: 10px; margin: 0 24px 10px; color: #fff; backg
   .th-actions form, .th-actions button { display: inline-block; margin: 2px 0; }
 }
 
-/* Plain buttons in TrackHyggeren's own pages look like the admin's */
+/* Plain buttons in SiloTrack's own pages look like the admin's */
 #content button:not(.toggle-nav-sidebar) {
   background: var(--button-bg);
   color: #fff;

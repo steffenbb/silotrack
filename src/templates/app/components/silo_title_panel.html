@@ -75,7 +75,7 @@
         {% if not r %}
           <p class="text-sm text-gray-400">{% translate "Kunne ikke spørge Silo om titlen lige nu." %}</p>
         {% elif r.needs_login %}
-          <p class="text-sm text-gray-400">{% translate "Vil du ønske titlen? Log ud og ind igen på TrackHyggeren med din Silo-adgangskode, så må TrackHyggeren lave ønsker for dig." %}</p>
+          <p class="text-sm text-gray-400">{% translate "Vil du ønske titlen? Log ud og ind igen på SiloTrack med din Silo-adgangskode, så må SiloTrack lave ønsker for dig." %}</p>
         {% elif r.state %}
           <p class="text-sm text-gray-300">{% if r.mine %}{% translate "Ønsket af dig" %}{% else %}{% translate "Ønsket" %}{% endif %}: <b>{{ r.state_label }}</b></p>
           {% if r.following %}<p class="text-xs text-gray-400">{% translate "Du får besked, når den er klar." %}</p>{% endif %}
@@ -88,7 +88,7 @@
               {% translate "✨ Ønsk denne titel" %}
             </button>
           </form>
-          <p class="text-xs text-gray-400">{% translate "Den bliver hentet til Hyggeren, og du får besked, når den er klar." %}</p>
+          <p class="text-xs text-gray-400">{% translate "Den bliver hentet til Silo, og du får besked, når den er klar." %}</p>
         {% else %}
           <p class="text-sm text-gray-400">{% if r.reason %}{{ r.reason }}{% else %}{% translate "Titlen kan ikke ønskes lige nu." %}{% endif %}</p>
         {% endif %}
