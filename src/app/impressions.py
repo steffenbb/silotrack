@@ -196,9 +196,17 @@ def pooled_row_rates():
         return found
     from django.contrib.auth import get_user_model  # noqa: PLC0415
 
+    user_ids = list(get_user_model().objects.filter(is_active=True).values_list("id", flat=True))
+    keys = [_rows_key(SimpleUser(user_id)) for user_id in user_ids]
+    stored_all = cache.get_many(keys) if keys else {}
+    now = time.time()
     totals = {}
-    for user_id in get_user_model().objects.filter(is_active=True).values_list("id", flat=True):
-        for row, (shown, opened) in row_stats(SimpleUser(user_id)).items():
+    for stored in stored_all.values():
+        if not stored:
+            continue
+        for row, (s_raw, o_raw, when) in stored.items():
+            shown = _faded(s_raw, when, now, ROW_FADE_DAYS)
+            opened = _faded(o_raw, when, now, ROW_FADE_DAYS)
             s, o = totals.get(row, (0.0, 0.0))
             totals[row] = (s + shown, o + min(opened, shown))
     found = {row: o / s for row, (s, o) in totals.items() if s >= POOLED_ENOUGH}

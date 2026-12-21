@@ -588,9 +588,12 @@ def _scoped(user, scope, base, key, skip, memo):
     if base == "occasion":
         return silo_rows_more.occasion(user, skip=skip, media_type=scope)
     if base in (*EXTRA_KINDS, *LIBRARY_ONLY_KINDS):
-        from users.models import SiloCollection  # noqa: PLC0415
+        if base == "listed":
+            from users.models import SiloCollection  # noqa: PLC0415
 
-        home = set(SiloCollection.objects.filter(user=user, kind="listed").values_list("name", flat=True))
+            home = set(SiloCollection.objects.filter(user=user, kind="listed").values_list("name", flat=True))
+        else:
+            home = set()
         found = _extra(user, base, scope, memo, home, skip)
         return found and (found[0], _of_type(found[1], scope))
     if base in ("because", "theme"):
@@ -1107,12 +1110,18 @@ def due_rows(user, current, rows, existing, now=None):
     language = getattr(user, "ui_language", "") or ""
     relabel = cache.get(lang_key) not in (None, language)  # (noted after the sync, _sync_user)
     renew = bool(cache.get(RENEW_KEY.format(user_id=user.id)))  # (cleared after the sync, _sync_user)
+    empty_keys = {
+        row: EMPTY_ROW_KEY.format(user_id=user.id, row=row)
+        for row in rows
+        if current.get(row) is None and _split(row)[0] not in ROTATING
+    }
+    empty_cached = cache.get_many(list(empty_keys.values())) if empty_keys else {}
     for row in rows:
         kind, _key = _split(row)
         link = current.get(row)
         if kind in ROTATING:
             continue  # "Til dig" turns by its window
-        if link is None and cache.get(EMPTY_ROW_KEY.format(user_id=user.id, row=row)):
+        if link is None and empty_keys.get(row) in empty_cached:
             continue  # had nothing a little while ago
         if link is None or not link.silo_id or link.silo_id not in existing or link.error:
             due[row] = "new"

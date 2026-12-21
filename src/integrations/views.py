@@ -514,12 +514,9 @@ def export_csv(request):
 def jellyfin_webhook(request, token):
     """Handle Jellyfin webhook notifications for media playback."""
     try:
-        user = users.models.User.objects.get(token=token)
+        user = users.models.User.objects.get(token=token, is_active=True)
     except ObjectDoesNotExist:
-        logger.warning(
-            "Could not process Jellyfin webhook: Invalid token: %s",
-            token,
-        )
+        logger.warning("Could not process Jellyfin webhook: Invalid or inactive token")
         return HttpResponse(status=401)
 
     # Attach User instance so history_user_id is populated
@@ -529,7 +526,13 @@ def jellyfin_webhook(request, token):
         logger.warning("Missing payload in Jellyfin webhook request")
         return HttpResponse("Missing payload", status=400)
 
-    payload = json.loads(data)
+    try:
+        payload = json.loads(data)
+    except (ValueError, TypeError):
+        logger.warning("Malformed JSON payload in Jellyfin webhook request")
+        return HttpResponse("Invalid payload", status=400)
+    if not isinstance(payload, dict):
+        return HttpResponse("Invalid payload", status=400)
     processor = jellyfin.JellyfinWebhookProcessor()
     processor.process_payload(payload, user)
     return HttpResponse(status=200)
@@ -541,12 +544,9 @@ def jellyfin_webhook(request, token):
 def plex_webhook(request, token):
     """Handle Plex webhook notifications for media playback."""
     try:
-        user = users.models.User.objects.get(token=token)
+        user = users.models.User.objects.get(token=token, is_active=True)
     except ObjectDoesNotExist:
-        logger.warning(
-            "Could not process Plex webhook: Invalid token: %s",
-            token,
-        )
+        logger.warning("Could not process Plex webhook: Invalid or inactive token")
         return HttpResponse(status=401)
 
     # Attach User instance so history_user_id is populated
@@ -562,7 +562,13 @@ def plex_webhook(request, token):
         logger.warning("Missing payload in Plex webhook request")
         return HttpResponse(_("Missing payload"), status=400)
 
-    payload = json.loads(data)
+    try:
+        payload = json.loads(data)
+    except (ValueError, TypeError):
+        logger.warning("Malformed JSON payload in Plex webhook request")
+        return HttpResponse(_("Invalid payload"), status=400)
+    if not isinstance(payload, dict):
+        return HttpResponse(_("Invalid payload"), status=400)
     processor = plex.PlexWebhookProcessor()
     processor.process_payload(payload, user)
     return HttpResponse(status=200)
@@ -574,12 +580,9 @@ def plex_webhook(request, token):
 def emby_webhook(request, token):
     """Handle Emby webhook notifications for media playback."""
     try:
-        user = users.models.User.objects.get(token=token)
+        user = users.models.User.objects.get(token=token, is_active=True)
     except ObjectDoesNotExist:
-        logger.warning(
-            "Could not process Emby webhook: Invalid token: %s",
-            token,
-        )
+        logger.warning("Could not process Emby webhook: Invalid or inactive token")
         return HttpResponse(status=401)
 
     # Attach User instance so history_user_id is populated
@@ -593,7 +596,13 @@ def emby_webhook(request, token):
         logger.warning("Missing payload in Emby webhook request")
         return HttpResponse(_("Missing payload"), status=400)
 
-    payload = json.loads(data)
+    try:
+        payload = json.loads(data)
+    except (ValueError, TypeError):
+        logger.warning("Malformed JSON payload in Emby webhook request")
+        return HttpResponse(_("Invalid payload"), status=400)
+    if not isinstance(payload, dict):
+        return HttpResponse(_("Invalid payload"), status=400)
     processor = emby.EmbyWebhookProcessor()
     processor.process_payload(payload, user)
     return HttpResponse(status=200)

@@ -7,6 +7,7 @@ The password is never sent anywhere but Silo's own login.
 """
 
 import logging
+import threading
 from dataclasses import dataclass
 
 import requests
@@ -16,6 +17,18 @@ from django.utils.translation import gettext as _
 from integrations import silo
 
 logger = logging.getLogger(__name__)
+
+_REAL_REQUEST = requests.request
+_HTTP_LOCAL = threading.local()
+
+
+def _http_session():
+    session = getattr(_HTTP_LOCAL, "session", None)
+    if session is None:
+        session = requests.Session()
+        _HTTP_LOCAL.session = session
+    return session
+
 
 KEY_LABEL = "TrackHyggeren"
 
@@ -43,8 +56,9 @@ def _call(method, path, token=None, profile_id=None, extra_headers=None, **kwarg
     if profile_id:
         headers["X-Profile-Id"] = profile_id
     url = f"{settings.SILO_URL}/api/v2{path}"
+    sender = _http_session().request if requests.request is _REAL_REQUEST else requests.request
     try:
-        return requests.request(
+        return sender(
             method,
             url,
             headers=headers,

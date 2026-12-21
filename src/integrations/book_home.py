@@ -7,6 +7,7 @@ as it was (the last good answer is kept a long while).
 """
 
 import logging
+import threading
 from datetime import timedelta
 
 import requests
@@ -15,6 +16,18 @@ from django.core.cache import cache
 from django.utils import timezone
 
 logger = logging.getLogger(__name__)
+
+_REAL_REQUEST = requests.request
+_HTTP_LOCAL = threading.local()
+
+
+def _http_session():
+    session = getattr(_HTTP_LOCAL, "session", None)
+    if session is None:
+        session = requests.Session()
+        _HTTP_LOCAL.session = session
+    return session
+
 
 TIMEOUT = 8
 ROW_TTL = 60 * 60 * 2  # refreshed every hour by the "Books: home rows" task
@@ -35,8 +48,9 @@ def _call(method, path, **kwargs):
     """The JSON answer, or None when the book app does not answer well."""
     if not _enabled():
         return None
+    sender = _http_session().request if requests.request is _REAL_REQUEST else requests.request
     try:
-        response = requests.request(
+        response = sender(
             method,
             f"{settings.BOOKS_URL}/api/integration/{path}",
             headers={
@@ -72,7 +86,7 @@ def taste(user):
     from integrations import silo_catalog  # noqa: PLC0415
 
     try:
-        ctx = discover.build_context(user)
+        ctx = discover.context(user)
     except Exception:  # noqa: BLE001 - a row from tags alone is still a row
         logger.info("No taste for %s", user.id, exc_info=True)
         return {"tags": [], "liked": []}

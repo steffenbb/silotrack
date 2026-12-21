@@ -13,11 +13,10 @@ import statistics
 logger = logging.getLogger(__name__)
 
 ITEMS = 50
-_VIA = []  # the item path that answered, last first (shown with the audit)
 
 
 def _silo_items(remote, row, library_id):
-    """Content ids of one of Silo's own rows, or an error text."""
+    """(content ids, error text, via path) of one of Silo's own rows."""
     errors = []
     tries = [{"item_limit": ITEMS}, {"limit": ITEMS}, {}]
     if library_id is not None:
@@ -41,10 +40,9 @@ def _silo_items(remote, row, library_id):
             ids += [f"collection:{c.get('id')}" for c in body.get("collections") or [] if c.get("id")]
             ids = [i for i in ids if i]
             if ids:
-                _VIA.append(f"{path.format(s='S', l='L')} {sorted(params)}")
-                return ids[:ITEMS], ""
+                return ids[:ITEMS], "", f"{path.format(s='S', l='L')} {sorted(params)}"
             errors.append(f"{params}: {path.format(s=section, l=library_id)}: empty ({sorted(body)})")
-    return [], "; ".join(dict.fromkeys(e.split(": ", 1)[-1] for e in errors))
+    return [], "; ".join(dict.fromkeys(e.split(": ", 1)[-1] for e in errors)), ""
 
 
 def _facts(user, ids):
@@ -149,6 +147,7 @@ def audit(user, library_id=None):
             collection = str(config.get("user_collection_id") or "")
             link = links.get(collection)
             title = row.get("title") or section.get("title") or row.get("section_type") or ""
+            via = ""
             if link is not None:
                 ids, error, origin = list(link.members or ()), "", f"ours:{link.kind}{':' + link.key if link.key else ''}"
             elif collection:
@@ -158,8 +157,7 @@ def audit(user, library_id=None):
                 except Exception as exc:  # noqa: BLE001 - shown on the page
                     ids, error = [], f"{exc}"[:160]
             else:
-                _VIA.clear()
-                ids, error = _silo_items(remote, row, library_id)
+                ids, error, via = _silo_items(remote, row, library_id)
                 origin = "silo:" + str(row.get("section_type") or section.get("section_type") or "")
             entry = {"title": title, "origin": origin, "ids": ids[:ITEMS], "error": error}
             if link is not None and link.kind not in silo_collections.ROTATING:
@@ -167,8 +165,8 @@ def audit(user, library_id=None):
                 age = silo_collections.row_age(link)
                 entry["age_h"] = round(age, 1) if age is not None else None
                 entry["life_h"] = round(silo_collections.lifetime(link), 1)
-            if _VIA and not origin.startswith("ours:"):
-                entry["via"] = _VIA[-1]
+            if via and not origin.startswith("ours:"):
+                entry["via"] = via
                 entry["section_id"] = row.get("section_id") or row.get("id")
             if error:  # what Silo has for the row, to see why it shows nothing
                 entry["raw"] = {"row": row, "section": section}

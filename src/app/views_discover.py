@@ -235,7 +235,11 @@ def discover_section(request, name):
             HomeDismissal.objects.filter(user=user, kind="collection").values_list("key", flat=True),
         )
         context["rows"] = None if rows is None else [r for r in rows if r["id"] not in hidden]
-        context["next_try"] = int(request.GET.get("try", "0")) + 1
+        try:
+            try_num = int(request.GET.get("try", "0") or 0)
+        except ValueError:
+            try_num = 0
+        context["next_try"] = max(0, try_num) + 1
     elif name == "people":
         context["followed"] = list(FollowedPerson.objects.filter(user=user))
         context["alerts"] = person_alert_cards(user)
@@ -470,7 +474,10 @@ def discover_quick_answer(request):
     from app.models import TastePick  # noqa: PLC0415
 
     skip = [s for s in request.POST.getlist("skip") if s][:40]
-    done = int(request.POST.get("done", "0") or 0)
+    try:
+        done = max(0, int(request.POST.get("done", "0") or 0))
+    except ValueError:
+        done = 0
     content_id = request.POST.get("id", "")
     answer = request.POST.get("answer", "")
     title = silo_catalog.get(content_id) if content_id else None
@@ -855,6 +862,13 @@ def taste_picker(request):
     genre = request.GET.get("genre", "")
     if genre not in discover.GENRES:
         genre = ""
+    from django.utils.http import url_has_allowed_host_and_scheme  # noqa: PLC0415
+
+    next_url = request.GET.get("next") or ""
+    if next_url and not url_has_allowed_host_and_scheme(
+        next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure(),
+    ):
+        next_url = ""
     return render(
         request,
         "app/taste_picker.html",
@@ -865,7 +879,7 @@ def taste_picker(request):
             "picked_count": request.user.taste_picks.count(),
             "tag_choices": _tag_choices(request.user),
             "has_index": silo_catalog.has_index(request.user),
-            "next_url": request.GET.get("next") or "",
+            "next_url": next_url,
         },
     )
 

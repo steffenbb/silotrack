@@ -139,10 +139,14 @@ def _sign_out_all():
             silo_onboard.sign_out(token)
 
 
+_REAL_GET = requests.get
+
+
 def _request(path, params, kind):
+    getter = silo._http_session().get if requests.get is _REAL_GET else requests.get  # noqa: SLF001
     for attempt in range(2):
         token = _token(kind, fresh=attempt > 0)
-        response = requests.get(
+        response = getter(
             f"{settings.SILO_URL}/api/v2{path}",
             headers={"Accept": "application/json", "Authorization": f"Bearer {token}"},
             params={k: v for k, v in params.items() if v is not None},

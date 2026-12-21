@@ -527,15 +527,13 @@ def stored_password(user):
             )
         except Exception:  # noqa: BLE001, S110 - saved under another SECRET
             pass
-    link = (
-        SiloOnboarding.objects.filter(
-            silo_username__iexact=user.silo_username or user.username,
-            revoked=False,
-            expires_at__gt=timezone.now(),
-        )
-        .exclude(password="")
-        .first()
-    )
+    base_qs = SiloOnboarding.objects.filter(
+        revoked=False,
+        expires_at__gt=timezone.now(),
+    ).exclude(password="")
+    link = base_qs.filter(user=user).first()
+    if link is None and user.silo_username:
+        link = base_qs.filter(silo_username__iexact=user.silo_username).first()
     if link is None:
         return None
     try:
@@ -770,12 +768,11 @@ def getting_started(request):
 
                 tasks.silo_collections_all_one.delay(user.id)
         return redirect("getting_started")
-    onboarding = (
-        SiloOnboarding.objects.filter(user=user).first()
-        or SiloOnboarding.objects.filter(
-            silo_username__iexact=user.silo_username or user.username,
+    onboarding = SiloOnboarding.objects.filter(user=user).first()
+    if onboarding is None and user.silo_username:
+        onboarding = SiloOnboarding.objects.filter(
+            silo_username__iexact=user.silo_username,
         ).first()
-    )
     jellyfin = onboarding.jellyfin_details if onboarding else {}
     return render(
         request,

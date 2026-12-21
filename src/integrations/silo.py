@@ -6,6 +6,7 @@ works and stores it for the bridge.
 """
 
 import logging
+import threading
 from collections import OrderedDict
 from dataclasses import dataclass
 
@@ -14,6 +15,18 @@ from cryptography.fernet import InvalidToken
 from django.conf import settings
 
 logger = logging.getLogger(__name__)
+
+_REAL_REQUEST = requests.request
+_HTTP_LOCAL = threading.local()
+
+
+def _http_session():
+    session = getattr(_HTTP_LOCAL, "session", None)
+    if session is None:
+        session = requests.Session()
+        _HTTP_LOCAL.session = session
+    return session
+
 
 TIMEOUT = 15
 
@@ -53,8 +66,9 @@ def _request(method, path, api_key, profile_id=None, **kwargs):
     if profile_id:
         headers["X-Profile-Id"] = profile_id
     url = f"{settings.SILO_URL}/api/v2{path}"
+    sender = _http_session().request if requests.request is _REAL_REQUEST else requests.request
     try:
-        return requests.request(method, url, headers=headers, timeout=TIMEOUT, **kwargs)
+        return sender(method, url, headers=headers, timeout=TIMEOUT, **kwargs)
     except requests.RequestException as exc:
         logger.warning("Could not reach Silo at %s: %s", settings.SILO_URL, exc)
         msg = f"Could not reach Silo at {settings.SILO_URL}. Try again later."

@@ -571,6 +571,7 @@ def disconnect_silo(request):
     """Remove the stored Silo connection; syncing stops on the bridge's next poll."""
     user = request.user
     user.silo_api_key = ""
+    user.silo_password = ""
     user.silo_profile_id = ""
     user.silo_profile_name = ""
     user.silo_connected_at = None
@@ -580,6 +581,7 @@ def disconnect_silo(request):
     user.save(
         update_fields=[
             "silo_api_key",
+            "silo_password",
             "silo_profile_id",
             "silo_profile_name",
             "silo_connected_at",
@@ -620,16 +622,24 @@ def about(request):
 
 @require_POST
 def delete_import_schedule(request):
-    """Delete an import schedule."""
+    """Delete an import schedule owned by the current user."""
+    import json  # noqa: PLC0415
+
     task_name = request.POST.get("task_name")
-    try:
-        task = PeriodicTask.objects.get(
-            name=task_name,
-            kwargs__contains=f'"user_id": {request.user.id}',
-        )
-        task.delete()
+    deleted = False
+    if task_name:
+        for task in PeriodicTask.objects.filter(name=task_name):
+            try:
+                parsed = json.loads(task.kwargs or "{}")
+            except ValueError:
+                continue
+            if isinstance(parsed, dict) and parsed.get("user_id") == request.user.id:
+                task.delete()
+                deleted = True
+                break
+    if deleted:
         messages.success(request, _("Import schedule deleted."))
-    except PeriodicTask.DoesNotExist:
+    else:
         messages.error(request, _("Import schedule not found."))
     return redirect("import_data")
 

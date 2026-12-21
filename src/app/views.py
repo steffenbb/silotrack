@@ -808,9 +808,16 @@ def season_details(request, source, media_id, title, season_number):  # noqa: AR
 @require_POST
 def update_media_score(request, media_type, instance_id):
     """Update the user's score for a media item."""
+    import math  # noqa: PLC0415
+
     media = helpers.get_owned_media_or_404(request, media_type, instance_id)
 
-    score = float(request.POST.get("score"))
+    try:
+        score = float(request.POST.get("score"))
+    except (TypeError, ValueError):
+        return JsonResponse({"success": False, "error": "Invalid score"}, status=400)
+    if not math.isfinite(score) or score < 0 or score > 10:  # noqa: PLR2004
+        return JsonResponse({"success": False, "error": "Score must be between 0 and 10"}, status=400)
     media.score = score
     media.save()
     logger.info(
@@ -827,6 +834,17 @@ def update_media_score(request, media_type, instance_id):
     )
 
 
+def _safe_next_url(request, fallback="/"):
+    from django.utils.http import url_has_allowed_host_and_scheme  # noqa: PLC0415
+
+    candidate = request.POST.get("next") or ""
+    if candidate and url_has_allowed_host_and_scheme(
+        candidate, allowed_hosts={request.get_host()}, require_https=request.is_secure(),
+    ):
+        return candidate
+    return fallback
+
+
 @require_POST
 def sync_metadata(request, source, media_type, media_id, season_number=None):
     """Refresh the metadata for a media item."""
@@ -836,7 +854,7 @@ def sync_metadata(request, source, media_type, media_id, season_number=None):
         return HttpResponse(
             msg,
             status=400,
-            headers={"HX-Redirect": request.POST.get("next", "/")},
+            headers={"HX-Redirect": _safe_next_url(request, "/")},
         )
 
     cache_key = f"{source}_{media_type}_{media_id}"
@@ -932,7 +950,7 @@ def sync_metadata(request, source, media_type, media_id, season_number=None):
         return HttpResponse(
             status=204,
             headers={
-                "HX-Redirect": request.POST["next"],
+                "HX-Redirect": _safe_next_url(request, "/"),
             },
         )
     return helpers.redirect_back(request)
@@ -1008,9 +1026,11 @@ def track_modal(
 @require_POST
 def media_save(request):
     """Save or update media data to the database."""
-    media_id = request.POST["media_id"]
-    source = request.POST["source"]
-    media_type = request.POST["media_type"]
+    media_id = request.POST.get("media_id", "")
+    source = request.POST.get("source", "")
+    media_type = request.POST.get("media_type", "")
+    if media_type not in MediaTypes.values:
+        return HttpResponse("Invalid media type", status=400)
     season_number = request.POST.get("season_number")
     instance_id = request.POST.get("instance_id")
 
@@ -1052,8 +1072,10 @@ def media_save(request):
 @require_POST
 def media_delete(request):
     """Delete media data from the database."""
-    instance_id = request.POST["instance_id"]
-    media_type = request.POST["media_type"]
+    instance_id = request.POST.get("instance_id", "")
+    media_type = request.POST.get("media_type", "")
+    if media_type not in MediaTypes.values:
+        return HttpResponse("Invalid media type", status=400)
     media = helpers.get_owned_media_or_404(request, media_type, instance_id)
     media.delete()
     logger.info("%s deleted successfully.", media)
@@ -1315,12 +1337,16 @@ def history_modal(
 @require_http_methods(["DELETE"])
 def delete_history_record(request, media_type, history_id):
     """Delete a specific history record."""
+    if media_type.lower() not in MediaTypes.values:
+        return HttpResponse(_("Invalid media type"), status=400)
     try:
         historical_model = apps.get_model(
             app_label="app",
             model_name=f"historical{media_type.lower()}",
         )
-
+    except LookupError:
+        return HttpResponse(_("Invalid media type"), status=400)
+    try:
         historical_model.objects.get(
             history_id=history_id,
             history_user=request.user,

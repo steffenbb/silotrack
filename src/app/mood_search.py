@@ -10,6 +10,7 @@ keywords takes over, with Danish mood words turned into the English words
 TMDB uses. The page says so with a small note; it never shows an error.
 """
 
+import functools
 import logging
 import re
 
@@ -192,6 +193,7 @@ TYPO_CUTOFF = 0.8  # how alike a misspelt word must be to a known word ("dokumet
 TYPO_MIN = 5  # shorter words are left alone: too many short words are alike
 
 
+@functools.lru_cache(maxsize=1)
 def _vocabulary():
     from integrations import tags  # noqa: PLC0415
 
@@ -199,7 +201,7 @@ def _vocabulary():
     words |= set(DECADE_WORDS) | set(LENGTH_WORDS) | EPISODE_WORDS
     words |= {str(t["label"]).lower() for t in tags.TAGS.values()}
     words |= {"true", "crime", "krimi", "dokumentar", "historie", "kærlighed", "venskab", "familie"}
-    return {w for w in words if " " not in w}
+    return frozenset(w for w in words if " " not in w)
 
 
 def fix_typos(text):
@@ -324,7 +326,9 @@ def resolve_seed(name, media_type=""):
             f"SELECT content_id, title, title_da, idx, "
             f"greatest(jaro_winkler_similarity(lower(title), $q), "
             f"jaro_winkler_similarity(lower(coalesce(title_da, '')), $q)) AS sim "
-            f"FROM c.titles WHERE 1=1{type_sql} "
+            f"FROM c.titles "
+            f"WHERE (abs(length(title) - length($q)) <= 4 "
+            f"OR (title_da IS NOT NULL AND abs(length(title_da) - length($q)) <= 4)){type_sql} "
             f"ORDER BY sim DESC, coalesce(vote_count, 0) DESC LIMIT 1",
             params,
         )
@@ -414,8 +418,7 @@ def understand(text):
     if rn:
         found["min_rating"] = float(rn.group(1).replace(",", "."))
         work = _strip_span(work, rn)
-    elif _HIGH_RATING_RE.search(work):
-        m = _HIGH_RATING_RE.search(work)
+    elif m := _HIGH_RATING_RE.search(work):
         found["min_rating"] = 7.5
         work = _strip_span(work, m)
 
@@ -649,15 +652,19 @@ def plan(text, *, seed_id="", obscurity=""):
     seed_scores = seed_similar_scores(seed_id) if seed_id else {}
     seed_sql = "0"
     seed_where = ""
+    seed_join = ""
+    join_params = {}
     if seed_scores:
-        ordered_ids = list(seed_scores.keys())
-        params["seed_ids"] = ordered_ids
-        cases = " ".join(
-            f"WHEN t.content_id = '{cid}' THEN {sc:.5f}"
-            for cid, sc in list(seed_scores.items())[:80]
-            if "'" not in cid
+        ordered_items = list(seed_scores.items())
+        params["seed_ids"] = [cid for cid, _sc in ordered_items]
+        top_items = ordered_items[:80]
+        join_params["seed_rank_ids"] = [cid for cid, _sc in top_items]
+        join_params["seed_rank_scores"] = [float(sc) for _cid, sc in top_items]
+        seed_join = (
+            "LEFT JOIN (SELECT unnest(strs($seed_rank_ids)) AS content_id, "
+            "unnest(nums($seed_rank_scores)) AS sc) seed_s ON seed_s.content_id = t.content_id"
         )
-        seed_sql = f"(CASE {cases} ELSE 0 END)" if cases else "0"
+        seed_sql = "coalesce(seed_s.sc, 0)"
         seed_where = "t.content_id IN (SELECT unnest(strs($seed_ids)))"
 
     known_short = _known_and_short(text, obscurity=obscurity)
@@ -674,11 +681,13 @@ def plan(text, *, seed_id="", obscurity=""):
             f"{seed_sql} * 1.4 + {closeness} + {WORD_LIFT} * least(({score}), 12) "
             f"+ {MATCH_NUDGE} * s.exact + {known_short} DESC"
         )
+        join_sql = f"LEFT JOIN c.title_plot mp ON mp.idx = t.idx {seed_join}".strip()
         return {
             "where": where,
             "params": params,
             "order": order,
-            "join": "LEFT JOIN c.title_plot mp ON mp.idx = t.idx",
+            "join": join_sql,
+            "join_params": join_params,
             "simple": False,
         }
     if seed_where and not words:
@@ -686,7 +695,8 @@ def plan(text, *, seed_id="", obscurity=""):
             "where": seed_where,
             "params": params,
             "order": f"{seed_sql} * 100 + s.exact + {known_short} * 10 DESC",
-            "join": "",
+            "join": seed_join,
+            "join_params": join_params,
             "simple": False,
         }
     if seed_where and words:
@@ -694,16 +704,18 @@ def plan(text, *, seed_id="", obscurity=""):
             "where": f"({seed_where} OR ({score}) > 0)",
             "params": params,
             "order": f"{seed_sql} * 40 + ({score}) * 10 + s.match / 10 + {known_short} * 10 DESC",
-            "join": "",
+            "join": seed_join,
+            "join_params": join_params,
             "simple": True,
         }
     if not words:
-        return {"where": "false", "params": {}, "order": "s.exact DESC", "join": "", "simple": True}
+        return {"where": "false", "params": {}, "order": "s.exact DESC", "join": "", "join_params": {}, "simple": True}
     return {
         "where": f"({score}) > 0",
         "params": params,
         "order": f"({score}) * 10 + s.match / 10 + {known_short} * 10 DESC",
         "join": "",
+        "join_params": {},
         "simple": True,
     }
 

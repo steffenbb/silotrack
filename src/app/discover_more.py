@@ -160,9 +160,29 @@ def best_match_cards(user):
     return _cards(best_match(user, ctx), ctx)
 
 
+import threading as _threading
+from collections import OrderedDict as _OrderedDict
+
+_TOP_IDS_LOCK = _threading.Lock()
+_TOP_IDS_CACHE: _OrderedDict = _OrderedDict()
+_TOP_IDS_MAX = 256
+
+
 def _top_ids(user, ctx):
-    """The content ids in "Bedste match til dig" right now."""
-    return [t.content_id for t, _m in best_match(user, ctx)]
+    """The content ids in "Bedste match til dig" right now (memoized per context stamp & rotation slot)."""
+    key = (user.id, getattr(ctx, "stamp", ""), rotation_slot(), discover.MEDIA_SCOPE.get())
+    with _TOP_IDS_LOCK:
+        cached = _TOP_IDS_CACHE.get(key)
+        if cached is not None:
+            _TOP_IDS_CACHE.move_to_end(key)
+            return cached
+    ids = tuple(t.content_id for t, _m in best_match(user, ctx))
+    with _TOP_IDS_LOCK:
+        _TOP_IDS_CACHE[key] = ids
+        _TOP_IDS_CACHE.move_to_end(key)
+        while len(_TOP_IDS_CACHE) > _TOP_IDS_MAX:
+            _TOP_IDS_CACHE.popitem(last=False)
+    return ids
 
 
 def _skip_sql(where, params, skip):
@@ -1657,20 +1677,24 @@ def smart_list_items(user, query, limit=30):
     if filters.where == "missing":
         return []
     ctx = discover.context(user)
-    where, params = discover._where(filters)  # noqa: SLF001
+    plan = (
+        discover.mood_plan(filters.mood, seed_id=filters.seed_id, obscurity=filters.obscurity)
+        if (filters.mood or filters.seed_id)
+        else None
+    )
+    where, params = discover._where(filters, plan=plan)  # noqa: SLF001
     if filters.sort == "random":
         params["seed"] = f"{user.id}-{timezone.localdate()}"
-    join = (
-        discover.mood_plan(filters.mood, seed_id=filters.seed_id, obscurity=filters.obscurity)["join"]
-        if (filters.mood or filters.seed_id) and filters.sort == "match"
-        else ""
-    )
+    use_plan_join = plan is not None and filters.sort == "match"
+    join = plan["join"] if use_plan_join else ""
+    if use_plan_join and plan.get("join_params"):
+        params = {**params, **plan["join_params"]}
     found = discover.scored_titles(
         user,
         ctx,
         where,
         params,
-        order=discover.order_of(filters),
+        order=discover.order_of(filters, plan=plan),
         limit=limit,
         join=join,
     )

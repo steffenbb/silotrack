@@ -34,8 +34,24 @@ WEEKDAYS = [
 DANISH_HINTS = ("denmark", "danmark", "danish", "dansk")
 
 
+PERCENTILE_CACHE_SECONDS = 60 * 60
+
+
+def _metadata_key(media_type, media_id):
+    return f"{Sources.TMDB.value}_{media_type}_{media_id}"
+
+
 def _metadata(media_type, media_id):
-    return cache.get(f"{Sources.TMDB.value}_{media_type}_{media_id}") or {}
+    return cache.get(_metadata_key(media_type, media_id)) or {}
+
+
+def _metadata_many(pairs):
+    """Fetch TMDB metadata for many (media_type, media_id) pairs in one cache.get_many call."""
+    key_for = {(mt, str(mid)): _metadata_key(mt, mid) for mt, mid in pairs}
+    if not key_for:
+        return {}
+    found = cache.get_many(list(set(key_for.values())))
+    return {pair: (found.get(key) or {}) for pair, key in key_for.items()}
 
 
 def _minutes(runtime_text):
@@ -107,8 +123,25 @@ def build(user, year):  # noqa: C901, PLR0915
     per_day = Counter()
     binge = Counter()
 
+    series_counts = Counter()
+    series_items = {}
+    for episode in episodes:
+        tv_item = episode.related_season.related_tv.item
+        series_counts[tv_item.id] += 1
+        series_items[tv_item.id] = tv_item
+        local = timezone.localtime(episode.end_date)
+        per_month[local.month - 1] += 1
+        per_weekday[local.weekday()] += 1
+        per_day[local.date()] += 1
+        binge[(local.date(), tv_item.id)] += 1
+
+    meta_pairs = [(MediaTypes.MOVIE.value, m.item.media_id) for m in movies] + [
+        (MediaTypes.TV.value, tv_item.media_id) for tv_item in series_items.values()
+    ]
+    meta_by_pair = _metadata_many(meta_pairs)
+
     for movie in movies:
-        metadata = _metadata(MediaTypes.MOVIE.value, movie.item.media_id)
+        metadata = meta_by_pair.get((MediaTypes.MOVIE.value, str(movie.item.media_id)), {})
         runtime = _minutes((metadata.get("details") or {}).get("runtime"))
         if runtime is None:
             estimated = True
@@ -122,22 +155,11 @@ def build(user, year):  # noqa: C901, PLR0915
         per_weekday[local.weekday()] += 1
         per_day[local.date()] += 1
 
-    series_counts = Counter()
-    series_items = {}
-    for episode in episodes:
-        tv_item = episode.related_season.related_tv.item
-        series_counts[tv_item.id] += 1
-        series_items[tv_item.id] = tv_item
-        local = timezone.localtime(episode.end_date)
-        per_month[local.month - 1] += 1
-        per_weekday[local.weekday()] += 1
-        per_day[local.date()] += 1
-        binge[(local.date(), tv_item.id)] += 1
     minutes += len(episodes) * EPISODE_MINUTES
     estimated = estimated or bool(episodes)
 
     for tv_id, tv_item in series_items.items():
-        metadata = _metadata(MediaTypes.TV.value, tv_item.media_id)
+        metadata = meta_by_pair.get((MediaTypes.TV.value, str(tv_item.media_id)), {})
         genres.update({genre: series_counts[tv_id] for genre in metadata.get("genres") or []})
         if metadata:
             titles_counted += 1
@@ -205,7 +227,7 @@ def build(user, year):  # noqa: C901, PLR0915
         "first": _first_or_last(movies, episodes, first=True),
         "last": _first_or_last(movies, episodes, first=False),
         "percentile": _percentile(user, start, end, total),
-        "phases": _yearly_phases(user, year),
+        "phases": _yearly_phases(user, year, movies=movies, episodes=episodes),
     }
     if result["percentile"] is not None:
         result["top_percent"] = max(1, 100 - result["percentile"])
@@ -213,10 +235,10 @@ def build(user, year):  # noqa: C901, PLR0915
     return result
 
 
-def _yearly_phases(user, year):
+def _yearly_phases(user, year, *, movies=None, episodes=None):
     from app import phases  # noqa: PLC0415
 
-    return phases.yearly_phases(user, year)
+    return phases.yearly_phases(user, year, movies=movies, episodes=episodes)
 
 
 def _first_or_last(movies, episodes, *, first):
@@ -237,24 +259,32 @@ def _first_or_last(movies, episodes, *, first):
 
 def _percentile(user, start, end, total):
     """The share of Hyggeren users who watched less than this user."""
-    counts = Counter()
-    for row in (
-        Movie.objects.filter(end_date__gte=start, end_date__lt=end)
-        .values("user")
-        .annotate(n=Count("id"))
-    ):
-        counts[row["user"]] += row["n"]
-    for row in (
-        Episode.objects.filter(end_date__gte=start, end_date__lt=end)
-        .values("related_season__user")
-        .annotate(n=Count("id"))
-    ):
-        counts[row["related_season__user"]] += row["n"]
-    active_users = get_user_model().objects.filter(is_active=True).count()
-    if active_users < 3 or not total:  # noqa: PLR2004
+    if not total:
+        return None
+    cache_key = f"wrapped-counts-{start.year}"
+    cached_counts = cache.get(cache_key)
+    if cached_counts is None:
+        counts = Counter()
+        for row in (
+            Movie.objects.filter(end_date__gte=start, end_date__lt=end)
+            .values("user")
+            .annotate(n=Count("id"))
+        ):
+            counts[row["user"]] += row["n"]
+        for row in (
+            Episode.objects.filter(end_date__gte=start, end_date__lt=end)
+            .values("related_season__user")
+            .annotate(n=Count("id"))
+        ):
+            counts[row["related_season__user"]] += row["n"]
+        active_users = get_user_model().objects.filter(is_active=True).count()
+        cached_counts = (dict(counts), active_users)
+        cache.set(cache_key, cached_counts, PERCENTILE_CACHE_SECONDS)
+    counts, active_users = cached_counts
+    if active_users < 3:  # noqa: PLR2004
         return None
     below = sum(1 for uid, n in counts.items() if uid != user.id and n < total)
-    below += active_users - len(counts)  # Users who watched nothing
+    below += max(0, active_users - len(counts))  # Users who watched nothing
     return min(99, round(100 * below / max(active_users - 1, 1)))
 
 

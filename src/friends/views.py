@@ -50,7 +50,14 @@ def send_request(request, user_id):
         messages.success(request, _("Du og %(name)s er nu venner.") % {"name": services.display_name(other)})
     elif friendship is not None:
         messages.success(request, _("Anmodning sendt til %(name)s.") % {"name": other.username})
-    return redirect(request.POST.get("next") or reverse("friends"))
+    from django.utils.http import url_has_allowed_host_and_scheme  # noqa: PLC0415
+
+    next_url = request.POST.get("next") or ""
+    if not next_url or not url_has_allowed_host_and_scheme(
+        next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure(),
+    ):
+        next_url = reverse("friends")
+    return redirect(next_url)
 
 
 @require_POST
@@ -82,7 +89,14 @@ def answer_request(request, friendship_id):
                 f'<a href="{url}" class="underline">Se {escape(name)}s side</a></p>',
             )
         return HttpResponse("")
-    return redirect(request.POST.get("next") or reverse("friends"))
+    from django.utils.http import url_has_allowed_host_and_scheme  # noqa: PLC0415
+
+    next_url = request.POST.get("next") or ""
+    if not next_url or not url_has_allowed_host_and_scheme(
+        next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure(),
+    ):
+        next_url = reverse("friends")
+    return redirect(next_url)
 
 
 @require_POST

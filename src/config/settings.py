@@ -122,7 +122,6 @@ INSTALLED_APPS = [
     "lists",
     "users",
     "friends",
-    "debug_toolbar",
     "django_celery_beat",
     "django_celery_results",
     "django_select2",
@@ -153,7 +152,6 @@ REST_FRAMEWORK = {
 APPEND_SLASH = True
 
 MIDDLEWARE = [
-    "debug_toolbar.middleware.DebugToolbarMiddleware",
     # How long each page takes on the server, for the admin health page
     "app.timing.TimingMiddleware",
     "django.middleware.security.SecurityMiddleware",
@@ -175,6 +173,10 @@ MIDDLEWARE = [
     # Convert HTML 404s for API requests into JSON responses
     "api.middleware.ApiJsonErrorMiddleware",
 ]
+
+if DEBUG:
+    INSTALLED_APPS.append("debug_toolbar")
+    MIDDLEWARE.insert(0, "debug_toolbar.middleware.DebugToolbarMiddleware")
 
 YAMTRACK_AUTO_LOGIN_USERNAME = config("YAMTRACK_AUTO_LOGIN_USERNAME", default=None)
 if YAMTRACK_AUTO_LOGIN_USERNAME:

@@ -46,13 +46,13 @@ def _drop_rebuilt(path):
         copy.close()
 
 
-def _stream_and_delete(path):
+def _stream_and_delete(path, workdir):
     try:
         with open(path, "rb") as backup:  # noqa: PTH123
             while chunk := backup.read(CHUNK):
                 yield chunk
     finally:
-        os.remove(path)  # noqa: PTH107
+        shutil.rmtree(workdir, ignore_errors=True)
 
 
 def _has_backup_token(request):
@@ -116,7 +116,7 @@ class BackupView(drf_views.APIView):
 
         name = f"trackhyggeren-{timezone.localtime():%Y-%m-%d}.sqlite3.gz"
         response = StreamingHttpResponse(
-            _stream_and_delete(gz_path),
+            _stream_and_delete(gz_path, workdir),
             content_type="application/gzip",
         )
         response["Content-Disposition"] = f'attachment; filename="{name}"'

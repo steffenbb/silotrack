@@ -64,15 +64,24 @@ def search(user, query):
     query = (query or "").strip()
     if len(query) < SEARCH_MIN:
         return []
-    found = (
+    found = list(
         get_user_model()
         .objects.filter(username__icontains=query, is_active=True)
         .exclude(id=user.id)
-        .order_by("username")[:SEARCH_LIMIT]
+        .order_by("username")[:SEARCH_LIMIT],
     )
+    if not found:
+        return []
+    other_ids = [other.id for other in found]
+    relations = {}
+    for friendship in Friendship.objects.filter(
+        Q(from_user=user, to_user_id__in=other_ids) | Q(from_user_id__in=other_ids, to_user=user),
+    ):
+        other_id = friendship.to_user_id if friendship.from_user_id == user.id else friendship.from_user_id
+        relations[other_id] = friendship
     results = []
     for other in found:
-        friendship = Friendship.between(user, other)
+        friendship = relations.get(other.id)
         if friendship is None:
             state = "none"
         elif friendship.status == Friendship.Status.ACCEPTED:

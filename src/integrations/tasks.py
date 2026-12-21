@@ -381,15 +381,14 @@ def silo_sync_requested():
     if not cache.add(REQUESTED_RUNNING_KEY, "1", timeout=10 * 60):
         return "already running"
     try:
-        users = get_user_model().objects.exclude(silo_api_key="")
-        users = users.exclude(silo_profile_id="")
-        asked = []
-        for user in users:
-            key = silo_sync_queued_key(user.id)
-            if cache.get(key) is None:
-                continue
-            cache.delete(key)
-            asked.append(user)
+        users = list(
+            get_user_model().objects.exclude(silo_api_key="").exclude(silo_profile_id=""),
+        )
+        key_for = {user.id: silo_sync_queued_key(user.id) for user in users}
+        queued = cache.get_many(list(key_for.values())) if key_for else {}
+        asked = [user for user in users if key_for[user.id] in queued]
+        if asked:
+            cache.delete_many([key_for[user.id] for user in asked])
         from integrations import silo_health  # noqa: PLC0415
 
         asked = silo_health.usable(asked)
@@ -968,7 +967,8 @@ def _rows_for_you(discover_more, silo_collections):
     # Each user's done mark is kept as soon as they are done: a run that is
     # stopped half way (a deploy) leaves the rest to the next
     done_keys = {user.id: f"silo-rows-done:{slot}:{user.id}" for user in everyone}
-    done = {uid for uid, key in done_keys.items() if key in cache.get_many(list(done_keys.values()))}
+    cached_done = cache.get_many(list(done_keys.values())) if done_keys else {}
+    done = {uid for uid, key in done_keys.items() if key in cached_done}
     active = silo_collections.active_users([user.id for user in everyone])
     recent = silo_collections.active_users([user.id for user in everyone], days=silo_collections.PACE_QUIET_DAYS)
     # Each user at their own pace: every hour around the hours they watch, every

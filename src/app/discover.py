@@ -21,8 +21,9 @@ import contextvars
 import logging
 import math
 import random
+import threading
 import uuid
-from collections import Counter, defaultdict
+from collections import Counter, OrderedDict, defaultdict
 from dataclasses import MISSING, dataclass, field, fields
 from datetime import timedelta
 
@@ -404,7 +405,8 @@ def build_context(user, leave_out=frozenset()):
     rows += [(media_type, str(tmdb_id), "pick", None, None) for media_type, tmdb_id in picks]
     # Silo's favourites (a heart on the TV) count as liked now: they have no date
     silo_liked = _silo_favourites(user)
-    rows += [(m, t, "silo", None, None) for m, t in silo_liked if (m, t) not in {(r[0], r[1]) for r in rows}]
+    seen_rows = {(r[0], r[1]) for r in rows}
+    rows += [(m, t, "silo", None, None) for m, t in silo_liked if (m, t) not in seen_rows]
     index = silo_catalog.lookup_many((m, t) for m, t, *_rest in rows)
     pace = taste_model.series_pace(user)
     for media_type, tmdb_id, status, score, when in rows:
@@ -488,9 +490,11 @@ def build_context(user, leave_out=frozenset()):
         # The simple taste above still works without the model
         logger.exception("Taste model for %s", user.id)
     # Kinds of stories picked in "Din smag": they count from the first visit
-    ctx.taste = with_picked_tags(ctx.taste or {}, picked_tags(user), len(ctx.signals or ()))
+    picked = picked_tags(user)
+    signal_count = len(ctx.signals or ())
+    ctx.taste = with_picked_tags(ctx.taste or {}, picked, signal_count)
     if ctx.taste_tv:
-        ctx.taste_tv = with_picked_tags(ctx.taste_tv, picked_tags(user), len(ctx.signals or ()))
+        ctx.taste_tv = with_picked_tags(ctx.taste_tv, picked, signal_count)
     return ctx
 
 
@@ -1500,7 +1504,7 @@ class Filters:
         return self.query(page=self.page)
 
 
-def _where(filters):
+def _where(filters, *, plan=None):
     """(SQL condition on t and s, params) for the filters."""
     parts, params = ["t.image <> ''"], {}
     if not filters.seen:
@@ -1564,7 +1568,8 @@ def _where(filters):
         parts.append("t.content_id <> $seed_id")
         params["seed_id"] = filters.seed_id
     if filters.mood or filters.seed_id:
-        plan = mood_plan(filters.mood, seed_id=filters.seed_id, obscurity=filters.obscurity)
+        if plan is None:
+            plan = mood_plan(filters.mood, seed_id=filters.seed_id, obscurity=filters.obscurity)
         parts.append(f"({plan['where']})")
         params.update(plan["params"])
     if filters.theme in THEME_WHERE:
@@ -1644,7 +1649,8 @@ def _clean_mood(text):
     return mood_search.clean(text)
 
 
-_MOOD_PLANS = {}
+_MOOD_PLANS_LOCK = threading.Lock()
+_MOOD_PLANS: OrderedDict = OrderedDict()
 
 
 def mood_plan(text, *, seed_id="", obscurity=""):
@@ -1655,19 +1661,26 @@ def mood_plan(text, *, seed_id="", obscurity=""):
 
     store = catalog_store.get()
     key = (text, seed_id, obscurity, store.name if store else None, int(time.time() // 60))
-    found = _MOOD_PLANS.get(key)
-    if found is None:
-        found = mood_search.plan(text, seed_id=seed_id, obscurity=obscurity)
-        if len(_MOOD_PLANS) > 200:  # noqa: PLR2004
-            _MOOD_PLANS.clear()
+    with _MOOD_PLANS_LOCK:
+        found = _MOOD_PLANS.get(key)
+        if found is not None:
+            _MOOD_PLANS.move_to_end(key)
+            return found
+    found = mood_search.plan(text, seed_id=seed_id, obscurity=obscurity)
+    with _MOOD_PLANS_LOCK:
         _MOOD_PLANS[key] = found
+        _MOOD_PLANS.move_to_end(key)
+        while len(_MOOD_PLANS) > 200:  # noqa: PLR2004
+            _MOOD_PLANS.popitem(last=False)
     return found
 
 
-def order_of(filters):
+def order_of(filters, *, plan=None):
     """The ORDER BY of the filters' results."""
     if (filters.mood or filters.seed_id) and filters.sort == "match":
-        return mood_plan(filters.mood, seed_id=filters.seed_id, obscurity=filters.obscurity)["order"]
+        if plan is None:
+            plan = mood_plan(filters.mood, seed_id=filters.seed_id, obscurity=filters.obscurity)
+        return plan["order"]
     if filters.obscurity == "hidden" and filters.sort == "match":
         return (
             "s.exact * 0.5 + 60 * (1.0 - least(1.0, ln(1 + greatest(coalesce(t.vote_count, 0), 0)) / ln(10001)))"
@@ -1762,23 +1775,29 @@ ORDERS = {
 def results(user, filters):
     """(cards on this page, how many in all) for the user's Silo titles."""
     ctx = context(user)
-    where, params = _where(filters)
+    plan = (
+        mood_plan(filters.mood, seed_id=filters.seed_id, obscurity=filters.obscurity)
+        if (filters.mood or filters.seed_id)
+        else None
+    )
+    where, params = _where(filters, plan=plan)
     total = scored_count(user, ctx, where, params)
+    title_params = dict(params)
     if filters.sort == "random":
-        params["seed"] = f"{user.id}-{timezone.localdate()}"
+        title_params["seed"] = f"{user.id}-{timezone.localdate()}"
+    use_plan_join = plan is not None and filters.sort == "match"
+    join = plan["join"] if use_plan_join else ""
+    if use_plan_join and plan.get("join_params"):
+        title_params.update(plan["join_params"])
     found = scored_titles(
         user,
         ctx,
         where,
-        params,
-        order=order_of(filters),
+        title_params,
+        order=order_of(filters, plan=plan),
         limit=PAGE_SIZE,
         offset=(filters.page - 1) * PAGE_SIZE,
-        join=(
-            mood_plan(filters.mood, seed_id=filters.seed_id, obscurity=filters.obscurity)["join"]
-            if (filters.mood or filters.seed_id) and filters.sort == "match"
-            else ""
-        ),
+        join=join,
     )
     return cards([t for t, _m in found], ctx, known={t.content_id: m for t, m in found}), total
 

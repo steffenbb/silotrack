@@ -84,8 +84,9 @@ def _bloem(method, path, token, body=None, *, idempotent=False):
     if idempotent:
         headers["Idempotency-Key"] = str(uuid.uuid4())
     url = f"{settings.SILO_URL}/api/bloem/v2{path}"
+    sender = silo._http_session().request if requests.request is silo._REAL_REQUEST else requests.request  # noqa: SLF001
     try:
-        response = requests.request(
+        response = sender(
             method,
             url,
             headers=headers,

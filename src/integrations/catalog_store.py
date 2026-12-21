@@ -766,8 +766,12 @@ class Store:
 
     def remember(self, user_id, mkey, value):
         """Keep a find() answer found another way (a batch lookup)."""
+        key = (user_id, mkey)
         with self._lock:
-            self._found[(user_id, mkey)] = value
+            self._found[key] = value
+            self._found.move_to_end(key)
+            while len(self._found) > 5000:  # noqa: PLR2004
+                self._found.popitem(last=False)
 
     def table(self, name, stamp, sql, params=None):
         """A table in this process' memory, made by sql unless it is there for stamp.

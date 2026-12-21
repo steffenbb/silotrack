@@ -99,28 +99,34 @@ def _lang_from_metadata(metadata):
     return ""
 
 
-def _watch_events(user, *, start=None, end=None):
+def _watch_events(user, *, start=None, end=None, movies=None, episodes=None):
     """Completed movie watches and per-day TV series sittings, enriched with catalog/TMDB metadata."""
     from app import wrapped  # noqa: PLC0415
 
-    movies_qs = Movie.objects.filter(user=user, end_date__isnull=False).select_related("item")
-    episodes_qs = Episode.objects.filter(
-        related_season__user=user, end_date__isnull=False,
-    ).select_related("item", "related_season__related_tv__item")
-    if start is not None:
-        movies_qs = movies_qs.filter(end_date__gte=start)
-        episodes_qs = episodes_qs.filter(end_date__gte=start)
-    if end is not None:
-        movies_qs = movies_qs.filter(end_date__lt=end)
-        episodes_qs = episodes_qs.filter(end_date__lt=end)
+    if movies is None:
+        movies_qs = Movie.objects.filter(user=user, end_date__isnull=False).select_related("item")
+        if start is not None:
+            movies_qs = movies_qs.filter(end_date__gte=start)
+        if end is not None:
+            movies_qs = movies_qs.filter(end_date__lt=end)
+        movies = movies_qs.order_by("end_date")
+    if episodes is None:
+        episodes_qs = Episode.objects.filter(
+            related_season__user=user, end_date__isnull=False,
+        ).select_related("item", "related_season__related_tv__item")
+        if start is not None:
+            episodes_qs = episodes_qs.filter(end_date__gte=start)
+        if end is not None:
+            episodes_qs = episodes_qs.filter(end_date__lt=end)
+        episodes = episodes_qs.order_by("end_date")
 
     raw = []
-    for movie in movies_qs.order_by("end_date"):
+    for movie in movies:
         day = timezone.localtime(movie.end_date).date()
         raw.append(("movie", str(movie.item.media_id), movie.item.title, day))
 
     seen_sittings = set()
-    for episode in episodes_qs.order_by("end_date"):
+    for episode in episodes:
         tv_item = episode.related_season.related_tv.item
         day = timezone.localtime(episode.end_date).date()
         sitting = (str(tv_item.media_id), day)
@@ -137,6 +143,13 @@ def _watch_events(user, *, start=None, end=None):
         catalog_index = silo_catalog.lookup_many((m, mid) for m, mid, _t, _d in raw)
     except Exception:  # noqa: BLE001 - fallback to cached TMDB metadata
         logger.debug("Catalog lookup unavailable for viewing phases", exc_info=True)
+
+    missing_pairs = [
+        (MediaTypes.MOVIE.value if m == "movie" else MediaTypes.TV.value, mid)
+        for m, mid, _t, _d in raw
+        if (m, mid) not in catalog_index
+    ]
+    meta_by_pair = wrapped._metadata_many(missing_pairs) if missing_pairs else {}  # noqa: SLF001
 
     events = []
     for media_type, media_id, title_text, day in raw:
@@ -159,7 +172,7 @@ def _watch_events(user, *, start=None, end=None):
             )
             continue
         mt = MediaTypes.MOVIE.value if media_type == "movie" else MediaTypes.TV.value
-        meta = wrapped._metadata(mt, media_id)  # noqa: SLF001
+        meta = meta_by_pair.get((mt, media_id), {})
         events.append(
             _WatchEvent(
                 media_type=media_type,
@@ -429,12 +442,12 @@ def _merge_adjacent(phases):
     return merged
 
 
-def detect_phases(user, *, start=None, end=None, now=None):
+def detect_phases(user, *, start=None, end=None, now=None, movies=None, episodes=None):
     """Detect all viewing phases for a user in [start, end], sorted chronologically.
 
     A phase is marked active=True iff its last watch is within WINDOW_DAYS of `now`.
     """
-    events = _watch_events(user, start=start, end=end)
+    events = _watch_events(user, start=start, end=end, movies=movies, episodes=episodes)
     if len(events) < MIN_TITLES:
         return []
 
@@ -532,11 +545,11 @@ def phase_cards(user, limit=18, *, now=None):
     }
 
 
-def yearly_phases(user, year, limit=6):
+def yearly_phases(user, year, limit=6, *, movies=None, episodes=None):
     """Chronological list of distinct viewing phases in `year`, for Hyggeren Wrapped."""
     start = timezone.make_aware(timezone.datetime(year, 1, 1))
     end = timezone.make_aware(timezone.datetime(year + 1, 1, 1))
-    found = detect_phases(user, start=start, end=end)
+    found = detect_phases(user, start=start, end=end, movies=movies, episodes=episodes)
     if not found:
         return []
     # Keep the most substantial phases if a heavy viewer had more than `limit`

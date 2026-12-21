@@ -14,8 +14,8 @@ worker_class = "gthread"
 # more catalog query slots (integrations.catalog_store) use the cores instead.
 threads = int(os.environ.get("GUNICORN_THREADS", "12"))
 timeout = 200
-max_requests = 500
-max_requests_jitter = 10
+max_requests = int(os.environ.get("GUNICORN_MAX_REQUESTS", "10000"))
+max_requests_jitter = int(os.environ.get("GUNICORN_MAX_REQUESTS_JITTER", "1000"))
 
 accesslog = "-"
 errorlog = "-"
