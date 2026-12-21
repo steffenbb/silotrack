@@ -1,0 +1,51 @@
+{% load i18n l10n %}
+{# Why a title is suggested: added to the page over everything, removes itself when closed #}
+<div x-data="{ open: true }" x-show="open" x-transition.opacity @keydown.escape.window="open = false; setTimeout(() => $el.remove(), 200)"
+     class="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-6"
+     @click.self="open = false; setTimeout(() => $el.remove(), 200)">
+  <div class="w-full sm:max-w-md max-h-[85vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-[#1f2328] ring-1 ring-white/10 shadow-2xl p-5">
+    <div class="flex items-start gap-4">
+      {% if t.image %}<img src="{{ t.image }}" alt="" class="w-16 rounded-lg ring-1 ring-white/10" style="aspect-ratio: 2 / 3;">{% endif %}
+      <div class="min-w-0 flex-1">
+        <p class="text-xs uppercase tracking-wide text-gray-500">{% translate "Hvorfor dette forslag?" %}</p>
+        <a href="{{ t.url }}" class="block text-lg font-bold text-white leading-tight hover:text-indigo-300">{{ t.title }}</a>
+        <p class="mt-1 text-2xl font-bold {% if why.match >= 80 %}text-emerald-400{% elif why.match >= 65 %}text-lime-300{% else %}text-gray-200{% endif %}">{% blocktranslate with m=why.match %}{{ m }}% match{% endblocktranslate %}</p>
+      </div>
+      <button type="button" class="w-8 h-8 grid place-items-center rounded-full text-gray-400 hover:text-white hover:bg-white/10 cursor-pointer" @click="open = false; setTimeout(() => $el.closest('[x-data]').remove(), 200)" aria-label="{% translate 'Luk' %}">{% include "app/icons/x.svg" with classes="w-4 h-4" %}</button>
+    </div>
+    <div hx-get="{% url 'discover_why_sentence' %}?id={{ t.content_id|urlencode }}" hx-trigger="load" hx-swap="outerHTML"></div>
+    <ul class="mt-4 space-y-2 text-sm text-gray-200">
+      {% if why.also %}
+        <li class="flex gap-2"><span class="text-indigo-300">●</span><span>{% blocktranslate with title=why.also.title %}Folk, der kunne lide <strong class="text-white">{{ title }}</strong>, kunne også lide den{% endblocktranslate %}</span></li>
+      {% endif %}
+      {% if why.like %}
+        <li class="flex gap-2"><span class="text-indigo-300">●</span><span>{% blocktranslate with title=why.like.title %}Den minder om <strong class="text-white">{{ title }}</strong>, som du kunne lide{% endblocktranslate %}</span></li>
+      {% endif %}
+      {% if why.points %}
+        <li class="flex gap-2"><span class="text-indigo-300">●</span><span>{% translate "Det du plejer at kunne lide:" %} {{ why.points|join:", " }}</span></li>
+      {% endif %}
+      {% if why.friends %}
+        <li class="flex gap-2"><span class="text-amber-300">●</span><span>{% blocktranslate with names=why.friends.names|join:", " avg=why.friends.avg %}{{ names }} gav den ★ {{ avg }}{% endblocktranslate %}</span></li>
+      {% endif %}
+      {% if why.rating %}
+        <li class="flex gap-2"><span class="text-yellow-300">●</span><span>{% blocktranslate with rating=why.rating votes=why.votes %}★ {{ rating }} på TMDB ({{ votes }} stemmer){% endblocktranslate %}</span></li>
+      {% endif %}
+      {% if not why.like and not why.also and not why.points and not why.friends %}
+        <li class="text-gray-400">{% translate "Vi kender ikke din smag godt nok endnu, så det er mest titlens bedømmelse. Tag den hurtige smagstest under Din smag." %}</li>
+      {% endif %}
+    </ul>
+    <div class="mt-5 flex flex-wrap gap-2">
+      {% include "app/components/discover_like_button.html" with picked=why.picked media_type=t.media_type tmdb_id=t.tmdb_id title=t.title %}
+      {# Ikke for mig: the card on the page goes too #}
+      <button type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white/5 ring-1 ring-white/10 text-sm font-semibold text-gray-200 hover:bg-white/10 cursor-pointer"
+              hx-post="{% url 'discover_hide' %}" hx-swap="none"
+              hx-vals='{"media_type": "{{ t.media_type }}", "tmdb_id": "{{ t.tmdb_id }}", "title": "{{ t.title|escapejs }}", "image": "{{ t.image }}", "quiet": "1"}'
+              hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+              hx-on:click="document.querySelectorAll('#dc-{{ t.content_id }}').forEach((e) => e.remove())"
+              @click="open = false; setTimeout(() => $el.closest('[x-data]').remove(), 1500)">
+        {% include "app/icons/eye-off.svg" with classes="w-4 h-4" %}{% translate "Ikke for mig" %}
+      </button>
+      <a href="{{ t.play_url }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white text-gray-900 text-sm font-bold hover:bg-indigo-100">{% include "app/icons/play.svg" with classes="w-4 h-4" %}{% if t.is_movie %}{% translate "Afspil" %}{% else %}{% translate "Åbn i Silo" %}{% endif %}</a>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,23 @@
+{% load i18n %}
+{# Home: what friends watched in the last two weeks; empty without friends who share #}
+{% if rows %}
+  <div>
+    <h2 class="text-lg font-semibold mb-1">{% translate "Dine venner ser" %}</h2>
+    <p class="text-sm text-gray-400 mb-3">{% translate "Det, dine venner har set de seneste to uger." %}</p>
+    <div class="flex gap-3 overflow-x-auto pb-2" style="scroll-snap-type: x mandatory;">
+      {% for row in rows %}
+        <a href="{{ row.url }}" class="shrink-0 rounded-lg bg-[#2a2f35] overflow-hidden hover:bg-[#343a40] transition-colors"
+           style="width: 130px; scroll-snap-align: start;">
+          <div class="bg-[#39404b]" style="aspect-ratio: 2 / 3;">
+            {% if row.item.image %}<img src="{{ row.item.image }}" alt="" loading="lazy" class="w-full h-full object-cover">{% endif %}
+          </div>
+          <div class="p-2">
+            <p class="text-sm font-medium text-white truncate">{{ row.item.title }}</p>
+            <p class="text-xs text-indigo-300 truncate" title="{{ row.names|join:', ' }}">{{ row.who }}</p>
+            <p class="text-xs text-gray-400 truncate">{% if row.episodes %}{% blocktranslate with count=row.episodes %}{{ count }} afsnit{% endblocktranslate %} · {% endif %}{% blocktranslate with ago=row.when|timesince %}for {{ ago }} siden{% endblocktranslate %}</p>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}

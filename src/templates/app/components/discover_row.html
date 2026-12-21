@@ -1,0 +1,6 @@
+{# A swipeable row of discovery cards #}
+<div class="th-row flex gap-3 overflow-x-auto pb-3 -mx-4 px-4 sm:mx-0 sm:px-0">
+  {% for c in cards %}
+    <div class="shrink-0 w-[132px] sm:w-[150px]">{% include "app/components/discover_card.html" %}</div>
+  {% endfor %}
+</div>

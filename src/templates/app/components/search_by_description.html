@@ -1,0 +1,18 @@
+{% load i18n %}
+{# The search box's second try: plots that fit the words (app/views_discover.describe_search) #}
+{% if cards %}
+  <section id="search-by-description" class="mt-10">
+    <h3 class="text-lg font-semibold mb-1">{% translate "Handlingen passer" %}</h3>
+    <p class="mb-4 text-sm text-gray-400">
+      {% if simple %}{% translate "Titler i din Silo hvor ordene står i handlingen." %}{% else %}{% translate "Titler i din Silo hvor handlingen minder om det, du skrev." %}{% endif %}
+    </p>
+    <div class="grid grid-cols-2 xs:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-3 gap-y-5">
+      {% for c in cards %}
+        {% include "app/components/discover_card.html" %}
+      {% endfor %}
+    </div>
+    {% if total > cards|length %}
+      <p class="mt-4 text-sm"><a href="{% url 'discover' %}?{{ filters.query }}" class="text-indigo-400 hover:underline">{% translate "Se flere i Opdag" %}</a></p>
+    {% endif %}
+  </section>
+{% endif %}

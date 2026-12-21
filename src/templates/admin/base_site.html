@@ -1,0 +1,138 @@
+{% extends "admin/base.html" %}
+{% load static i18n th_admin %}
+
+{# TrackHyggeren's look for the admin: dark like the app, phone friendly #}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:"TrackHyggeren admin" }}{% endblock %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <meta name="theme-color" content="#181a1b">
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'favicon/favicon-32x32.png' %}">
+  <link rel="stylesheet" href="{% th_static 'css/trackhyggeren-admin.css' %}">
+{% endblock %}
+
+{% block branding %}
+  <div id="site-name">
+    <a href="{% url 'admin:index' %}" class="th-brand">
+      <img src="{% static 'img/hyggeren-logo.png' %}" alt="" width="32" height="32">
+      <span>TrackHyggeren <small>admin</small></span>
+    </a>
+  </div>
+{% endblock %}
+
+{% block usertools %}
+  {% if has_permission %}
+    {# One account menu instead of a line of links that wraps on phones #}
+    <details id="user-tools" class="th-account">
+      <summary aria-label="Konto">
+        <span class="th-avatar" aria-hidden="true">{{ user.get_username|slice:":1"|upper }}</span>
+        <span class="th-account-name">{% firstof user.get_short_name user.get_username %}</span>
+      </summary>
+      <div class="th-account-menu">
+        <a href="{% url 'home' %}">{% trans "Back to TrackHyggeren" %}</a>
+        {% if user.has_usable_password %}<a href="{% url 'admin:password_change' %}">{% trans "Change password" %}</a>{% endif %}
+        <form id="logout-form" method="post" action="{% url 'admin:logout' %}">
+          {% csrf_token %}
+          <button type="submit">{% trans "Log out" %}</button>
+        </form>
+      </div>
+    </details>
+  {% endif %}
+{% endblock %}
+
+{% block nav-global %}{% endblock %}
+
+{% block nav-breadcrumbs %}
+  {% if user.is_active and user.is_staff and not is_popup %}{% th_admin_nav %}{% endif %}
+  {{ block.super }}
+{% endblock %}
+
+{% block footer %}
+  {{ block.super }}
+  <script>
+    // On phones, tables become cards: each cell is labelled with its column
+    document.querySelectorAll("#content table").forEach((table) => {
+      if (table.id === "result_list" || table.closest(".th-keep-table")) return;
+      const heads = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim());
+      if (!heads.length) return;
+      table.classList.add("th-cards");
+      table.querySelectorAll("tbody tr").forEach((row) => {
+        [...row.children].forEach((cell, i) => {
+          if (heads[i] && !cell.hasAttribute("data-label")) cell.setAttribute("data-label", heads[i]);
+          // Keep the cell's content together so it wraps beside its label
+          if (!cell.querySelector(":scope > .th-v")) {
+            const value = document.createElement("div");
+            value.className = "th-v";
+            while (cell.firstChild) value.appendChild(cell.firstChild);
+            cell.appendChild(value);
+          }
+          // Phones hide fields with nothing in them
+          const text = cell.textContent.trim();
+          if ((text === "" || text === "—") && !cell.querySelector("input, select, button, a, img, progress")) {
+            cell.classList.add("th-empty");
+          }
+        });
+      });
+    });
+    // Sub-tabs that run past the screen edge fade out, so the row reads as scrollable
+    document.querySelectorAll(".th-subtabs").forEach((row) => {
+      const mark = () => row.classList.toggle("th-more", row.scrollLeft + row.clientWidth < row.scrollWidth - 4);
+      mark();
+      row.addEventListener("scroll", mark, {passive: true});
+      window.addEventListener("resize", mark);
+      row.querySelector(".th-on")?.scrollIntoView({block: "nearest", inline: "center"});
+    });
+    // Open menus (account, "⋯") close when you tap elsewhere
+    document.addEventListener("click", (event) => {
+      document.querySelectorAll(".th-account[open], .th-menu[open]").forEach((menu) => {
+        if (!menu.contains(event.target)) menu.open = false;
+      });
+    });
+    // Lists with filter chips and a search box:
+    //   <div class="th-filters" data-list="ID"><button data-filter="tag">…</button></div>
+    //   <input type="search" data-list="ID">; rows carry data-tags="tag other"
+    document.querySelectorAll("[data-list]").forEach((control) => {
+      const list = document.getElementById(control.dataset.list);
+      if (!list) return;
+      const state = list.thFilter || (list.thFilter = {tag: "", query: ""});
+      const apply = () => {
+        let shown = 0;
+        list.querySelectorAll(":scope > .th-item").forEach((row) => {
+          const tags = (row.dataset.tags || "").split(" ");
+          const ok = (!state.tag || tags.includes(state.tag)) &&
+            (!state.query || row.textContent.toLowerCase().includes(state.query));
+          row.hidden = !ok;
+          if (ok) shown += 1;
+        });
+        const none = list.parentElement.querySelector(".th-none");
+        if (none) none.hidden = shown > 0;
+      };
+      if (control.matches("input")) {
+        control.addEventListener("input", () => { state.query = control.value.trim().toLowerCase(); apply(); });
+        return;
+      }
+      control.querySelectorAll("button[data-filter]").forEach((button) => {
+        const tag = button.dataset.filter;
+        const count = tag ? list.querySelectorAll(`:scope > .th-item[data-tags~="${tag}"]`).length : list.querySelectorAll(":scope > .th-item").length;
+        const badge = document.createElement("span");
+        badge.className = "th-count";
+        badge.textContent = count;
+        button.append(badge);
+        if (tag && !count) button.hidden = true;
+        button.setAttribute("aria-pressed", String(!tag));
+        button.addEventListener("click", () => {
+          state.tag = tag;
+          control.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+          apply();
+        });
+      });
+      control.querySelector("button[data-default]")?.click();
+    });
+    // "⋯" menu items that need a yes first
+    document.addEventListener("submit", (event) => {
+      const button = event.submitter;
+      if (button && button.dataset.confirm && !window.confirm(button.dataset.confirm)) event.preventDefault();
+    });
+  </script>
+{% endblock %}

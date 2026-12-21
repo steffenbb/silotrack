@@ -1,0 +1,58 @@
+{% extends "admin/base_site.html" %}
+
+{# Oversigt: numbers, what needs attention, and the most used actions #}
+
+{% block breadcrumbs %}{% endblock %}
+{% block content_title %}{% endblock %}
+
+{% block content %}
+  <div class="th-hero">
+    <h1>Hej {{ user.username }}</h1>
+  </div>
+
+  <div class="th-numbers">
+    {% for number in numbers %}
+      <a class="th-number" href="{{ number.url }}">
+        <strong>{{ number.value }}</strong>
+        <span>{{ number.label }}</span>
+      </a>
+    {% endfor %}
+  </div>
+
+  <div class="module th-box">
+    <h2>Kræver opmærksomhed</h2>
+    {% for item in attention %}
+      <a class="th-alert th-alert-{{ item.level }}" href="{{ item.url }}">
+        <span>{{ item.text }}</span><span aria-hidden="true">›</span>
+      </a>
+    {% empty %}
+      <p class="th-yes">Alt ser fint ud.</p>
+    {% endfor %}
+  </div>
+
+  <h2 class="th-section">Genveje</h2>
+  <div class="th-tiles">
+    <a class="th-tile th-warm" href="{% url 'admin:trackhyggeren_onboarding' %}">
+      <span class="th-icon">✨</span>
+      <strong>Opret bruger</strong>
+      <span class="th-desc">Ny bruger i Silo og TrackHyggeren ud fra e-mail</span>
+    </a>
+    <a class="th-tile th-warm" href="{% url 'admin:trackhyggeren_links' %}">
+      <span class="th-icon">🔗</span>
+      <strong>Velkomstlinks</strong>
+      <span class="th-desc">Kopiér, forlæng eller tilbagekald</span>
+    </a>
+    <a class="th-tile" href="{% url 'admin:trackhyggeren_silo_groups' %}">
+      <span class="th-icon">👥</span>
+      <strong>Grupper</strong>
+      <span class="th-desc">Biblioteker og medlemmer i Silo</span>
+    </a>
+    <a class="th-tile" href="{% url 'admin:trackhyggeren_now_watching' %}">
+      <span class="th-icon">▶️</span>
+      <strong>Ser nu</strong>
+      <span class="th-desc">Hvad brugerne ser i Silo lige nu</span>
+    </a>
+  </div>
+{% endblock content %}
+
+{% block sidebar %}{% endblock %}

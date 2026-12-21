@@ -1,0 +1,25 @@
+{% load i18n silo_tags %}
+{# Home: what TrackHyggeren users watched this week; counts only (Danish only) #}
+{% if rows %}
+  <div>
+    <h2 class="text-lg font-semibold mb-3">{% translate "Populært på Hyggeren denne uge" %}</h2>
+    <div class="flex gap-3 overflow-x-auto pb-2" style="scroll-snap-type: x mandatory;">
+      {% for row in rows %}
+        {% silo_poster row as in_silo %}
+        <div class="relative shrink-0" style="width: 120px; scroll-snap-align: start;">
+        {% if in_silo.title %}{% include "app/components/silo_play_button.html" with t=in_silo.title %}{% endif %}
+        <a href="{{ row.url }}" class="block rounded-lg bg-[#2a2f35] overflow-hidden hover:bg-[#343a40] transition-colors">
+          <div class="relative bg-[#39404b]" style="aspect-ratio: 2 / 3;">
+            {% if row.image %}<img src="{{ row.image }}" alt="" loading="lazy" class="w-full h-full object-cover">{% endif %}
+            <span class="absolute text-xs font-bold px-2 py-1 rounded-full text-white" style="top: 6px; left: 6px; background: rgba(0,0,0,.7);">#{{ forloop.counter }}</span>
+          </div>
+          <div class="p-2">
+            <p class="text-sm font-medium text-white truncate">{{ row.title }}</p>
+            <p class="text-xs text-gray-400">{% blocktranslate count count=row.viewers %}{{ count }} seer{% plural %}{{ count }} seere{% endblocktranslate %}</p>
+          </div>
+        </a>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}

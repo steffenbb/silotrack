@@ -203,3 +203,23 @@
   font-size: 15px;
   margin-top: 3px;
 }
+
+/* Shared by Home, Opdag, title and person pages */
+.th-skel {
+  animation: th-pulse 1.4s ease-in-out infinite;
+  background: #2a2f35;
+  border-radius: 8px;
+}
+@keyframes th-pulse {
+  50% { opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .th-skel { animation: none; }
+}
+.th-row {
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+}
+.th-row > * { scroll-snap-align: start; }
+.th-chips { scrollbar-width: none; }
+.th-chips::-webkit-scrollbar { display: none; }

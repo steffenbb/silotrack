@@ -1,0 +1,61 @@
+{% load i18n %}
+{# Home: did you finish, new titles by people you follow, the taste picker #}
+{% if finish or alerts or taste_nudge %}
+  <div class="space-y-6">
+    {% for f in finish %}
+      {% with t=f.title %}
+        <div class="rounded-xl bg-[#2a2f35] ring-1 ring-white/5 overflow-hidden flex items-stretch" id="finish-{{ t.content_id }}">
+          <a href="{{ t.url }}" class="shrink-0 w-16 sm:w-20 bg-[#39404b]">{% if t.image %}<img src="{{ t.image }}" alt="" loading="lazy" class="w-full h-full object-cover">{% endif %}</a>
+          <div class="p-3 sm:p-4 flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center gap-3">
+            <div class="min-w-0 flex-1">
+              <p class="text-sm text-gray-400">{% translate "Så du den færdig?" %}</p>
+              <p class="font-semibold text-white truncate">{{ t.title }}</p>
+              <div class="mt-1.5 h-1 rounded-full bg-white/10 overflow-hidden max-w-48"><div class="h-full bg-indigo-500" style="width: {{ f.percent }}%;"></div></div>
+              <p class="text-xs text-gray-500 mt-1">{% blocktranslate with p=f.percent %}Silo stoppede ved {{ p }} %, måske under rulleteksterne{% endblocktranslate %}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button type="button" class="whitespace-nowrap px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold cursor-pointer"
+                      hx-post="{% url 'finish_title' %}" hx-vals='{"content_id": "{{ t.content_id }}", "answer": "yes"}'
+                      hx-target="#finish-{{ t.content_id }}" hx-swap="outerHTML" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>{% translate "Ja, set" %}</button>
+              <a href="{{ t.play_url }}" target="_blank" rel="noopener" class="whitespace-nowrap px-3 py-1.5 rounded-lg bg-[#39404b] hover:bg-[#454d59] text-white text-sm font-semibold">{% translate "Se resten" %}</a>
+              <button type="button" class="px-2 py-1.5 rounded-lg text-gray-400 hover:text-white text-sm cursor-pointer" title="{% translate 'Spørg ikke igen' %}" aria-label="{% translate 'Spørg ikke igen' %}"
+                      hx-post="{% url 'finish_title' %}" hx-vals='{"content_id": "{{ t.content_id }}", "answer": "no"}'
+                      hx-target="#finish-{{ t.content_id }}" hx-swap="outerHTML" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>{% include "app/icons/x.svg" with classes="w-4 h-4" %}</button>
+            </div>
+          </div>
+        </div>
+      {% endwith %}
+    {% endfor %}
+
+    {% if alerts %}
+      <div>
+        <div class="flex items-baseline justify-between mb-3">
+          <h2 class="text-lg font-semibold">{% translate "Nyt fra folk du følger" %}</h2>
+          <a href="{% url 'discover' %}" class="text-sm text-indigo-400 hover:underline">{% translate "Opdag" %} →</a>
+        </div>
+        <div class="th-row flex gap-3 overflow-x-auto pb-3">
+          {% for a in alerts %}
+            <div class="shrink-0 w-[130px] sm:w-[150px] relative" id="pa-{{ a.alert.id }}">
+              {% include "app/components/discover_card.html" with c=a.card hide_match=True %}
+              <button type="button" class="absolute -top-1.5 -left-1.5 z-10 w-6 h-6 grid place-items-center rounded-full bg-[#1f2328] text-gray-400 hover:text-white ring-1 ring-white/10 cursor-pointer"
+                      aria-label="{% translate 'Luk' %}" title="{% translate 'Luk' %}"
+                      hx-post="{% url 'discover_dismiss' %}" hx-vals='{"kind": "person-alert", "key": "{{ a.alert.id }}"}'
+                      hx-target="#pa-{{ a.alert.id }}" hx-swap="outerHTML" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>{% include "app/icons/x.svg" with classes="w-3 h-3" %}</button>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+
+    {% if taste_nudge %}
+      <div class="relative rounded-xl p-4 sm:p-5 ring-1 ring-white/5" id="taste-nudge" style="background: linear-gradient(135deg, rgba(79,70,229,.3), rgba(192,38,211,.15) 50%, #2a2f35);">
+        <button type="button" class="absolute top-2 right-2 w-7 h-7 grid place-items-center rounded-full text-gray-400 hover:text-white cursor-pointer" aria-label="{% translate 'Luk' %}"
+                hx-post="{% url 'discover_dismiss' %}" hx-vals='{"kind": "taste", "key": "1"}' hx-target="#taste-nudge" hx-swap="outerHTML"
+                hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>{% include "app/icons/x.svg" with classes="w-4 h-4" %}</button>
+        <p class="font-semibold text-white flex items-center gap-2">{% include "app/icons/sparkles.svg" with classes="w-5 h-5 text-fuchsia-300" %}{% translate "Få bedre forslag" %}</p>
+        <p class="text-sm text-gray-300 mt-1 pr-6">{% translate "Tryk på fem titler du kan lide, så ved Opdag og din Silo-startside hvad du er til." %}</p>
+        <a href="{% url 'taste_picker' %}?next={% url 'home' %}" class="inline-block mt-3 px-4 py-2 rounded-lg bg-white text-gray-900 text-sm font-semibold hover:bg-indigo-100">{% translate "Vælg titler" %}</a>
+      </div>
+    {% endif %}
+  </div>
+{% endif %}

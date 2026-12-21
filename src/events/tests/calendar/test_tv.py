@@ -151,6 +151,66 @@ class CalendarTVTests(CalendarFixturesMixin, TestCase):
     @patch("events.calendar.tv.get_tvmaze_episode_map")
     @patch("events.calendar.tv.tmdb.tv_with_seasons")
     @patch("events.calendar.tv.tmdb.tv")
+    def test_process_tv_does_not_plan_skipped_middle_season(
+        self,
+        mock_tv,
+        mock_tv_with_seasons,
+        mock_get_tvmaze_episode_map,
+    ):
+        """A season before the last tracked one is not new; nothing reopens."""
+        tv = TV.objects.get(item=self.tv_item, user=self.user)
+        TV.objects.filter(id=tv.id).update(status=Status.COMPLETED.value)
+        season_three_item = Item.objects.create(
+            media_id=self.tv_item.media_id,
+            source=self.tv_item.source,
+            media_type=self.season_item.media_type,
+            title=self.tv_item.title,
+            season_number=3,
+        )
+        Season.objects.bulk_create(
+            [
+                Season(
+                    item=season_three_item,
+                    user=self.user,
+                    related_tv=tv,
+                    status=Status.COMPLETED.value,
+                ),
+            ],
+        )
+
+        mock_tv.return_value = {
+            "related": {
+                "seasons": [
+                    {"season_number": 1, "episodes": [1]},
+                    {"season_number": 2, "episodes": [1]},
+                    {"season_number": 3, "episodes": [1]},
+                ],
+            },
+            "next_episode_season": 2,
+        }
+        mock_tv_with_seasons.return_value = {
+            "season/2": {
+                "image": "http://example.com/season2.jpg",
+                "season_number": 2,
+                "episodes": [{"episode_number": 1, "air_date": "2027-01-20"}],
+                "tvdb_id": "81189",
+            },
+        }
+        mock_get_tvmaze_episode_map.return_value = {}
+
+        process_tv(self.tv_item, [])
+
+        self.assertFalse(
+            Season.objects.filter(user=self.user, item__season_number=2).exists(),
+        )
+        self.assertEqual(
+            TV.objects.get(id=tv.id).status,
+            Status.COMPLETED.value,
+        )
+
+    @patch("events.calendar.tv.get_tvmaze_episode_map")
+    @patch("events.calendar.tv.tmdb.tv_with_seasons")
+    @patch("events.calendar.tv.tmdb.tv")
     def test_process_tv_does_not_reopen_completed_show_for_past_only_season(
         self,
         mock_tv,

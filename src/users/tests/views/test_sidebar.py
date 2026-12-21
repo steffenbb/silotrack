@@ -215,7 +215,7 @@ class SidebarViewTests(TestCase):
 
     def test_post_updates_language_valid(self):
         """Posting a configured language saves it and confirms in that language."""
-        self.assertEqual(self.user.language, "en")
+        self.assertEqual(self.user.language, "auto")
         response = self.client.post(
             reverse("preferences"),
             {

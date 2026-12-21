@@ -1,0 +1,18 @@
+{# A row of posters: cards with title, url, image and an optional line under (Danish only) #}
+<div class="flex gap-3 overflow-x-auto pb-2" style="scroll-snap-type: x mandatory;">
+  {% for card in cards %}
+    <a href="{{ card.url }}" class="shrink-0 rounded-lg bg-[#2a2f35] overflow-hidden hover:bg-[#343a40] transition-colors"
+       style="width: 120px; scroll-snap-align: start;">
+      <div class="relative bg-[#39404b]" style="aspect-ratio: 2 / 3;">
+        {% if card.image %}<img src="{{ card.image }}" alt="" loading="lazy" class="w-full h-full object-cover">{% endif %}
+        {% if card.score %}
+          <span class="absolute text-xs font-bold px-2 py-1 rounded-full text-white" style="top: 6px; left: 6px; background: rgba(0,0,0,.7);">★ {{ card.score|floatformat:"-1" }}</span>
+        {% endif %}
+      </div>
+      <div class="p-2">
+        <p class="text-sm font-medium text-white truncate">{{ card.title }}</p>
+        <p class="text-xs text-gray-400 truncate">{% if card.episode %}{{ card.episode }}{% else %}{{ card.kind|capfirst }}{% endif %}</p>
+      </div>
+    </a>
+  {% endfor %}
+</div>

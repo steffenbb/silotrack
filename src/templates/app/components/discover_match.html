@@ -1,0 +1,10 @@
+{% load i18n %}
+{% if cards %}
+  <div>
+    <div class="flex items-baseline justify-between gap-3 mb-3">
+      <h2 class="text-lg font-semibold text-white">{% translate "Bedste match til dig" %}</h2>
+      <a href="{% url 'discover' %}?all=1" class="text-sm text-indigo-400 hover:underline shrink-0" hx-boost="true" hx-target="body">{% translate "Se alle" %}</a>
+    </div>
+    {% include "app/components/discover_row.html" %}
+  </div>
+{% endif %}

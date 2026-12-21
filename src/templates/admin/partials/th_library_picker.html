@@ -1,0 +1,22 @@
+{# Library checkboxes: "all" first, chosen ones first in the grid, a filter for long lists #}
+<div class="th-picker{% if all %} th-picker-all{% endif %}">
+  <label class="th-check th-all"><input type="checkbox" name="all_libraries" {% if all %}checked{% endif %} onchange="this.closest('.th-picker').classList.toggle('th-picker-all', this.checked)"> Alle biblioteker (også nye)</label>
+  <div class="th-picker-body">
+    {% if libraries|length > 12 %}
+      <input type="search" class="th-picker-filter" placeholder="Find bibliotek…" aria-label="Find bibliotek"
+             oninput="const q = this.value.toLowerCase(); this.closest('.th-picker').querySelectorAll('.th-libs label').forEach((l) => { l.hidden = q && !l.textContent.toLowerCase().includes(q); });">
+    {% endif %}
+    <div class="th-libs">
+      {% for lib in libraries %}
+        {% if chosen and lib.id in chosen %}
+          <label class="th-lib th-lib-on"><input type="checkbox" name="library_ids" value="{{ lib.id }}" checked> {{ lib.name }}</label>
+        {% endif %}
+      {% endfor %}
+      {% for lib in libraries %}
+        {% if not chosen or lib.id not in chosen %}
+          <label class="th-lib"><input type="checkbox" name="library_ids" value="{{ lib.id }}"> {{ lib.name }}</label>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+</div>

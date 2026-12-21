@@ -1,0 +1,196 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}{% endblock breadcrumbs %}
+
+{% block content %}
+  <style>
+    .th-group { padding: 14px 16px; }
+    .th-group-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+    h2.th-group-name { all: unset; display: block; font-size: 1.05rem; font-weight: 700; color: #fff; }
+    .th-libchips { margin: 8px 0 2px; }
+    .th-member-form { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .th-member-form select { flex: 1 1 240px; }
+    .th-members { border: 1px solid var(--th-line); border-radius: 10px; }
+    .th-members .th-item { padding: 8px 12px; }
+    .th-members label.th-item-main { cursor: pointer; }
+    .th-members input[type=checkbox] { width: 20px; height: 20px; margin: 0; }
+    .th-move-bar {
+      position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      padding: 10px 0; background: var(--th-card);
+    }
+    .th-move-bar select { flex: 1 1 180px; width: auto !important; margin: 0 !important; }
+    .th-move-count { flex-basis: 100%; color: var(--th-quiet); font-size: 0.85rem; }
+    .th-move-bar .button { white-space: nowrap; }
+    .th-own-link { font-size: 0.8rem; white-space: nowrap; padding: 8px 0; }
+    .th-new-group { padding: 14px 16px; }
+    .th-new-group > summary { list-style: none; display: inline-block; cursor: pointer; }
+    .th-new-group > summary::-webkit-details-marker { display: none; }
+    .th-new-group:not([open]) { background: none; border: none; padding: 0; }
+    @media (max-width: 767px) {
+      .th-move-bar { bottom: calc(68px + env(safe-area-inset-bottom)); }
+      .th-move-bar .button { flex: 1; }
+      .th-members .th-item { grid-template-columns: auto minmax(0, 1fr) auto; }
+      .th-members .th-item > span:empty { display: none; }
+    }
+  </style>
+  <script>
+    document.addEventListener("change", (event) => {
+      const form = event.target.closest(".th-move-form");
+      if (!form || event.target.name !== "profiles") return;
+      const count = form.querySelectorAll('input[name="profiles"]:checked').length;
+      const button = form.querySelector('.th-move-bar button');
+      if (button) button.disabled = !count;
+      const label = form.querySelector(".th-move-count");
+      if (label) label.textContent = count ? `${count} valgt · flyt til:` : "Vælg profiler for at flytte dem";
+    });
+    // Open the group a change came back to
+    document.addEventListener("DOMContentLoaded", () => {
+      const target = location.hash && document.querySelector(location.hash);
+      if (target && target.matches(".th-group")) target.querySelector("details")?.setAttribute("open", "");
+    });
+  </script>
+
+  <p>
+    Grupperne bestemmer, hvilke biblioteker brugerne kan se i Silo. Hver
+    husstandsprofil hører til én gruppe. Ændringer sker med det samme i Silo.
+    Kun aktive biblioteker vises.
+  </p>
+
+  {% if not manager %}
+    <p class="errornote">
+      Der er ikke gemt noget Silo-administratorlogin.
+      <a href="{% url 'admin:trackhyggeren_silo_connection' %}">Gem det under Silo › Forbindelse</a>.
+    </p>
+  {% elif error %}
+    <p class="errornote">Kunne ikke hente fra Silo: {{ error }}</p>
+  {% else %}
+
+    {% for row in groups %}
+      {% with group=row.group %}
+        <div class="module th-group" id="group-{{ group.id }}">
+          <div class="th-group-head">
+            <div>
+              <h2 class="th-group-name">{{ group.name }}</h2>
+              <span class="th-quiet">{% if group.is_default %}Standard for nye · {% endif %}{{ row.members|length }} profil{{ row.members|length|pluralize:"er" }}{% if group.description %} · {{ group.description }}{% endif %}</span>
+            </div>
+          </div>
+          <div class="th-libchips">
+            {% if row.all_libraries %}
+              <span class="th-pill">Alle biblioteker</span>
+            {% else %}
+              {% for lib in row.libraries %}<span class="th-pill">{{ lib.name }}</span>{% empty %}<span class="th-quiet">Ingen biblioteker</span>{% endfor %}
+            {% endif %}
+          </div>
+
+          <details class="th-fold-inner">
+            <summary>Medlemmer ({{ row.members|length }})</summary>
+            {% if row.members %}
+              <form method="post" class="th-move-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="move_many">
+                <input type="hidden" name="group_id" value="{{ group.id }}">
+                <ul class="th-list th-members">
+                  {% for member in row.members %}
+                    <li class="th-item">
+                      <input type="checkbox" name="profiles" value="{{ member.account_id }}|{{ member.profile_id }}" id="m-{{ group.id }}-{{ member.profile_id }}" aria-label="Vælg {{ member.person }} · {{ member.profile }}">
+                      <label class="th-item-main" for="m-{{ group.id }}-{{ member.profile_id }}">
+                        <span class="th-item-title">{{ member.person }}</span>{% if member.status and member.status != "active" %} <small class="th-quiet">({{ member.status }})</small>{% endif %}
+                        <span class="th-item-sub">Profil: {{ member.profile }}{% if member.email and member.email != member.person %} · {{ member.email }}{% endif %}</span>
+                      </label>
+                      <span></span>
+                      <span></span>
+                      <a class="th-own-link" href="{% url 'admin:trackhyggeren_silo_person' member.account_id %}" title="Vælg biblioteker kun for denne person">Egne biblioteker{% if member.account_id in personal %} ✓{% endif %} ›</a>
+                    </li>
+                  {% endfor %}
+                </ul>
+                <div class="th-move-bar">
+                  {% if group_choices|length > 1 %}
+                    <span class="th-move-count">Vælg profiler for at flytte dem</span>
+                    <select name="target_group_id" aria-label="Flyt til gruppe">
+                      {% for choice in group_choices %}{% if choice.id != group.id %}<option value="{{ choice.id }}">{{ choice.name }}</option>{% endif %}{% endfor %}
+                    </select>
+                    <button type="submit" class="button default" disabled>Flyt valgte</button>
+                  {% else %}
+                    <span class="th-quiet">Opret en gruppe mere for at kunne flytte profiler.</span>
+                  {% endif %}
+                </div>
+              </form>
+            {% else %}
+              <p class="th-quiet">Ingen medlemmer.</p>
+            {% endif %}
+
+            {% if row.others %}
+              <form method="post" class="th-member-form" style="margin-top: 12px;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="move">
+                <input type="hidden" name="group_id" value="{{ group.id }}">
+                <input type="hidden" name="target_group_id" value="{{ group.id }}">
+                <select aria-label="Tilføj medlem" onchange="const [a, p] = this.value.split('|'); this.form.account_id.value = a; this.form.profile_id.value = p; this.form.querySelector('button').disabled = !a;">
+                  <option value="|">Tilføj en profil fra en anden gruppe…</option>
+                  {% for other in row.others %}
+                    <option value="{{ other.account_id }}|{{ other.profile_id }}">{{ other.person }} · {{ other.profile }}</option>
+                  {% endfor %}
+                </select>
+                <input type="hidden" name="account_id" value="">
+                <input type="hidden" name="profile_id" value="">
+                <button type="submit" class="button" disabled>Tilføj</button>
+              </form>
+            {% endif %}
+          </details>
+
+          <details class="th-fold-inner">
+            <summary>Redigér gruppen</summary>
+            <form method="post" class="th-form">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="update">
+              <input type="hidden" name="group_id" value="{{ group.id }}">
+              <p><label class="th-l" for="name-{{ group.id }}">Navn</label><input type="text" name="name" id="name-{{ group.id }}" value="{{ group.name }}" required></p>
+              <p><label class="th-l" for="desc-{{ group.id }}">Beskrivelse</label><input type="text" name="description" id="desc-{{ group.id }}" value="{{ group.description|default:'' }}"></p>
+              {% include "admin/partials/th_library_picker.html" with prefix=group.id all=row.all_libraries chosen=row.library_ids %}
+              <div class="th-row">
+                <input type="submit" class="default" value="Gem gruppen">
+                {% if not group.is_default %}
+                  <button type="submit" name="action" value="delete" class="button th-danger" data-confirm="Slette gruppen {{ group.name }}? Medlemmerne skal først flyttes.">Slet gruppen</button>
+                {% endif %}
+              </div>
+            </form>
+          </details>
+        </div>
+      {% endwith %}
+    {% endfor %}
+
+    <details class="module th-group th-new-group" id="new-group">
+      <summary class="button default">+ Ny gruppe</summary>
+      <form method="post" class="th-form" style="margin-top: 14px;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create">
+        <p><label class="th-l" for="new-name">Navn</label><input type="text" name="name" id="new-name" required></p>
+        <p><label class="th-l" for="new-desc">Beskrivelse</label><input type="text" name="description" id="new-desc"></p>
+        {% include "admin/partials/th_library_picker.html" with prefix="new" all=False chosen=None %}
+        <p><input type="submit" class="default" value="Opret gruppe"></p>
+      </form>
+    </details>
+
+    {% if personal_groups %}
+      <div class="module th-group">
+        <h2>Egne biblioteker</h2>
+        <p class="th-quiet">Personer med deres egne biblioteker. Hver har en gruppe for sig selv; ret den på personens side.</p>
+        {% for row in personal_groups %}
+          <p>
+            {% for member in row.members|slice:":1" %}<a href="{% url 'admin:trackhyggeren_silo_person' member.account_id %}"><strong>{{ member.person }}</strong></a>{% empty %}<strong>{{ row.group.name }}</strong>{% endfor %}
+            {% if row.members|length > 1 %}<small class="th-quiet">({{ row.members|length }} profiler)</small>{% endif %}:
+            {% if row.all_libraries %}<span class="th-pill">Alle biblioteker</span>{% else %}{% for lib in row.libraries %}<span class="th-pill">{{ lib.name }}</span>{% empty %}<span class="th-quiet">ingen biblioteker</span>{% endfor %}{% endif %}
+          </p>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% if ungrouped %}
+      <div class="module th-group">
+        <h2>Uden gruppe</h2>
+        <p>{% for p in ungrouped %}<span class="th-pill">{{ p.person }} · {{ p.profile }}</span>{% endfor %}</p>
+      </div>
+    {% endif %}
+
+  {% endif %}
+{% endblock content %}

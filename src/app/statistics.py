@@ -198,14 +198,16 @@ def get_status_distribution(user_media):
             if count_data["status"] == Status.COMPLETED.value:
                 total_completed += count_data["count"]
 
-        distribution[media_type] = status_counts
+        if any(status_counts.values()):  # no empty columns (e.g. Anime for most)
+            distribution[media_type] = status_counts
 
     # Format the response for charting
     return {
         "labels": [app_tags.media_type_readable(x) for x in distribution],
         "datasets": [
             {
-                "label": status,
+                "status": status,
+                "label": str(Status(status).label),
                 "data": [
                     distribution[media_type][status] for media_type in distribution
                 ],
@@ -223,7 +225,7 @@ def get_status_distribution(user_media):
 def get_status_total(status_distribution, status):
     """Return the total count of a single status across all media types."""
     for dataset in status_distribution["datasets"]:
-        if dataset["label"] == status:
+        if dataset["status"] == status:
             return dataset["total"]
     return 0
 

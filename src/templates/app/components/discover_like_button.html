@@ -1,0 +1,10 @@
+{% load i18n %}
+{# "Mere af denne slags": takes the title as one the user likes, for their taste #}
+<button type="button"
+        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold ring-1 cursor-pointer {% if picked %}bg-indigo-500/20 ring-indigo-400 text-indigo-100{% else %}bg-white/5 ring-white/10 text-gray-200 hover:bg-white/10{% endif %}"
+        hx-post="{% url 'discover_more_like' %}" hx-swap="outerHTML"
+        hx-vals='{"media_type": "{{ media_type }}", "tmdb_id": "{{ tmdb_id }}", "title": "{{ title|escapejs }}"}'
+        hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+        title="{% translate 'Forslagene bliver mere som denne' %}">
+  {% include "app/icons/sparkles.svg" with classes="w-4 h-4" %}{% if picked %}{% translate "Mere af denne slags ✓" %}{% else %}{% translate "Mere af denne slags" %}{% endif %}
+</button>

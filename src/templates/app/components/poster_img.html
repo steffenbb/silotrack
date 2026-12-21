@@ -1,0 +1,13 @@
+{% comment %}
+A poster that shows the title on a soft gradient until the image has loaded,
+or for good when there is none. image, title; sizing comes from the includer
+(classes, e.g. "aspect-2/3" or "h-48").
+{% endcomment %}
+<div class="relative w-full overflow-hidden {{ classes|default:'aspect-2/3' }}" style="background: linear-gradient(160deg, #3b4252 0%, #2a2f38 60%, #23272e 100%);">
+  <span class="absolute inset-0 grid place-items-center p-3 text-center text-sm font-semibold leading-snug text-gray-300/90">{{ title }}</span>
+  {% if image and image != IMG_NONE %}
+    <img alt="{{ title }}" class="lazyload relative w-full h-full object-cover"
+         data-src="{{ image }}"
+         src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+  {% endif %}
+</div>

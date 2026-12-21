@@ -1,0 +1,13 @@
+{% load i18n %}
+{# A text from the language model (app/ai_text.py); nothing when it could not be written #}
+{% if text %}
+  {% if kind == "recap" %}
+    <div class="mt-3 rounded-md bg-black/20 p-3 text-sm text-gray-200 leading-relaxed" id="season-recap">{{ text|linebreaksbr }}
+      <p class="mt-2 text-[11px] text-gray-500">{% translate "Skrevet af en sprogmodel ud fra afsnitsresuméerne; den kan tage fejl." %}</p>
+    </div>
+  {% else %}
+    <p class="mt-3 text-sm text-gray-100 leading-relaxed" id="why-sentence">{{ text }}</p>
+  {% endif %}
+{% elif kind == "recap" %}
+  <p class="mt-3 text-xs text-gray-400" id="season-recap">{% translate "Kunne ikke skrive et resumé lige nu. Prøv igen senere." %}</p>
+{% endif %}

@@ -1,0 +1,62 @@
+{% extends "account/base_entrance.html" %}
+{% load i18n %}
+
+{% block head_title %}
+  {% trans "Create account" %}
+{% endblock head_title %}
+
+{% block content_title %}
+  {% trans "Create your account with Silo" %}
+{% endblock content_title %}
+
+{% block content %}
+  <div class="bg-[#2a2f35] rounded-lg p-5 mb-6 text-left">
+    <h2 class="text-base font-semibold mb-1">{% trans "First, get a key from Silo" %}</h2>
+    <p class="text-gray-400 mb-4 text-sm">
+      {% blocktrans trimmed %}
+        Only Silo users can join. Your key proves you have a Silo account and lets {{ APP_NAME }} keep a copy of what you watch.
+      {% endblocktrans %}
+    </p>
+    {% include "users/partials/silo_guide.html" %}
+  </div>
+
+  <form method="post"
+        action="{% url 'silo_signup' %}"
+        class="space-y-4 text-left"
+        x-data="{ showPassword: false }">
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}
+      <p class="text-sm text-red-400">{{ error }}</p>
+    {% endfor %}
+    {% for field in form %}
+      <div>
+        <label for="{{ field.id_for_label }}"
+               class="block text-sm font-medium mb-2 text-gray-300">{{ field.label }}</label>
+        <input id="{{ field.id_for_label }}"
+               name="{{ field.html_name }}"
+               required
+               {% if field.name == "username" %}type="text" autocomplete="username" value="{{ field.value|default_if_none:'' }}"{% elif field.name == "silo_api_key" %}type="password" autocomplete="off" placeholder="sa_…" x-bind:type="showPassword ? 'text' : 'password'"{% else %}type="password" autocomplete="new-password" x-bind:type="showPassword ? 'text' : 'password'"{% endif %}
+               class="w-full p-3 bg-[#39404b] rounded-md text-white border {% if field.errors %}border-red-500{% else %}border-gray-600{% endif %} focus:border-indigo-500 focus:ring focus:ring-indigo-200 focus:ring-opacity-50 {% if field.name == 'silo_api_key' %}font-mono{% endif %}">
+        {% for error in field.errors %}
+          <p class="text-sm text-red-400 mt-1">{{ error }}</p>
+        {% endfor %}
+      </div>
+    {% endfor %}
+    <label class="flex items-center gap-2 text-sm text-gray-400 cursor-pointer">
+      <input type="checkbox" x-model="showPassword">
+      {% trans "Show passwords and key" %}
+    </label>
+    <button type="submit"
+            class="w-full flex items-center justify-center p-3 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 transition-colors cursor-pointer">
+      {% trans "Create account" %}
+    </button>
+  </form>
+
+  <div class="mt-6 text-center">
+    <p class="text-gray-400">
+      {% trans "Already have an account?" %}
+      <a class="text-indigo-400 hover:text-indigo-300"
+         href="{% url 'account_login' %}">{% trans "Sign in" %}</a>
+    </p>
+  </div>
+{% endblock content %}

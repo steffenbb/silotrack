@@ -1,0 +1,99 @@
+{% load i18n %}
+{# The title page's Silo box (Danish only). Loaded by htmx after the page. #}
+{% if info %}
+  <div class="bg-[#2a2f35] rounded-lg p-4 mb-6 space-y-3" id="silo-title-panel">
+    <div class="flex items-center justify-between gap-3">
+      <h2 class="text-sm font-semibold text-gray-300 uppercase tracking-wide">{% translate "I Silo" %}</h2>
+      {% if info.in_silo %}
+        <span class="text-xs px-2 py-1 rounded-full" style="background: rgba(16, 185, 129, 0.15); color: #34d399;">{% translate "I biblioteket" %}</span>
+      {% else %}
+        <span class="text-xs px-2 py-1 rounded-full" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24;">{% translate "Ikke i biblioteket" %}</span>
+      {% endif %}
+    </div>
+
+    {% if info.in_silo %}
+      {% with v=info.versions %}
+        <div class="flex flex-wrap gap-2">
+          {% for resolution in v.resolutions %}
+            <span class="text-xs font-semibold px-2 py-1 rounded-md bg-[#39404b] text-white">{{ resolution }}</span>
+          {% endfor %}
+          {% if v.hdr %}<span class="text-xs font-semibold px-2 py-1 rounded-md bg-[#39404b] text-white">{% translate "HDR" %}</span>{% endif %}
+          {% if v.danish_audio %}<span class="text-xs font-semibold px-2 py-1 rounded-md" style="background: rgba(99, 102, 241, 0.2); color: #c7d2fe;">{% translate "Dansk tale" %}</span>{% endif %}
+          {% if v.danish_subtitles %}<span class="text-xs font-semibold px-2 py-1 rounded-md" style="background: rgba(99, 102, 241, 0.2); color: #c7d2fe;">{% translate "Danske undertekster" %}</span>{% endif %}
+        </div>
+        {% if v.audio %}<p class="text-xs text-gray-400">{% blocktranslate with audio=v.audio|join:", " %}Lyd: {{ audio }}{% endblocktranslate %}</p>{% endif %}
+        {% if v.subtitles %}<p class="text-xs text-gray-400">{% blocktranslate with subtitles=v.subtitles|join:", " %}Undertekster: {{ subtitles }}{% endblocktranslate %}</p>{% endif %}
+      {% endwith %}
+
+      {% if info.series %}
+        {% with s=info.series %}
+          <div class="pt-1">
+            {% if s.next %}
+              <p class="text-sm text-gray-300">
+                {% if s.last %}{% blocktranslate with season=s.last.0|stringformat:"02d" episode=s.last.1|stringformat:"02d" %}Du er nået til <b>S{{ season }}E{{ episode }}</b>.{% endblocktranslate %}{% endif %}
+                {% blocktranslate with season=s.next.season|stringformat:"02d" episode=s.next.episode|stringformat:"02d" %}Næste: S{{ season }}E{{ episode }}{% endblocktranslate %}{% if s.next.title %} · {{ s.next.title }}{% endif %}
+              </p>
+              <a href="{{ s.next.watch_url }}" target="_blank" rel="noopener"
+                 class="mt-2 inline-flex items-center gap-2 px-4 py-2 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium">
+                {% translate "▶ Se næste afsnit i Silo" %}
+              </a>
+            {% elif s.finished %}
+              <p class="text-sm text-gray-300">{% translate "Du har set alle afsnit, Silo har." %}</p>
+            {% elif s.last %}
+              <p class="text-sm text-gray-300">{% translate "Du er nået til" %} <b>S{{ s.last.0|stringformat:"02d" }}E{{ s.last.1|stringformat:"02d" }}</b>.</p>
+            {% endif %}
+            {% if s.last and media_type == "tv" %}
+              <div x-data="{ asked: false }">
+                <button type="button" x-show="!asked" @click="asked = true"
+                        hx-get="{% url 'season_recap' %}?tmdb_id={{ media_id }}&season={{ s.last.0 }}&upto={{ s.last.1 }}"
+                        hx-target="next .recap-slot" hx-swap="innerHTML"
+                        class="mt-2 inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-white/5 ring-1 ring-white/10 text-sm text-gray-200 hover:bg-white/10 cursor-pointer">
+                  {% translate "Hvad skete der sidst?" %}
+                </button>
+                <p x-show="asked" class="mt-2 text-xs text-gray-400 htmx-indicator-text">{% translate "Skriver et resumé …" %}</p>
+                <div class="recap-slot" @htmx:after-swap="$el.previousElementSibling.remove()"></div>
+              </div>
+            {% endif %}
+            {% if s.unplayed %}<p class="text-xs text-gray-400 mt-1">{% blocktranslate with unplayed=s.unplayed %}{{ unplayed }} afsnit i Silo, du ikke har set{% endblocktranslate %}{% if s.watched %} · {% blocktranslate with watched=s.watched %}{{ watched }} set{% endblocktranslate %}{% endif %}</p>{% endif %}
+          </div>
+        {% endwith %}
+      {% elif info.watch_url %}
+        {% if info.resume %}
+          <div>
+            <div class="h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="h-full bg-indigo-500 rounded-full" style="width: {{ info.resume.percent }}%;"></div></div>
+            <p class="text-xs text-gray-400 mt-1.5">{% blocktranslate with minutes=info.resume.minutes left=info.resume.left %}Du stoppede efter {{ minutes }} min · {{ left }} min tilbage{% endblocktranslate %}</p>
+          </div>
+        {% endif %}
+        <a href="{{ info.watch_url }}" target="_blank" rel="noopener"
+           class="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium">
+          {% include "app/icons/play.svg" with classes="w-4 h-4" %}{% if info.resume %}{% translate "Fortsæt i Silo" %}{% else %}{% translate "Afspil i Silo" %}{% endif %}
+        </a>
+      {% endif %}
+
+    {% else %}
+      {% with r=info.request %}
+        {% if not r %}
+          <p class="text-sm text-gray-400">{% translate "Kunne ikke spørge Silo om titlen lige nu." %}</p>
+        {% elif r.needs_login %}
+          <p class="text-sm text-gray-400">{% translate "Vil du ønske titlen? Log ud og ind igen på TrackHyggeren med din Silo-adgangskode, så må TrackHyggeren lave ønsker for dig." %}</p>
+        {% elif r.state %}
+          <p class="text-sm text-gray-300">{% if r.mine %}{% translate "Ønsket af dig" %}{% else %}{% translate "Ønsket" %}{% endif %}: <b>{{ r.state_label }}</b></p>
+          {% if r.following %}<p class="text-xs text-gray-400">{% translate "Du får besked, når den er klar." %}</p>{% endif %}
+        {% elif r.requestable %}
+          <form hx-post="{% url 'silo_request_title' %}" hx-target="#silo-title-panel" hx-swap="outerHTML">
+            {% csrf_token %}
+            <input type="hidden" name="media_type" value="{{ media_type }}">
+            <input type="hidden" name="media_id" value="{{ media_id }}">
+            <button type="submit" class="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium cursor-pointer">
+              {% translate "✨ Ønsk denne titel" %}
+            </button>
+          </form>
+          <p class="text-xs text-gray-400">{% translate "Den bliver hentet til Hyggeren, og du får besked, når den er klar." %}</p>
+        {% else %}
+          <p class="text-sm text-gray-400">{% if r.reason %}{{ r.reason }}{% else %}{% translate "Titlen kan ikke ønskes lige nu." %}{% endif %}</p>
+        {% endif %}
+      {% endwith %}
+      <a href="{% url 'silo_my_requests' %}" class="text-xs text-indigo-400 hover:text-indigo-300">{% translate "Se dine ønsker →" %}</a>
+    {% endif %}
+  </div>
+{% endif %}

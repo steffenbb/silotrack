@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% load i18n %}
+{# Danish only #}
+
+{% block title %}
+  {{ custom_list.name }} - {{ APP_NAME }}
+{% endblock title %}
+
+{% block content %}
+  <div class="space-y-6" style="max-width: 64rem;">
+    <div>
+      <a href="{% url 'friend_page' friend.username %}" class="text-sm text-indigo-300 hover:underline">← {{ name }}</a>
+      <h1 class="text-3xl font-bold mt-2">{{ custom_list.name }}</h1>
+      <p class="text-gray-400 mt-1">{% blocktranslate %}{{ name }}s liste{% endblocktranslate %} · {% blocktranslate count count=total %}{{ count }} titel{% plural %}{{ count }} titler{% endblocktranslate %} {% translate "· du kan se den, men ikke ændre den" %}</p>
+      {% if custom_list.description %}<p class="text-gray-300 mt-2">{{ custom_list.description }}</p>{% endif %}
+    </div>
+    {% if cards %}
+      <div class="grid gap-3" style="grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));">
+        {% for card in cards %}
+          <a href="{{ card.url }}" class="rounded-lg bg-[#2a2f35] overflow-hidden hover:bg-[#343a40] transition-colors">
+            <div class="bg-[#39404b]" style="aspect-ratio: 2 / 3;">
+              {% if card.image %}<img src="{{ card.image }}" alt="" loading="lazy" class="w-full h-full object-cover">{% endif %}
+            </div>
+            <div class="p-2">
+              <p class="text-sm font-medium text-white truncate">{{ card.title }}</p>
+              <p class="text-xs text-gray-400">{{ card.kind|capfirst }}</p>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="bg-[#2a2f35] rounded-lg p-4 text-gray-400">{% translate "Listen er tom." %}</p>
+    {% endif %}
+  </div>
+{% endblock content %}

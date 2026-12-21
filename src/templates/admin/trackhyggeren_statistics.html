@@ -1,0 +1,133 @@
+{% extends "admin/base_site.html" %}
+{% load l10n %}
+{% load i18n %}
+
+{% block breadcrumbs %}{% endblock breadcrumbs %}
+
+{% block content %}
+  <style>
+    .th-bars { display: flex; align-items: stretch; gap: 3px; height: 140px; margin: 8px 0 4px; }
+    #content button.th-day { flex: 1; min-width: 0; padding: 0; margin: 0; border: none; background: none; display: flex; align-items: flex-end; border-radius: 0; }
+    #content button.th-day:hover { background: rgba(255, 255, 255, 0.04); }
+    .th-day span { display: block; width: 100%; height: var(--h); min-height: 2px; background: var(--primary); border-radius: 2px 2px 0 0; }
+    .th-day.th-on span { background: var(--th-warm); }
+    .th-day.th-capped span { background: repeating-linear-gradient(180deg, var(--primary) 0 6px, transparent 6px 9px) top / 100% 18px no-repeat, var(--primary); }
+    .th-day-readout { color: var(--th-quiet); font-size: 0.85rem; margin: 10px 0 0; min-height: 1.3em; }
+    .th-axis { display: flex; justify-content: space-between; font-size: 0.85em; color: var(--body-quiet-color); }
+    .th-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; }
+    td.num, th.num { text-align: right; }
+  </style>
+
+  <div class="th-numbers">
+    <div class="th-number"><strong>{{ totals.users }}</strong><span>{% trans "accounts" %} · {{ totals.silo }} {% trans "connected to Silo" %}</span></div>
+    <div class="th-number"><strong>{{ totals.active }}</strong><span>{% blocktrans trimmed with days=activity_days %}watched something in the last {{ days }} days{% endblocktrans %}</span></div>
+    <div class="th-number"><strong>{{ totals.movies }}</strong><span>{% trans "movies watched" %}</span></div>
+    <div class="th-number"><strong>{{ totals.episodes }}</strong><span>{% trans "episodes watched" %}</span></div>
+  </div>
+
+  <div class="module">
+    <h2>{% blocktrans trimmed with days=activity_days %}Movies and episodes watched per day, last {{ days }} days{% endblocktrans %}</h2>
+    <div style="padding: 0 12px 12px;">
+      <p class="th-day-readout" id="th-day-readout">Tryk på en søjle for at se dagen.</p>
+      <div class="th-bars">
+        {% for day in activity %}
+          <button type="button" class="th-day{% if day.capped %} th-capped{% endif %}"
+                  style="--h: {{ day.percent|unlocalize }}%;"
+                  aria-label="{{ day.day|date:'j. M' }}: {{ day.movies }} film, {{ day.episodes }} afsnit"
+                  data-label="{{ day.day|date:'l j. M' }}: {{ day.movies }} film, {{ day.episodes }} afsnit{% if day.capped %} (søjlen er skåret af){% endif %}"><span></span></button>
+        {% endfor %}
+      </div>
+      <div class="th-axis">
+        <span>{{ activity.0.day|date:"j. M" }}</span>
+        <span>{% trans "Today" %}</span>
+      </div>
+    </div>
+  </div>
+  <script>
+    document.querySelectorAll(".th-day").forEach((bar) => {
+      const show = () => {
+        document.querySelectorAll(".th-day.th-on").forEach((b) => b.classList.remove("th-on"));
+        bar.classList.add("th-on");
+        document.getElementById("th-day-readout").textContent = bar.dataset.label;
+      };
+      bar.addEventListener("click", show);
+      bar.addEventListener("mouseenter", show);
+    });
+  </script>
+
+  <div class="module">
+    <h2>{% trans "Users" %}</h2>
+    <ul class="th-list">
+      {% for row in watchers %}
+        <li class="th-item">
+          <span class="th-item-icon" aria-hidden="true">{{ row.user.username|slice:":1"|upper }}</span>
+          <div class="th-item-main">
+            <a class="th-item-title" href="{% url 'admin:trackhyggeren_account' row.user.id %}">{{ row.user.username }}</a>
+            <span class="th-item-sub">
+              {{ row.movies }} film · {{ row.episodes }} afsnit{% if row.anime %} · {{ row.anime }} anime{% endif %}
+              · sidst set {{ row.last_watch|date:"j. M"|default:"—" }}
+            </span>
+          </div>
+          <span></span>
+          <div class="th-item-meta"><strong>{{ row.recent }}</strong>sidste {{ activity_days }} dage</div>
+          <span></span>
+        </li>
+      {% endfor %}
+    </ul>
+    {% if idle %}
+      <details class="th-rest">
+        <summary>{{ idle|length }} har ikke set noget endnu</summary>
+        <p class="th-box th-quiet" style="margin: 0;">{% for row in idle %}{{ row.user.username }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+      </details>
+    {% endif %}
+  </div>
+
+  <div class="th-grid th-keep-table">
+    <div class="module">
+      <h2>{% trans "Most watched movies" %}</h2>
+      <table style="width: 100%;">
+        <thead>
+          <tr>
+            <th>{% trans "Title" %}</th>
+            <th class="num">{% trans "Viewers" %}</th>
+            <th class="num">{% trans "Watches" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for movie in top_movies %}
+            <tr>
+              <td>{{ movie.item__title }}</td>
+              <td class="num">{{ movie.viewers }}</td>
+              <td class="num">{{ movie.watches }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="3">{% trans "Nothing watched yet." %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="module">
+      <h2>{% trans "Most watched series" %}</h2>
+      <table style="width: 100%;">
+        <thead>
+          <tr>
+            <th>{% trans "Title" %}</th>
+            <th class="num">{% trans "Viewers" %}</th>
+            <th class="num">{% trans "Episodes" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for show in top_shows %}
+            <tr>
+              <td>{{ show.related_season__related_tv__item__title }}</td>
+              <td class="num">{{ show.viewers }}</td>
+              <td class="num">{{ show.episodes }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="3">{% trans "Nothing watched yet." %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock content %}

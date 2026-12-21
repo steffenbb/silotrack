@@ -1,0 +1,394 @@
+{% extends "admin/base_site.html" %}
+{% load l10n %}
+{% load i18n %}
+
+{% block extrahead %}
+  {{ block.super }}
+  <meta http-equiv="refresh" content="30">
+{% endblock extrahead %}
+
+{% block breadcrumbs %}{% endblock breadcrumbs %}
+
+{% block content %}
+  <style>
+    .th-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 20px; }
+    .th-ok { color: #4ade80; font-weight: 600; }
+    .th-bad { color: #f87171; font-weight: 600; }
+    .th-bar { height: 8px; border-radius: 4px; background: var(--hairline-color); overflow: hidden; margin: 6px 0; }
+    .th-bar div { height: 100%; background: var(--primary); }
+    .th-bar.th-high div { background: #f87171; }
+    .th-box p { margin: 0 0 6px; }
+    .th-key-tools { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--th-line); }
+    .th-key-tools form { margin: 0; }
+  </style>
+
+  {# Everything at a glance; the boxes below have the details #}
+  <div class="module">
+    <div class="th-summary">
+      {% if worker is None %}<span class="th-chip bad">Baggrundsjob svarer ikke</span>
+      {% else %}<span class="th-chip ok">Baggrundsjob: {{ worker.running|length }} kører · {{ worker.queued }} venter</span>{% endif %}
+      {% if failed %}<a href="#failed" class="th-chip bad">{{ failed|length }} fejlede job</a>{% endif %}{% if cut_off %}<a href="#failed" class="th-chip quiet">{{ cut_off|length }} afbrudt af genstart</a>{% endif %}
+      {% if bridge_configured %}
+        {% if bridge is None %}<span class="th-chip bad">Broen svarer ikke</span>{% else %}<span class="th-chip ok">Broen kører</span>{% endif %}
+      {% endif %}
+      {% if silo_keys %}
+        <a href="#keys" class="th-chip {% if keys_problem %}warn{% else %}ok{% endif %}">Silo-nøgler: {{ keys_ok|length }} virker{% if keys_problem %} · {{ keys_problem|length }} skal ses på{% endif %}</a>
+      {% endif %}
+      {% if attention %}<a href="#attention" class="th-chip warn">{{ attention|length }} synkroniserer ikke</a>{% endif %}
+      {% if backup and not backup.stale %}<span class="th-chip ok">Backup for {{ backup.at|timesince }} siden</span>
+      {% else %}<span class="th-chip bad">{% if backup %}Backup er for gammel{% else %}Ingen backup endnu{% endif %}</span>{% endif %}
+    </div>
+  </div>
+  <p class="th-quiet" style="margin-top: -10px;">{% trans "This page refreshes every 30 seconds." %}</p>
+
+  <div class="th-grid">
+    <div class="module th-box">
+      <h2>{% trans "Background jobs" %}</h2>
+      {% if worker is None %}
+        <p class="th-bad">{% trans "The background worker did not answer." %}</p>
+      {% elif not worker.running and not worker.reserved %}
+        <p class="th-quiet">{% trans "Nothing is running." %}</p>
+      {% else %}
+        {% for job in worker.running %}
+          <p>{{ job.name }}{% if job.username %} · {{ job.username }}{% endif %} <span class="th-quiet">· {{ job.started|timesince }}</span></p>
+        {% endfor %}
+        {% for job in worker.reserved %}
+          <p class="th-quiet">{{ job.name }}{% if job.username %} · {{ job.username }}{% endif %} · {% trans "waiting" %}</p>
+        {% endfor %}
+      {% endif %}
+    </div>
+
+    <div class="module th-box">
+      <h2>{% trans "Memory" %}</h2>
+      {% if memory.server_total %}
+        <p>{% trans "Server" %}: {{ memory.server_used }} / {{ memory.server_total }} MB ({{ memory.server_percent }}%)</p>
+        <div class="th-bar {% if memory.server_percent >= 90 %}th-high{% endif %}"><div style="width: {{ memory.server_percent|unlocalize }}%;"></div></div>
+      {% endif %}
+      {% if memory.container_used %}
+        <p class="th-quiet">{% trans "TrackHyggeren itself" %}: {{ memory.container_used }} MB{% if memory.container_limit %} / {{ memory.container_limit }} MB{% endif %}</p>
+      {% endif %}
+      {% if not memory %}<p class="th-quiet">{% trans "Memory figures are not available here." %}</p>{% endif %}
+    </div>
+
+    <div class="module th-box">
+      <h2>{% trans "Bridge" %}</h2>
+      {% if not bridge_configured %}
+        <p class="th-quiet">{% trans "No bridge status address is set." %}</p>
+      {% elif bridge is None %}
+        <p class="th-bad">{% trans "The bridge did not answer." %}</p>
+      {% else %}
+        <p class="th-ok">{% trans "The bridge is running." %}</p>
+        {% for mode, count in bridge_counts %}
+          <p>{{ count }} {% if count == 1 %}bruger{% else %}brugere{% endif %}: {{ mode|lower }}</p>
+        {% empty %}
+          <p class="th-quiet">{% trans "No users are connected to Silo yet." %}</p>
+        {% endfor %}
+        {% if bridge_counts|length > 1 %}
+          <details class="th-fold-inner">
+            <summary>Se hver bruger</summary>
+            {% for row in bridge_modes %}<p>{{ row.username }} · <span class="th-quiet">{{ row.mode }}</span></p>{% endfor %}
+          </details>
+        {% endif %}
+      {% endif %}
+    </div>
+
+    <div class="module th-box">
+      <h2>BookHyggeren</h2>
+      {% if not books.configured %}
+        <p class="th-quiet">Ingen fælles nøgle (TRACKHYGGEREN_BOOK_SECRET).</p>
+      {% else %}
+        {% with h=books.health %}
+          {% if h.ok %}<p class="th-ok">Svarer og er sund</p>{% elif h.unreachable %}<p class="th-bad">Svarer ikke</p>{% else %}<p class="th-bad">Svarer, men melder fejl</p>{% endif %}
+          {% if h.loop %}<p class="th-quiet">Event loop p50 {{ h.loop.p50 }} · p99 {{ h.loop.p99 }} · max {{ h.loop.max }} ms</p>{% endif %}
+          {% if h.sync %}<p class="{% if h.sync.lastError %}th-bad{% else %}th-quiet{% endif %}">Synk: {{ h.sync.pending }} i kø{% if h.sync.lastError %} · {{ h.sync.lastError|truncatechars:120 }}{% endif %}</p>{% endif %}
+          {% if h.jobs %}<details><summary class="th-quiet">Jobs</summary><ul>{% for name, job in h.jobs.items %}<li>{{ name }}: {{ job }}</li>{% endfor %}</ul></details>{% endif %}
+        {% endwith %}
+        <p class="th-quiet">{{ books.readers }} læsere ({{ books.readers_week }} i ugen) · {{ books.links }} bøger kendt · {{ books.adaptations_shown }} af {{ books.adaptations }} filmatiseringer vist · {{ books.authors }} forfattere med TMDB-side</p>
+      {% endif %}
+    </div>
+
+    <div class="module th-box">
+      <h2>{% trans "Backup" %}</h2>
+      {% if backup %}
+        <p class="{% if backup.stale %}th-bad{% else %}th-ok{% endif %}">
+          {% blocktrans trimmed with when=backup.at|timesince %}Last backup {{ when }} ago{% endblocktrans %}
+        </p>
+        <p class="th-quiet">{{ backup.at|date:"j. M Y H:i" }} · {{ backup.megabytes }} MB · {{ backup.by }}</p>
+        {% if backup.stale %}<p class="th-bad">{% trans "No backup for more than 36 hours. Check the nightly backup task." %}</p>{% endif %}
+      {% else %}
+        <p class="th-quiet">{% trans "No backup has been recorded yet." %}</p>
+      {% endif %}
+    </div>
+
+    <div class="module th-box">
+      <h2>{% trans "Suggestions" %}</h2>
+      {% with c=taste.catalog %}
+        <p>{% blocktrans trimmed with posters=c.posters total=c.total %}Catalog: {{ posters }} of {{ total }} titles looked up with poster{% endblocktrans %}</p>
+        {% if c.waiting %}<p class="th-quiet">{% blocktrans trimmed with waiting=c.waiting %}{{ waiting }} still waiting for TMDB; only looked-up titles are suggested.{% endblocktrans %}</p>{% endif %}
+      {% endwith %}
+      {% if taste.titles %}
+        <p class="th-quiet">{% blocktrans trimmed with titles=taste.titles terms=taste.terms when=taste.built_at|timesince %}Taste model: {{ titles }} titles, {{ terms }} terms · built {{ when }} ago{% endblocktrans %}</p>
+      {% else %}
+        <p class="th-quiet">{% trans "The taste model is built on first use." %}</p>
+      {% endif %}
+      {% if processes %}
+        <details class="th-quiet" id="processes"><summary>{% trans "Processes (CPU in % of one core, right now)" %}</summary>
+          <table>{% for p in processes %}<tr><td>{{ p.cpu }}%</td><td>{{ p.mb }} MB</td><td>{{ p.pid }}</td><td><code>{{ p.name }}</code></td></tr>{% endfor %}</table>
+        </details>
+      {% endif %}
+      {% if pressure %}
+        <details class="th-quiet" id="pressure"><summary>{% trans "Container pressure" %}</summary>
+          <table>{% for name, value in pressure %}<tr><td>{{ name }}</td><td><code>{{ value }}</code></td></tr>{% endfor %}</table>
+        </details>
+      {% endif %}
+      {% if threads %}
+        <details class="th-quiet" id="threads"><summary>{% trans "Web threads at work right now" %}</summary>
+          {% for name, stack in threads %}<p><b>{{ name }}</b><br><code>{{ stack|join:" → " }}</code></p>{% endfor %}
+        </details>
+      {% endif %}
+      {% if ai.configured %}
+        <p class="th-quiet" id="workers-ai">{% blocktrans trimmed with used=ai.used daily=ai.daily %}Cloudflare AI today: about {{ used }} of {{ daily }} neurons{% endblocktrans %} · {% blocktrans trimmed with included=ai.included spent=ai.extra_used_usd cap=ai.extra_usd %}{{ included }} included a day; this month ${{ spent }} of ${{ cap }} past them{% endblocktrans %}{% if ai.out_until %} · {% if ai.local_ready %}{% blocktrans trimmed with until=ai.out_until|date:"H:i" %}allowance used up until {{ until }}: searches run on this server{% endblocktrans %}{% else %}{% blocktrans trimmed with until=ai.out_until|date:"H:i" %}allowance used up until {{ until }}: mood search uses words{% endblocktrans %}{% endif %}{% elif ai.fallback %} · {% if ai.local_ready %}{% trans "searches run on this server now" %}{% else %}{% trans "mood search uses words now" %}{% endif %}{% endif %}{% if ai.gateway %} · {% blocktrans trimmed with name=ai.gateway %}through AI Gateway "{{ name }}"{% endblocktrans %}{% elif ai.gateway_error %} · {% blocktrans trimmed with error=ai.gateway_error %}AI Gateway set aside for an hour: {{ error }}{% endblocktrans %}{% else %} · {% trans "without AI Gateway" %}{% endif %}</p>
+        {% if ai.out_text %}<p class="th-quiet" id="workers-ai-refusal">{% trans "Cloudflare's answer:" %} <code>{{ ai.out_text }}</code> · {% trans "checked again every hour" %}</p>{% endif %}
+        <p class="th-quiet" id="local-embed">{% if ai.local_ready %}{% blocktrans trimmed with count=ai.local_today %}bge-m3 on this server (when Cloudflare is out): ready, {{ count }} texts today{% endblocktrans %}{% else %}{% trans "bge-m3 on this server (when Cloudflare is out): not downloaded yet; it is fetched each night at 02:41" %}{% endif %}</p>
+        <p class="th-quiet" id="local-llm">{% if ai.llm_ready %}{% blocktrans trimmed with count=ai.llm_today %}Granite micro on this server (tag checks when Cloudflare is out): ready, {{ count }} titles today{% endblocktrans %}{% else %}{% trans "Granite micro on this server (tag checks when Cloudflare is out): not downloaded yet; it is fetched each night at 02:41 after bge-m3" %}{% endif %}</p>
+        {% if ai.languages.all.total %}
+          <p class="th-quiet" id="overview-languages">{% blocktrans trimmed with en=ai.languages.all.english_share total=ai.languages.all.total pop=ai.languages.popular.english_share %}Plot texts in English: {{ en }}% of {{ total }} ({{ pop }}% of the popular ones){% endblocktrans %}</p>
+          <p class="th-quiet" id="danish-texts">{% blocktrans trimmed with asked=ai.languages.danish.asked plots=ai.languages.danish.plots titles=ai.languages.danish.titles %}Danish texts from TMDB: {{ plots }} plot texts and {{ titles }} Danish titles, from {{ asked }} titles asked so far{% endblocktrans %}{% if ai.languages.danish.ai_plots %} · {% blocktrans trimmed with written=ai.languages.danish.ai_plots %}{{ written }} more plot texts put into Danish by Cloudflare AI{% endblocktrans %}{% endif %}</p>
+        {% endif %}
+        {% if ai.tags %}
+          <details class="th-quiet" id="tags"><summary>{% trans "Tags from the plots" %}</summary>
+            {% if ai.tag_queue %}<p id="tag-queue">Tag-tjek, én etiket ad gangen: {{ ai.tag_queue.asked }} spurgt ({{ ai.tag_queue.no }} nej), {{ ai.tag_queue.waiting }} venter. Mindre kendte titler: {{ ai.tag_queue.rest }} venter ({{ ai.tag_queue.rest_today }} neuroner i dag). Valgt til titler uden tag: {{ ai.tag_queue.picked }} titler, {{ ai.tag_queue.picked_tagged }} fik et tag ({{ ai.tag_queue.pick_neurons }} neuroner). Andet blik fra den større model på hvert tags øverste titler: {{ ai.tag_queue.reviewed }} set, {{ ai.tag_queue.overruled }} afvist.</p>{% endif %}
+            {% if ai.tag_coverage %}<p id="tag-coverage">Uden tag: {{ ai.tag_coverage.untagged }} af {{ ai.tag_coverage.titles }} titler ({{ ai.tag_coverage.movies }} film, {{ ai.tag_coverage.series }} serier) · kendte (300+ stemmer) {{ ai.tag_coverage.known }}, 20–299 stemmer {{ ai.tag_coverage.some_votes }}, under 20 {{ ai.tag_coverage.few_votes }} · uden handling {{ ai.tag_coverage.no_plot }} · alle forslag afvist {{ ai.tag_coverage.all_said_no }}{% if ai.tag_known.done %} · stor model på kendte: {{ ai.tag_known.done }} set, {{ ai.tag_known.tagged }} fik tag{% endif %}</p>{% if ai.tag_known.sample %}<p id="tag-known-sample" class="muted">Stikprøve: {% for row in ai.tag_known.sample %}{{ row.title }} ({{ row.tags|join:", " }}){% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}{% endif %}
+            <table>{% for t in ai.tags %}<tr><td>{{ t.label }}</td><td>{{ t.count }}</td><td>{% blocktrans trimmed with checked=t.checked %}{{ checked }} checked{% endblocktrans %}</td><td>{{ t.examples|join:", " }}</td></tr>{% endfor %}</table>
+          </details>
+        {% endif %}
+      {% endif %}
+      {% if taste.catalog.links_missing is not None %}
+        <p class="th-quiet" id="links-missing">{% blocktrans trimmed with missing=taste.catalog.links_missing %}TMDB links still to read: {{ missing }} titles{% endblocktrans %}</p>
+      {% endif %}
+      {% if taste.catalog.trakt_read is not None %}
+        <p class="th-quiet" id="trakt">{% blocktrans trimmed with read=taste.catalog.trakt_read found=taste.catalog.trakt_found total=taste.catalog.total charts=taste.trakt_charts %}Trakt: {{ read }} of {{ total }} titles read, {{ found }} with ratings or related titles · {{ charts }} titles in its charts now{% endblocktrans %}</p>
+      {% endif %}
+      {% if taste.cowatch is not None %}
+        <p class="th-quiet" id="cowatch">{% blocktrans trimmed with placed=taste.cowatch rated=taste.rated %}Co-watch map: {{ placed }} titles placed by what they are watched alongside ({{ rated }} by MovieLens' ratings){% endblocktrans %}</p>
+      {% endif %}
+      {% if taste.movielens %}
+        <p class="th-quiet" id="movielens">{% blocktrans trimmed with films=taste.movielens.films near=taste.movielens.with_neighbours tags=taste.movielens.with_tags at=taste.movielens.at|slice:":10" source=taste.movielens.source %}MovieLens 32M: {{ films }} films with ratings, {{ near }} with neighbours, {{ tags }} with tags (fetched {{ at }} from {{ source }}){% endblocktrans %}</p>
+      {% endif %}
+      {% if taste.plots.progress %}
+        <p class="th-quiet" id="plot-progress">{% blocktrans trimmed with done=taste.plots.progress.embedded todo=taste.plots.progress.todo rate=taste.plots.progress.per_second left=taste.plots.progress.minutes_left %}Plot vectors running: {{ done }} of {{ todo }} this run ({{ rate }} a second, about {{ left }} min left){% endblocktrans %}</p>
+      {% endif %}
+      {% if taste.plots.stored or taste.plots.published %}
+        <p class="th-quiet">{% blocktrans trimmed with stored=taste.plots.stored waiting=taste.plots.waiting %}Plot vectors: {{ stored }} titles, {{ waiting }} waiting{% endblocktrans %}{% if taste.plots.running %} · {% trans "running now" %}{% endif %}{% if taste.plots.stopped %} · {% trans "last run stopped:" %} {{ taste.plots.stopped }}{% endif %}</p>
+        {% if taste.plots.log %}<details class="th-quiet" id="plot-log"><summary>{% trans "Plot run log" %}</summary><code>{{ taste.plots.log|join:"<br>" }}</code></details>{% endif %}
+      {% elif not taste.plots.progress %}
+        <p class="th-quiet">{% trans "Plot vectors: not made yet (the first run starts within the hour and takes a few hours)." %}</p>
+      {% endif %}
+      {% if taste.evaluation and taste.evaluation.rate is not None %}
+        <p class="th-ok">{% blocktrans trimmed with rate=taste.evaluation.rate found=taste.evaluation.found hidden=taste.evaluation.hidden %}Hit rate {{ rate }} % ({{ found }} of {{ hidden }} hidden favourites in the top 50){% endblocktrans %}{% if taste.evaluation.found_20 is not None %} · {% blocktrans trimmed with found=taste.evaluation.found_20 %}{{ found }} in the top 20{% endblocktrans %}{% endif %}{% if taste.evaluation.rate_users is not None %} · {% blocktrans trimmed with rate=taste.evaluation.rate_users %}{{ rate }} % per user on average (each user counts alike){% endblocktrans %}{% if taste.evaluation.rate_users_ci %} {% blocktrans trimmed with low=taste.evaluation.rate_users_ci.0 high=taste.evaluation.rate_users_ci.1 %}(90 % between {{ low }} and {{ high }} %){% endblocktrans %}{% endif %}{% endif %}{% if taste.evaluation.shipped_10 is not None %} · {% blocktrans trimmed with rate=taste.evaluation.shipped_10 %}{{ rate }} % on the first screen of "Til dig" as it is shown{% endblocktrans %}{% endif %}{% if taste.evaluation.page_18 is not None %} · {% blocktrans trimmed with rate=taste.evaluation.page_18 %}{{ rate }} % of users have a hidden favourite on the first page (3 rows of 6, films and series together){% endblocktrans %}{% endif %}{% if taste.evaluation.debiased is not None %} · {% blocktrans trimmed with rate=taste.evaluation.debiased %}{{ rate }} % with lesser-known titles counting more{% endblocktrans %}{% endif %}{% if taste.evaluation.personal %} · {% blocktrans trimmed with count=taste.evaluation.personal|length %}{{ count }} with a blend of their own{% endblocktrans %}{% endif %}</p>
+        {% with kinds=taste.evaluation.by_type %}{% if kinds %}
+          <p class="th-quiet" id="by-type">{% for kind, k in kinds.items %}{% if kind == "tv" %}{% blocktrans trimmed with hidden=k.hidden f50=k.found cf=k.cf_found pop=k.pop_found %}Series: {{ f50 }} of {{ hidden }} in the top 50 (with "watched like you" on: {{ cf }}, by popularity: {{ pop }}){% endblocktrans %}{% else %}{% blocktrans trimmed with hidden=k.hidden f50=k.found cf=k.cf_found pop=k.pop_found %}Films: {{ f50 }} of {{ hidden }} in the top 50 (with "rated like you" on: {{ cf }}, by popularity: {{ pop }}){% endblocktrans %}{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+        {% endif %}{% endwith %}
+        {% with plays=taste.evaluation.plays %}{% if plays.share is not None %}
+          <p class="th-quiet" id="plays">{% blocktrans trimmed with started=plays.started passed=plays.passed share=plays.share popular=plays.popular %}Silo plays: a title someone started from a Silo row scores above one they passed over {{ share }} % of the time (by popularity alone {{ popular }} %; 50 % is chance; {{ started }} started, {{ passed }} passed over){% endblocktrans %}</p>
+        {% endif %}{% endwith %}
+        {% if taste.evaluation.baseline %}
+          <p class="th-quiet">{% blocktrans trimmed with f50=taste.evaluation.baseline.found f20=taste.evaluation.baseline.found_20 median=taste.evaluation.baseline.median %}By popularity alone: {{ f50 }} in the top 50, {{ f20 }} in the top 20, the middle one in the top {{ median }} %{% endblocktrans %}</p>
+        {% endif %}
+        {% if taste.evaluation.split == "time" %}
+          <p class="th-quiet">{% trans "Hidden: each user's most recently watched favourites, predicted from what they watched before." %}</p>
+        {% endif %}
+        {% if taste.evaluation.tuned %}
+          <p class="th-ok">{% blocktrans trimmed with f50=taste.evaluation.tuned.found f20=taste.evaluation.tuned.found_20 %}A better blend was found and is now used: {{ f50 }} in the top 50, {{ f20 }} in the top 20{% endblocktrans %}</p>
+        {% endif %}
+        {% if taste.blend %}
+          <p class="th-quiet">{% trans "Blend in use" %}: {% for key, value in taste.blend.items %}{{ key }} {{ value }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+        {% endif %}
+        {% if taste.evaluation.median is not None %}
+          <p class="th-quiet">{% blocktrans trimmed with top500=taste.evaluation.found_500 median=taste.evaluation.median %}{{ top500 }} in the top 500 · the middle favourite ranks in the top {{ median }} % of the user's suggestions{% endblocktrans %}</p>
+        {% endif %}
+        {% for row in taste.evaluation.per_user %}
+          <p class="th-quiet">{% if row.median is not None %}{% blocktrans trimmed with name=row.name titles=row.titles hidden=row.hidden median=row.median %}{{ name }}: {{ titles }} titles · {{ hidden }} hidden, the middle one in the top {{ median }} %{% endblocktrans %}{% if row.found_20 is not None %} · {% blocktrans trimmed with f20=row.found_20 f50=row.found %}{{ f20 }} in the top 20, {{ f50 }} in the top 50{% endblocktrans %}{% endif %}{% else %}{% blocktrans trimmed with name=row.name titles=row.titles hidden=row.hidden %}{{ name }}: {{ titles }} titles · {{ hidden }} hidden, none could be ranked{% endblocktrans %}{% endif %}{% if row.pool is not None %} · {% blocktrans trimmed with pool=row.pool %}{{ pool }} to suggest{% endblocktrans %}{% endif %}{% for reason, count in row.why.items %} · {{ reason }}: {{ count }}{% endfor %}{% if row.silo %} · Silo: {{ row.silo }}{% endif %}</p>
+        {% endfor %}
+        {% if taste.evaluation.unknown %}
+          <p class="th-quiet">{% blocktrans trimmed with unknown=taste.evaluation.unknown %}{{ unknown }} hidden favourites have no features yet (not looked up on TMDB), so they cannot be found{% endblocktrans %}</p>
+        {% endif %}
+        <p class="th-quiet">{% blocktrans trimmed with users=taste.evaluation.users when=taste.evaluation.when|timesince %}{{ users }} users · checked {{ when }} ago{% endblocktrans %}</p>
+        {% if taste.history|length > 1 %}
+          <table style="margin-top: 6px;">
+            <thead><tr><th>{% trans "Checked" %}</th><th>{% trans "Hidden" %}</th><th>{% trans "Top 20" %}</th><th>{% trans "Top 50" %}</th><th>{% trans "Middle" %}</th><th>{% trans "Popularity, top 50" %}</th></tr></thead>
+            <tbody>
+              {% for row in taste.history %}
+                <tr><td>{{ row.when|date:"j. M H:i" }}</td><td>{{ row.hidden }}</td><td>{{ row.found_20|default_if_none:"–" }}</td><td>{{ row.found }}</td><td>{{ row.median|default_if_none:"–" }} %</td><td>{{ row.baseline.found|default_if_none:"–" }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% endif %}
+      {% else %}
+        <p class="th-quiet">{% trans "No check yet. It runs every other day, or press the button." %}</p>
+      {% endif %}
+      {% if taste.shown %}
+        <p>{% blocktrans trimmed with started=taste.started shown=taste.shown share=taste.share %}"Til dig": {{ started }} of {{ shown }} shown titles started ({{ share }} %){% endblocktrans %}</p>
+      {% endif %}
+      {% if taste.by_kind %}
+        <p class="th-quiet">{% trans "Silo rows by kind (titles started of those on the first screen while the user watched, fading):" %}
+          {% for row in taste.by_kind %}{{ row.kind }} {{ row.started }}/{{ row.shown }} ({{ row.share }} %){% if not forloop.last %} · {% endif %}{% endfor %}</p>
+      {% else %}
+        <p class="th-quiet">{% trans '"Til dig" rows have not changed yet, so nothing is counted.' %}</p>
+      {% endif %}
+      <p class="th-quiet">{% blocktrans trimmed count rows=taste.rows %}{{ rows }} "Til dig" row in Silo{% plural %}{{ rows }} "Til dig" rows in Silo{% endblocktrans %}</p>
+      <form method="post" style="margin-top: 8px;">{% csrf_token %}
+        <button type="submit" name="action" value="evaluate_taste" class="button">{% trans "Check suggestions now" %}</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="module" id="keys">
+    <h2>{% trans "Silo keys" %}</h2>
+    <div class="th-key-tools">
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="check_keys">
+        <button type="submit" class="button">{% trans "Check all keys now" %}</button>
+      </form>
+      <small class="th-quiet">{% trans "Keys are checked automatically every 6 hours." %}</small>
+    </div>
+    <ul class="th-list">
+      {% for row in keys_problem %}
+        <li class="th-item">
+          <span class="th-item-icon" aria-hidden="true">{{ row.user.username|slice:":1"|upper }}</span>
+          <div class="th-item-main">
+            <a class="th-item-title" href="{% url 'admin:trackhyggeren_account' row.user.id %}">{{ row.user.username }}</a>
+            <span class="th-item-sub">
+              {% if row.key.missing %}{% trans "Missing" %}: {{ row.key.missing|join:", " }} · {% endif %}
+              {% if row.key %}tjekket {{ row.key.checked_at|timesince }} siden{% else %}{% trans "Not checked yet" %}{% endif %}
+              {% if row.last_import.failed %} · <span class="th-bad">import fejlede {{ row.last_import.when|date:"j. M H:i" }}</span>{% endif %}
+            </span>
+          </div>
+          <div class="th-chips">
+            {% if not row.key %}<span class="th-chip quiet">Ikke tjekket</span>
+            {% elif row.key_bad %}<span class="th-chip bad">{{ row.key.label }}</span>
+            {% elif row.key_limited %}<span class="th-chip warn">Mangler rettigheder</span>
+            {% else %}<span class="th-chip bad">Import fejlede</span>{% endif %}
+          </div>
+          <span></span><span></span>
+        </li>
+      {% endfor %}
+    </ul>
+    {% if not silo_keys %}<p class="th-empty-note">{% trans "No users are connected to Silo yet." %}</p>{% endif %}
+    {% if keys_ok %}
+      <details class="th-rest">
+        <summary>{{ keys_ok|length }} nøgler virker</summary>
+        <ul class="th-list">
+          {% for row in keys_ok %}
+            <li class="th-item">
+              <span class="th-item-icon" aria-hidden="true">{{ row.user.username|slice:":1"|upper }}</span>
+              <div class="th-item-main">
+                <span class="th-item-title">{{ row.user.username }}</span>
+                <span class="th-item-sub">Synkroniseret {{ row.user.silo_last_sync_at|date:"j. M H:i"|default:"aldrig" }}{% if row.last_import %} · importeret {{ row.last_import.when|date:"j. M" }}{% endif %}</span>
+              </div>
+              <span></span>
+              <div class="th-item-meta">tjekket {{ row.key.checked_at|timesince }} siden</div>
+              <span></span>
+            </li>
+          {% endfor %}
+        </ul>
+      </details>
+    {% endif %}
+  </div>
+
+  <div class="module" id="attention">
+    <h2>{% blocktrans trimmed with count=attention|length total=connected_count %}Users needing attention ({{ count }} of {{ total }} connected){% endblocktrans %}</h2>
+    <ul class="th-list">
+      {% for row in attention %}
+        <li class="th-item">
+          <span class="th-item-icon" aria-hidden="true">{{ row.user.username|slice:":1"|upper }}</span>
+          <div class="th-item-main">
+            <a class="th-item-title" href="{% url 'admin:trackhyggeren_account' row.user.id %}">{{ row.user.username }}</a>
+            <span class="th-item-sub">
+              {% if row.error %}<span class="th-bad">{{ row.error }}</span><br>{% endif %}
+              Synkroniseret {{ row.user.silo_last_sync_at|date:"j. M H:i"|default:"aldrig" }}
+            </span>
+          </div>
+          <div class="th-chips">
+            {% if row.stale %}<span class="th-chip warn">{% blocktrans trimmed with minutes=stale_minutes %}not synced in {{ minutes }} minutes{% endblocktrans %}</span>{% endif %}
+            {% if row.unmatched %}<span class="th-chip info th-plain">{{ row.unmatched }} uden match</span>{% endif %}
+          </div>
+          <span></span><span></span>
+        </li>
+      {% endfor %}
+    </ul>
+    {% if not attention %}<p class="th-empty-note th-ok">{% trans "Everyone is syncing fine." %}</p>{% endif %}
+  </div>
+
+  <div class="module" id="speed">
+    <h2>Langsomste sider, i dag og i går</h2>
+    <p class="th-quiet" style="margin: 0 0 8px;">
+      Tid på serveren, i gennemsnit og længst. "(htmx)" er dele, der hentes efter siden.
+    </p>
+    {% if slow_pages %}
+      <table style="width: 100%;">
+        <thead>
+          <tr><th>Side</th><th style="text-align: right;">Gns.</th><th style="text-align: right;">Længst</th><th style="text-align: right;">Over {{ slow_ms }} ms</th><th style="text-align: right;">Antal</th></tr>
+        </thead>
+        <tbody>
+          {% for row in slow_pages %}
+            <tr>
+              <td style="word-break: break-all;"><code>{{ row.route }}</code></td>
+              <td style="text-align: right;{% if row.average >= slow_ms %} color: #f87171;{% endif %}">{{ row.average }} ms</td>
+              <td style="text-align: right;">{{ row.max }} ms</td>
+              <td style="text-align: right;">{{ row.slow }}</td>
+              <td style="text-align: right;">{{ row.count }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="th-empty-note">Ingen målinger endnu.</p>
+    {% endif %}
+  </div>
+
+  <div class="module" id="failed">
+    <h2>{% blocktrans trimmed with hours=failed_hours %}Failed jobs, last {{ hours }} hours{% endblocktrans %}</h2>
+    <ul class="th-list">
+      {% for job in failed %}
+        <li class="th-item">
+          <span class="th-item-icon" aria-hidden="true" style="color: #f87171;">!</span>
+          <div class="th-item-main">
+            <span class="th-item-title">{{ job.name }}{% if job.username %} · {{ job.username }}{% endif %}</span>
+            <details class="th-fold-inner" style="border: none; margin: 2px 0 0; padding: 0;">
+              <summary class="th-item-sub">{{ job.error|truncatechars:90 }}</summary>
+              <pre style="white-space: pre-wrap; font-size: 0.75rem; margin: 6px 0 0;">{{ job.error }}</pre>
+            </details>
+          </div>
+          <span></span>
+          <div class="th-item-meta">{{ job.when|date:"j. M H:i" }}</div>
+          <span></span>
+        </li>
+      {% endfor %}
+    </ul>
+    {% if not failed %}<p class="th-empty-note th-ok">{% trans "No failed jobs." %}</p>{% endif %}
+    {% if cut_off %}
+      <details class="th-rest">
+        <summary>{{ cut_off|length }} afbrudt af genstart</summary>
+        <p class="th-quiet" style="margin: 6px 0;">
+          Job, der kørte, da serveren blev genstartet (fx ved en opdatering).
+          Der var ikke noget galt med dem; sync og import startes selv igen.
+        </p>
+        <ul class="th-list">
+          {% for job in cut_off %}
+            <li class="th-item">
+              <span class="th-item-icon" aria-hidden="true">↻</span>
+              <div class="th-item-main">
+                <span class="th-item-title">{{ job.name }}{% if job.username %} · {{ job.username }}{% endif %}</span>
+              </div>
+              <span class="th-chips">{% if job.retried %}<span class="th-chip ok">Startet igen</span>{% else %}<span class="th-chip quiet">Ikke startet igen</span>{% endif %}</span>
+              <div class="th-item-meta">{{ job.when|date:"j. M H:i" }}</div>
+              <span></span>
+            </li>
+          {% endfor %}
+        </ul>
+      </details>
+    {% endif %}
+  </div>
+{% endblock content %}

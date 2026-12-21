@@ -1,0 +1,17 @@
+{% load i18n %}
+{% if planned %}
+  <span class="{% if big %}inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600/20 text-indigo-300 text-sm font-semibold{% else %}w-7 h-7 grid place-items-center rounded-full text-indigo-400{% endif %}" title="{% translate 'På Planlagt' %}">
+    {% include "app/icons/checkmark.svg" with classes="w-4 h-4" %}{% if big %}{% translate "På Planlagt" %}{% endif %}
+  </span>
+{% elif failed %}
+  <span class="text-xs text-red-400">{% translate "Fejl" %}</span>
+{% else %}
+  <button type="button"
+          class="{% if big %}inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#39404b] hover:bg-[#454d59] text-white text-sm font-semibold{% else %}w-7 h-7 grid place-items-center rounded-full text-gray-400 hover:text-white hover:bg-white/10{% endif %} cursor-pointer"
+          title="{% translate 'Sæt på Planlagt' %}" aria-label="{% translate 'Sæt på Planlagt' %}"
+          hx-post="{% url 'discover_plan' %}" hx-swap="outerHTML"
+          hx-vals='{"media_type": "{{ media_type }}", "tmdb_id": "{{ tmdb_id }}"{% if big %}, "big": "1"{% endif %}}'
+          hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+    {% include "app/icons/plus.svg" with classes="w-4 h-4" %}{% if big %}{% translate "Planlagt" %}{% endif %}
+  </button>
+{% endif %}

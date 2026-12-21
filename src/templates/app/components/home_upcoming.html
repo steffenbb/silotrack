@@ -1,0 +1,26 @@
+{% load i18n %}
+{# Home: episodes of followed series airing soon (Danish only) #}
+{% if cards %}
+  <div>
+    <h2 class="text-lg font-semibold mb-3">{% translate "Kommende afsnit" %}</h2>
+    <div class="flex gap-3 overflow-x-auto pb-2" style="scroll-snap-type: x mandatory;">
+      {% for card in cards %}
+        <a href="{{ card.url }}" class="shrink-0 rounded-lg bg-[#2a2f35] overflow-hidden hover:bg-[#343a40] transition-colors"
+           style="width: 120px; scroll-snap-align: start;">
+          <div class="relative bg-[#39404b]" style="aspect-ratio: 2 / 3;">
+            {% if card.image %}<img src="{{ card.image }}" alt="" loading="lazy" class="w-full h-full object-cover">{% endif %}
+            <span class="absolute text-xs font-bold px-2 py-1 rounded-full"
+                  style="top: 6px; left: 6px; background: {% if card.day == 'I dag' %}#f59e0b; color: #111827{% else %}rgba(0,0,0,.75); color: #fff{% endif %};">{{ card.day }}</span>
+          </div>
+          <div class="p-2">
+            <p class="text-sm font-medium text-white truncate">{{ card.title }}</p>
+            <p class="text-xs text-gray-400 truncate">
+              {% if card.season is not None %}S{{ card.season|stringformat:"02d" }}{% endif %}E{{ card.episode|stringformat:"02d" }}{% if card.more %} +{{ card.more }}{% endif %}
+              {% with clock=card.when|time:"H:i" %}{% if clock != "00:00" %} · {{ clock }}{% endif %}{% endwith %}
+            </p>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}

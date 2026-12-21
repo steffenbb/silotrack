@@ -1,18 +1,21 @@
 {% load app_tags %}
 {% load i18n %}
+{% load silo_tags %}
 
-<div class="{% if secondary_color %}bg-[#39404b]{% else %}bg-[#2a2f35]{% endif %} rounded-lg overflow-hidden shadow-lg relative {% if active %}ring-[1.5px] ring-slate-400{% endif %}"
+{# The same look as Opdag's posters: the poster carries the badges, the title sits under it #}
+<div class="group flex flex-col min-w-0 relative"
      x-data="{ trackOpen: false, listsOpen: false, historyOpen: false }">
-  <div class="relative">
-    <a href="{{ item|media_url }}">
-      <img alt="{{ title }}"
-           class="lazyload w-full {% if from_grid %}aspect-2/3{% else %}h-48{% endif %} bg-[#3e454d] {% if item.image != IMG_NONE %}object-cover{% endif %}"
-           data-src="{{ item.image }}"
-           src="{{ IMG_NONE }}">
+  <div class="relative rounded-xl overflow-hidden shadow-lg ring-1 {% if active %}ring-2 ring-indigo-400{% else %}ring-white/5{% endif %}">
+    <a href="{{ item|media_url }}" class="block">
+      {% if from_grid %}
+        {% include "app/components/poster_img.html" with image=item.image title=title classes="aspect-2/3" %}
+      {% else %}
+        {% include "app/components/poster_img.html" with image=item.image title=title classes="h-48" %}
+      {% endif %}
     </a>
     {% with user=target_user|default:user %}
       {% if media.status %}
-        <div class="absolute top-2 left-2 bg-gray-900/90 text-white text-xs px-2 py-1 rounded-md flex items-center shadow-md">
+        <div class="absolute top-2 left-2 bg-black/65 backdrop-blur text-white text-xs px-2 py-0.5 rounded-full flex items-center shadow-md">
           {% if media.status|status_config %}
             <div class="w-4 h-4 {{ media.status|status_color }} {% if media.start_date or media.end_date %}mr-1.5{% endif %}">
               {% include media.status|status_icon %}
@@ -29,7 +32,7 @@
       {% endif %}
 
       {% if media.score|show_media_score:user %}
-        <div class="absolute {% if from_grid %}sm:top-2 sm:right-2 sm:left-auto{% endif %} top-10 left-2 bg-gray-900/90 text-white text-xs px-2 py-1 rounded-md flex items-center shadow-md">
+        <div class="absolute {% if from_grid %}sm:top-2 sm:right-2 sm:left-auto{% endif %} top-10 left-2 bg-black/65 backdrop-blur text-white text-xs px-2 py-0.5 rounded-full flex items-center shadow-md">
           {% include "app/icons/star.svg" with classes="w-4 h-4 text-yellow-400 mr-1 fill-current" %}
           <span class="text-sm text-white">{{ media.formatted_score }}</span>
         </div>
@@ -37,7 +40,7 @@
     {% endwith %}
 
     {% if media.progress and media_type != MediaTypes.MOVIE.value %}
-      <div class="absolute bottom-2 left-2 bg-gray-900/90 text-white text-xs px-2 py-1 rounded-md flex items-center shadow-md">
+      <div class="absolute bottom-2 left-2 bg-black/65 backdrop-blur text-white text-xs px-2 py-0.5 rounded-full flex items-center shadow-md">
         <span class="text-sm text-white">
           {{ media.formatted_progress }}
           {% if media.max_progress %}/ {{ media.max_progress }}{% endif %}
@@ -46,12 +49,34 @@
     {% endif %}
 
     {% if media.repeats > 1 %}
-      <div class="absolute sm:bottom-2 sm:right-2 sm:left-auto bottom-10 left-2 bg-gray-900/90 text-white text-xs px-2 py-1 rounded-md flex items-center shadow-md">
+      <div class="absolute sm:bottom-2 sm:right-2 sm:left-auto bottom-10 left-2 bg-black/65 backdrop-blur text-white text-xs px-2 py-0.5 rounded-full flex items-center shadow-md">
         {% include "app/icons/repeat.svg" with classes="w-4 h-4 text-slate-200 mr-1" %}
         <span class="text-sm text-white">{{ media.repeats }}</span>
       </div>
     {% endif %}
 
+    {# Silo: play it, or ask for it #}
+    {% silo_poster item as in_silo %}
+    {% if in_silo.title %}
+      <a href="{{ in_silo.title.play_url }}" target="_blank" rel="noopener"
+         class="absolute z-20 bottom-2 right-2 {% if media.repeats > 1 %}sm:bottom-11{% endif %} w-9 h-9 rounded-full bg-white text-gray-900 grid place-items-center shadow-xl ring-2 ring-black/10 hover:scale-110 hover:bg-indigo-100 transition"
+         title="{% if in_silo.title.is_movie %}{% translate 'Afspil i Silo' %}{% else %}{% translate 'Åbn i Silo' %}{% endif %}"
+         aria-label="{% if in_silo.title.is_movie %}{% translate 'Afspil i Silo' %}{% else %}{% translate 'Åbn i Silo' %}{% endif %}">
+        {% include "app/icons/play.svg" with classes="w-4 h-4 ml-0.5" %}
+      </a>
+    {% elif in_silo.request and not media.status %}
+      <span class="absolute z-20 bottom-2 right-2">
+        <button type="button" class="px-2.5 py-1 rounded-full bg-black/75 backdrop-blur text-[11px] font-semibold text-indigo-200 hover:text-white ring-1 ring-white/10 cursor-pointer"
+                title="{% translate 'Ikke i Silo endnu. Send et ønske.' %}"
+                hx-post="{% url 'discover_request' %}" hx-swap="outerHTML"
+                hx-vals='{"media_type": "{{ in_silo.media_type }}", "tmdb_id": "{{ in_silo.tmdb_id }}"}'
+                hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>{% translate "Ønsk" %}</button>
+      </span>
+    {% endif %}
+
+    {% with user=target_user|default:user %}
+      <div class="absolute inset-x-0 bottom-0 z-10">{% include "app/components/progress_bar.html" with media=media user=user only %}</div>
+    {% endwith %}
     {% with user=target_user|default:user %}
       <div class="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 hover-tap:opacity-100{% if user.clickable_media_cards %} pointer-coarse:hidden{% endif %}">
         <a href="{{ item|media_url }}" class="absolute inset-0"></a>
@@ -78,7 +103,7 @@
             {% endif %}
 
             {# Lists Button #}
-            <button class="p-2.5 bg-emerald-600 text-white rounded-full hover:bg-emerald-500 hover:scale-110 hover:shadow-[0_0_15px_rgba(16,185,129,0.5)] transition-all duration-200 cursor-pointer"
+            <button class="p-2.5 bg-white/15 backdrop-blur text-white rounded-full hover:bg-white/25 hover:scale-110 transition-all duration-200 cursor-pointer"
                     title="{% trans 'Add to custom lists' %}"
                     hx-get="{% media_view_url 'lists_modal' item %}"
                     hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
@@ -87,7 +112,7 @@
                     @click="listsOpen = true">{% include "app/icons/list-add.svg" with classes="w-4 h-4" %}</button>
 
             {# History Button #}
-            <button class="p-2.5 bg-amber-600 text-white rounded-full hover:bg-amber-500 hover:scale-110 hover:shadow-[0_0_15px_rgba(245,158,11,0.5)] transition-all duration-200 cursor-pointer"
+            <button class="p-2.5 bg-white/15 backdrop-blur text-white rounded-full hover:bg-white/25 hover:scale-110 transition-all duration-200 cursor-pointer"
                     title="{% trans 'View your activity history' %}"
                     hx-get="{% media_view_url 'history_modal' item %}"
                     hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
@@ -100,12 +125,12 @@
     {% endwith %}
   </div>
 
-  <div class="p-3">
+  <div class="pt-2">
     <a href="{{ item|media_url }}"
-       class="text-sm font-semibold text-white hover:text-indigo-400 transition duration-300 line-clamp-1"
+       class="block text-sm font-semibold text-white hover:text-indigo-300 transition duration-300 truncate"
        title="{{ title }}">{{ title }}</a>
     {% if item.release_year %}
-      <div class="text-xs text-gray-400 mt-1">{{ item.release_year }}</div>
+      <div class="text-xs text-gray-400">{{ item.release_year }}</div>
     {% endif %}
   </div>
 
@@ -142,7 +167,4 @@
       <div id="{% component_id 'history' item %}"></div>
     </div>
   </div>
-  {% with user=target_user|default:user %}
-    {% include "app/components/progress_bar.html" with media=media user=user only %}
-  {% endwith %}
 </div>

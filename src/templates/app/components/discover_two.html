@@ -1,0 +1,21 @@
+{% load i18n %}
+{# "Til jer to": titles neither the user nor a friend has seen, that suit both #}
+{% if friends %}
+  <div>
+    <h2 class="text-lg font-semibold text-white">{% translate "Til jer to" %}</h2>
+    <p class="text-sm text-gray-400 mb-3">{% translate "Noget I begge vil kunne lide, og ingen af jer har set. Mærket viser hvor godt det passer til din ven." %}</p>
+    {% if friends|length > 1 %}
+      <div class="th-chips flex gap-2 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 pb-3">
+        {% for id, name in friends %}
+          <button type="button" hx-get="{% url 'discover_section' 'two' %}?friend={{ id }}" hx-target="#d-two" hx-swap="innerHTML"
+                  class="shrink-0 px-3 py-1.5 rounded-full text-sm ring-1 cursor-pointer {% if chosen.0 == id %}bg-indigo-500 ring-indigo-400 text-white font-semibold{% else %}bg-[#2a2f35] ring-white/5 text-gray-300 hover:text-white{% endif %}">{{ name }}</button>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% if cards %}
+      {% include "app/components/discover_row.html" %}
+    {% else %}
+      <p class="text-sm text-gray-500">{% blocktranslate with name=chosen.1 %}Intet I begge vil kunne lide endnu. Når {{ name }} har set og bedømt lidt mere, dukker der forslag op.{% endblocktranslate %}</p>
+    {% endif %}
+  </div>
+{% endif %}

@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% load static %}
+
+{# Danish only #}
+
+{% block title %}
+  {% blocktranslate %}Hyggeren Wrapped {{ year }} - {{ APP_NAME }}{% endblocktranslate %}
+{% endblock title %}
+
+{% block content %}
+  <style>
+    .wr { max-width: 60rem; }
+    .wr-card { border-radius: 18px; padding: 22px; background: #2a2f35; position: relative; overflow: hidden; }
+    .wr-big { font-size: clamp(2.4rem, 7vw, 4rem); font-weight: 800; line-height: 1; letter-spacing: -0.03em; }
+    .wr-label { color: #cbd5e1; font-size: .9rem; margin-top: 6px; }
+    .wr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+    .wr-hero { background: radial-gradient(circle at 15% 20%, #f59e0b 0%, transparent 45%), radial-gradient(circle at 85% 30%, #6366f1 0%, transparent 50%), linear-gradient(135deg, #1e1b4b, #312e81 55%, #7c2d12); color: #fff; padding: 34px 26px; }
+    .wr-warm { background: linear-gradient(135deg, #7c2d12, #b45309); }
+    .wr-indigo { background: linear-gradient(135deg, #312e81, #4f46e5); }
+    .wr-teal { background: linear-gradient(135deg, #134e4a, #0f766e); }
+    .wr-rose { background: linear-gradient(135deg, #831843, #be185d); }
+    .wr-list li { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+    .wr-list img { width: 42px; height: 63px; object-fit: cover; border-radius: 6px; background: #39404b; }
+    .wr-rank { width: 22px; color: #fbbf24; font-weight: 800; }
+    .wr-bars { display: flex; align-items: flex-end; gap: 6px; height: 120px; }
+    .wr-bars div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+    .wr-bars span.bar { width: 100%; background: linear-gradient(180deg, #fbbf24, #f59e0b); border-radius: 6px 6px 2px 2px; min-height: 3px; }
+    .wr-bars small { color: #9ca3af; font-size: .65rem; }
+    .wr-share { aspect-ratio: 1 / 1; max-width: 420px; margin: 0 auto; display: flex; flex-direction: column; justify-content: space-between; }
+    .wr-years a { padding: 4px 12px; border-radius: 999px; background: #2a2f35; color: #cbd5e1; font-size: .85rem; }
+    .wr-years a.on { background: #6366f1; color: #fff; }
+  </style>
+
+  {% include "app/components/stats_tabs.html" with active="wrapped" %}
+  <div class="wr space-y-5">
+    {% if years|length > 1 %}
+      <div class="wr-years flex flex-wrap gap-2">
+        {% for y in years %}<a href="{% url 'wrapped_year' y %}" class="{% if y == year %}on{% endif %}">{{ y }}</a>{% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="wr-card wr-hero">
+      <p class="text-sm font-semibold uppercase tracking-widest" style="color: #fde68a;">{% translate "Hyggeren Wrapped" %}</p>
+      <p class="wr-big mt-2">{{ year }}</p>
+      <p class="text-lg mt-3" style="max-width: 34rem;">
+        {% if w.total %}
+          {% blocktranslate with username=user.username %}Dit år foran skærmen, {{ username }}. Lad os se, hvad du har set.{% endblocktranslate %}
+        {% else %}
+          {% blocktranslate %}Du har ikke set noget i {{ year }} endnu – der er stadig tid!{% endblocktranslate %}
+        {% endif %}
+      </p>
+    </div>
+
+    {% if w.total %}
+      <div class="wr-grid">
+        <div class="wr-card wr-warm">
+          <p class="wr-big">{% if w.estimated %}<span style="font-size: .5em;">{% translate "ca." %} </span>{% endif %}{{ w.hours }}</p>
+          <p class="wr-label">{% blocktranslate with days_equivalent=w.days_equivalent %}timer – det svarer til {{ days_equivalent }} døgn{% endblocktranslate %}</p>
+        </div>
+        <div class="wr-card wr-indigo">
+          <p class="wr-big">{{ w.unique_movies }}</p>
+          <p class="wr-label">{% translate "film" context "count" %}{% if w.movies != w.unique_movies %} {% blocktranslate with movies=w.movies %}({{ movies }} visninger med gensyn){% endblocktranslate %}{% endif %}</p>
+        </div>
+        <div class="wr-card wr-teal">
+          <p class="wr-big">{{ w.episodes }}</p>
+          <p class="wr-label">{% blocktranslate count count=w.series %}afsnit fra {{ count }} serie{% plural %}afsnit fra {{ count }} serier{% endblocktranslate %}</p>
+        </div>
+        <div class="wr-card wr-rose">
+          <p class="wr-big">{{ w.best_streak }}</p>
+          <p class="wr-label">{% blocktranslate count count=w.best_streak %}dag i træk – din længste stime{% plural %}dage i træk – din længste stime{% endblocktranslate %}</p>
+        </div>
+      </div>
+
+      <div class="wr-grid">
+        {% if w.top_series %}
+          <div class="wr-card">
+            <h2 class="text-lg font-bold mb-2">{% translate "Dine serier" %}</h2>
+            <ol class="wr-list">
+              {% for s in w.top_series %}
+                <li><span class="wr-rank">{{ forloop.counter }}</span>{% if s.image %}<img src="{{ s.image }}" alt="" loading="lazy">{% endif %}<span class="min-w-0"><b class="block truncate">{{ s.title }}</b><small class="text-gray-400">{% blocktranslate with count=s.count %}{{ count }} afsnit{% endblocktranslate %}</small></span></li>
+              {% endfor %}
+            </ol>
+          </div>
+        {% endif %}
+        {% if w.top_movies %}
+          <div class="wr-card">
+            <h2 class="text-lg font-bold mb-2">{% translate "Dine film" %}</h2>
+            <ol class="wr-list">
+              {% for m in w.top_movies %}
+                <li><span class="wr-rank">{{ forloop.counter }}</span>{% if m.image %}<img src="{{ m.image }}" alt="" loading="lazy">{% endif %}<span class="min-w-0"><b class="block truncate">{{ m.title }}</b>{% if m.score %}<small class="text-gray-400">★ {{ m.score|floatformat:0 }}/10</small>{% endif %}</span></li>
+              {% endfor %}
+            </ol>
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="wr-card">
+        <h2 class="text-lg font-bold mb-3">{% translate "Året måned for måned" %}</h2>
+        <div class="wr-bars">
+          {% for m in w.per_month %}
+            <div title="{{ m.count }}"><span class="bar" style="height: {% widthratio m.count w.month_max 100 %}%;"></span><small>{{ m.label }}</small></div>
+          {% endfor %}
+        </div>
+        <p class="text-sm text-gray-300 mt-3">{% translate "Din travleste måned var" %} <b>{{ w.best_month }}</b>{% translate ", og" %} <b>{{ w.favourite_weekday }}</b> {% translate "er din yndlingsdag til at se noget." %}</p>
+      </div>
+
+      <div class="wr-grid">
+        {% if w.binge_count > 1 %}
+          <div class="wr-card">
+            <p class="text-sm uppercase tracking-wide text-gray-400">{% translate "Største binge" %}</p>
+            <p class="text-2xl font-bold mt-1">{% blocktranslate with binge_count=w.binge_count %}{{ binge_count }} afsnit{% endblocktranslate %}</p>
+            <p class="wr-label">{% translate "af" %} <b>{{ w.binge_title }}</b> {% blocktranslate with binge_day=w.binge_day|date:"j. F" %}den {{ binge_day }}{% endblocktranslate %}</p>
+          </div>
+        {% endif %}
+        {% if w.busiest_day %}
+          <div class="wr-card">
+            <p class="text-sm uppercase tracking-wide text-gray-400">{% translate "Travleste dag" %}</p>
+            <p class="text-2xl font-bold mt-1">{{ w.busiest_day|date:"j. F" }}</p>
+            <p class="wr-label">{% blocktranslate with busiest_count=w.busiest_count %}{{ busiest_count }} film og afsnit på én dag{% endblocktranslate %}</p>
+          </div>
+        {% endif %}
+        {% if w.top_genres %}
+          <div class="wr-card">
+            <p class="text-sm uppercase tracking-wide text-gray-400">{% translate "Yndlingsgenrer" %}</p>
+            <p class="text-xl font-bold mt-1">{{ w.top_genres|join:" · " }}</p>
+          </div>
+        {% endif %}
+        {% if w.danish_percent is not None %}
+          <div class="wr-card">
+            <p class="text-sm uppercase tracking-wide text-gray-400">{% translate "Dansk andel" %}</p>
+            <p class="text-2xl font-bold mt-1">{{ w.danish_percent }}%</p>
+            <p class="wr-label">{% translate "af dine titler er danske" %}</p>
+          </div>
+        {% endif %}
+        {% if w.first %}
+          <div class="wr-card">
+            <p class="text-sm uppercase tracking-wide text-gray-400">{% translate "Året startede med" %}</p>
+            <p class="text-xl font-bold mt-1">{{ w.first.title }}</p>
+            <p class="wr-label">{{ w.first.date|date:"j. F" }}</p>
+          </div>
+        {% endif %}
+        {% if w.percentile is not None %}
+          <div class="wr-card wr-indigo">
+            <p class="text-sm uppercase tracking-wide" style="color: #c7d2fe;">{% translate "Dig og Hyggeren" %}</p>
+            <p class="text-2xl font-bold mt-1">{% blocktranslate with top_percent=w.top_percent %}Top {{ top_percent }}%{% endblocktranslate %}</p>
+            <p class="wr-label">{% blocktranslate with percentile=w.percentile %}Du har set mere end {{ percentile }}% af Hyggerens brugere{% endblocktranslate %}</p>
+          </div>
+        {% endif %}
+        {% if books and books.books_finished %}
+          <div class="wr-card" style="background: linear-gradient(135deg, #78350f, #b45309);">
+            <p class="text-sm uppercase tracking-wide" style="color: #fde68a;">{% translate "Dit år i bøger" %}</p>
+            <p class="text-2xl font-bold mt-1">{% blocktranslate count count=books.books_finished %}{{ count }} bog{% plural %}{{ count }} bøger{% endblocktranslate %}</p>
+            <p class="wr-label">
+              {% if books.listen_hours %}{% blocktranslate with hours=books.listen_hours %}{{ hours }} timers lytning{% endblocktranslate %}{% endif %}{% if books.listen_hours and books.read_hours %} · {% endif %}{% if books.read_hours %}{% blocktranslate with hours=books.read_hours %}{{ hours }} timers læsning{% endblocktranslate %}{% endif %}
+            </p>
+            {% if books.top_authors %}<p class="wr-label">{% translate "Årets forfatter:" %} <b>{{ books.top_authors.0.name }}</b></p>{% endif %}
+            {% if books.book_screen %}<p class="wr-label">{% blocktranslate count count=books.book_screen|length %}{{ count }} bog, du også så på skærmen{% plural %}{{ count }} bøger, du også så på skærmen{% endblocktranslate %}</p>{% endif %}
+          </div>
+        {% endif %}
+      </div>
+
+      <div>
+        <h2 class="text-lg font-bold mb-3 text-center">{% translate "Del dit år" %}</h2>
+        <div class="wr-card wr-hero wr-share">
+          <div class="flex items-center gap-3">
+            <img src="{% static 'img/hyggeren-logo.png' %}" alt="" width="40" height="40" style="border-radius: 10px;">
+            <div><p class="font-bold">{% translate "Hyggeren Wrapped" %}</p><p class="text-sm" style="color: #fde68a;">{{ user.username }} · {{ year }}</p></div>
+          </div>
+          <div class="space-y-2">
+            <p><span class="text-4xl font-extrabold">{% if w.estimated %}{% translate "ca." %} {% endif %}{{ w.hours }}</span> {% translate "timer" %}</p>
+            <p><span class="text-2xl font-bold">{{ w.unique_movies }}</span> {% translate "film ·" %} <span class="text-2xl font-bold">{{ w.episodes }}</span> {% translate "afsnit" %}</p>
+            {% if w.top_series %}<p class="text-sm">{% translate "Årets serie:" %} <b>{{ w.top_series.0.title }}</b></p>{% endif %}
+            {% if w.top_movies %}<p class="text-sm">{% translate "Årets film:" %} <b>{{ w.top_movies.0.title }}</b></p>{% endif %}
+          </div>
+          <p class="text-xs" style="color: #e0e7ff;">{{ SITE_HOST }}</p>
+        </div>
+        <p class="text-xs text-gray-500 text-center mt-2">{% translate "Tag et skærmbillede og del det. Timerne er et skøn ud fra titlernes længde." %}</p>
+      </div>
+    {% endif %}
+  </div>
+{% endblock content %}

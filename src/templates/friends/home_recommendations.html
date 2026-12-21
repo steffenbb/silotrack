@@ -1,0 +1,30 @@
+{% load i18n %}
+{# Home: titles friends recommended (Danish only) #}
+{% if cards %}
+  <div>
+    <h2 class="text-lg font-semibold mb-3">{% translate "Anbefalet af dine venner" %}</h2>
+    <div class="flex gap-3 overflow-x-auto pb-2" style="scroll-snap-type: x mandatory;">
+      {% for card in cards %}
+        <div class="shrink-0 rounded-lg bg-[#2a2f35] overflow-hidden relative" style="width: 140px; scroll-snap-align: start;">
+          <a href="{{ card.url }}" class="block hover:opacity-90">
+            <div class="bg-[#39404b]" style="aspect-ratio: 2 / 3;">
+              {% if card.image %}<img src="{{ card.image }}" alt="" loading="lazy" class="w-full h-full object-cover">{% endif %}
+            </div>
+            <div class="p-2">
+              <p class="text-sm font-medium text-white truncate">{{ card.title }}</p>
+              <p class="text-xs text-indigo-300 truncate">{% blocktranslate with by=card.by %}Anbefalet af {{ by }}{% endblocktranslate %}</p>
+              {% if card.note %}<p class="text-xs text-gray-400 mt-1" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">“{{ card.note }}”</p>{% endif %}
+            </div>
+          </a>
+          {% if card.book_url %}
+            <a href="{{ card.book_url }}" target="_blank" rel="noopener" class="block px-2 pb-2 text-xs text-amber-300 hover:underline">{% translate "Læs i BookHyggeren" %} →</a>
+          {% endif %}
+          <button type="button" title="{% translate 'Skjul' %}" aria-label="{% translate 'Skjul' %}"
+                  class="absolute text-white rounded-full cursor-pointer" style="top: 6px; right: 6px; width: 24px; height: 24px; background: rgba(0,0,0,.7); line-height: 1;"
+                  hx-post="{% url 'friend_recommendation_dismiss' card.id %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+                  hx-target="closest div.shrink-0" hx-swap="outerHTML">×</button>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}

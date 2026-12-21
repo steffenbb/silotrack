@@ -1,0 +1,73 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}
+  <div class="breadcrumbs">
+    <a href="{% url 'admin:trackhyggeren_silo_groups' %}">‹ Grupper</a> ›
+    {{ person.display_name|default:person.email|default:"Person" }}
+  </div>
+{% endblock breadcrumbs %}
+
+{% block content %}
+  <style>
+    .th-box { padding: 12px 16px; }
+    .th-box p { margin: 0 0 8px; }
+    .th-save-bar {
+      position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      margin: 0 -16px -12px; padding: 12px 16px; background: var(--th-card); border-top: 1px solid var(--th-line);
+    }
+    @media (max-width: 767px) {
+      .th-save-bar { bottom: calc(68px + env(safe-area-inset-bottom)); }
+      .th-save-bar > * { flex: 1; }
+    }
+  </style>
+
+  {% if not manager %}
+    <p class="errornote">
+      Der er ikke gemt noget Silo-administratorlogin.
+      <a href="{% url 'admin:trackhyggeren_silo_connection' %}">Gem det under Silo › Forbindelse</a>.
+    </p>
+  {% elif error %}
+    <p class="errornote">Kunne ikke hente fra Silo: {{ error }}</p>
+  {% else %}
+    <div class="module th-box">
+      <h2>{{ person.display_name|default:person.email }}</h2>
+      {% if person.email and person.email != person.display_name %}<p class="th-quiet">{{ person.email }}</p>{% endif %}
+      <p>
+        <span class="th-quiet">Ser nu:</span>
+        {% if has_own %}
+          <strong>egne biblioteker</strong>
+          {% if own_all %}<span class="th-pill">Alle biblioteker</span>{% else %}{% for lib in own_libraries %}<span class="th-pill">{{ lib.name }}</span>{% empty %}<span class="th-quiet">ingen biblioteker</span>{% endfor %}{% endif %}
+        {% else %}
+          <strong>sin gruppes biblioteker</strong>
+        {% endif %}
+      </p>
+      {% if has_own and record %}<p class="th-quiet"><small>Sat {{ record.applied_at|date:"j. M Y H:i" }}{% if record.applied_by %} af {{ record.applied_by.username }}{% endif %}</small></p>{% endif %}
+      <details class="th-fold-inner"{% if not has_own %} open{% endif %}>
+        <summary>Deres gruppe{% if profile_groups|length > 1 %} ({{ profile_groups|length }} profiler){% endif %}</summary>
+        {% for row in profile_groups %}
+          <p>
+            <strong>{{ row.profile }}</strong> · {{ row.group|default:"ingen gruppe" }}:
+            {% if row.all %}<span class="th-pill">Alle biblioteker</span>{% else %}{% for lib in row.libraries %}<span class="th-pill">{{ lib.name }}</span>{% empty %}<span class="th-quiet">ingen biblioteker</span>{% endfor %}{% endif %}
+          </p>
+        {% endfor %}
+      </details>
+    </div>
+
+    <form method="post" class="module th-box th-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="save">
+      <h2>Vælg egne biblioteker</h2>
+      <p class="th-quiet">
+        Gælder kun denne person (alle deres profiler). De får en gruppe for sig
+        selv i Silo; «Følg gruppen igen» flytter dem tilbage.{% if has_own %} De valgte står først.{% endif %}
+      </p>
+      {% include "admin/partials/th_library_picker.html" with all=own_all chosen=own_ids %}
+      <div class="th-save-bar">
+        <input type="submit" class="default" value="Gem egne biblioteker">
+        {% if has_own %}
+          <button type="submit" name="action" value="reset" class="button" data-confirm="Lade personen følge sin gruppe igen?">Følg gruppen igen</button>
+        {% endif %}
+      </div>
+    </form>
+  {% endif %}
+{% endblock content %}

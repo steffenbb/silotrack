@@ -1,0 +1,21 @@
+{% load i18n %}
+{# "Fordi du så X" / "Fordi du gav X 9": titles like what the user watched lately #}
+{% if rows %}
+  <div class="space-y-9">
+    {% for row in rows %}
+      <div>
+        <div class="flex items-center gap-3 mb-3">
+          {% if row.seed.image %}<img src="{{ row.seed.image }}" alt="" class="w-9 h-[54px] rounded-md object-cover ring-1 ring-white/10">{% endif %}
+          <h2 class="text-lg font-semibold text-white">
+            {% if row.score %}
+              {% blocktranslate with title=row.seed.title score=row.score %}Fordi du gav {{ title }} {{ score }}{% endblocktranslate %}
+            {% else %}
+              {% blocktranslate with title=row.seed.title %}Fordi du så {{ title }}{% endblocktranslate %}
+            {% endif %}
+          </h2>
+        </div>
+        {% include "app/components/discover_row.html" with cards=row.cards %}
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}

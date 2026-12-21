@@ -1,0 +1,8 @@
+{% load i18n %}
+{% if tg %}
+<button type="button" class="shrink-0 px-3 py-1.5 rounded-full text-sm transition {% if tg.picked %}bg-emerald-600 text-white{% else %}bg-[#2a2f35] text-gray-300 hover:bg-[#343a40]{% endif %}"
+        aria-pressed="{% if tg.picked %}true{% else %}false{% endif %}"
+        hx-post="{% url 'taste_tag' %}" hx-swap="outerHTML"
+        hx-vals='{"tag": "{{ tg.key }}"}'
+        hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>{% if tg.picked %}✓ {% endif %}{{ tg.label }}</button>
+{% endif %}

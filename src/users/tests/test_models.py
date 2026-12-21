@@ -2,7 +2,8 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock, patch
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
+from django.urls import reverse
 from django.utils import timezone
 from django_celery_beat.models import CrontabSchedule, PeriodicTask
 from django_celery_results.models import TaskResult
@@ -448,3 +449,38 @@ class UserWeekStartDayTests(TestCase):
         self.assertEqual(result, WeekStartDayChoices.SUNDAY)
         user.refresh_from_db()
         self.assertEqual(user.week_start_day, WeekStartDayChoices.SUNDAY)
+
+
+class HiddenMediaTypesTests(TestCase):
+    """Media types hidden server-wide stay hidden whatever the user chose."""
+
+    @override_settings(HIDDEN_MEDIA_TYPES=["manga", "game", "comic", "boardgame"])
+    def test_hidden_media_types_are_never_enabled(self):
+        """Hidden types drop out of the enabled list and the preferences page."""
+        user = get_user_model().objects.create_user(username="viewer", password="x")  # noqa: S106
+        user.manga_enabled = True
+        user.save()
+
+        enabled = user.get_enabled_media_types()
+
+        for hidden in ("manga", "game", "comic", "boardgame"):
+            self.assertNotIn(hidden, enabled)
+        self.assertIn("movie", enabled)
+
+        self.client.force_login(user)
+        page = self.client.get(reverse("preferences"))
+        self.assertNotIn("manga", page.context["media_types"])
+        self.assertIn("tv", page.context["media_types"])
+
+    @override_settings(HIDDEN_MEDIA_TYPES=["manga", "game", "comic", "boardgame"])
+    def test_books_have_a_sidebar_tab(self):
+        """Books are tracked from BookHyggeren, so they get their sidebar tab."""
+        user = get_user_model().objects.create_user(username="reader", password="x")  # noqa: S106
+        self.assertIn("book", user.get_enabled_media_types())
+
+        self.client.force_login(user)
+        page = self.client.get(reverse("home"))
+        self.assertContains(
+            page,
+            reverse("medialist", kwargs={"username": "reader", "media_type": "book"}),
+        )

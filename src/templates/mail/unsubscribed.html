@@ -1,0 +1,11 @@
+{% load i18n %}
+<!doctype html>
+<html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% translate "Ugens overblik" %}</title>
+<style>body{margin:0;background:#212529;color:#e5e7eb;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;display:grid;place-items:center;min-height:100vh;padding:16px;box-sizing:border-box}
+.box{max-width:420px;text-align:center}button{background:#6366f1;color:#fff;border:0;border-radius:10px;padding:12px 20px;font-size:16px;cursor:pointer}p{color:#9ca3af}</style>
+</head><body><div class="box">
+{% if not ok %}<h1>{% translate "Linket virker ikke" %}</h1>
+{% elif done %}<h1>{% translate "Du får ikke flere ugentlige overblik" %}</h1><p>{% translate "Du kan slå det til igen under Indstillinger på TrackHyggeren." %}</p>
+{% else %}<h1>{% translate "Stop ugens overblik?" %}</h1><form method="post"><button>{% translate "Ja, stop det" %}</button></form>{% endif %}
+</div></body></html>

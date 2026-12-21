@@ -1,0 +1,8 @@
+{% load i18n %}
+{# Statistik and Wrapped share one place in the sidebar; these are its tabs #}
+<nav class="flex gap-1 border-b border-gray-700 mb-6" aria-label="{% translate 'Statistik' %}">
+  <a href="{% url 'statistics' %}"
+     class="px-4 py-2.5 text-sm font-medium -mb-px border-b-2 {% if active == 'statistics' %}border-indigo-500 text-white{% else %}border-transparent text-gray-400 hover:text-gray-200{% endif %}">{% translate "Statistik" %}</a>
+  <a href="{% url 'wrapped' %}"
+     class="px-4 py-2.5 text-sm font-medium -mb-px border-b-2 {% if active == 'wrapped' %}border-indigo-500 text-white{% else %}border-transparent text-gray-400 hover:text-gray-200{% endif %}">{% translate "Hyggeren Wrapped" %}</a>
+</nav>

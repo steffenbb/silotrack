@@ -1,0 +1,21 @@
+{% load i18n badges %}
+{% comment %}
+One sidebar link. url, label, icon (template path), active. badge: "silo" or
+"friends" for the live counters.
+{% endcomment %}
+<li>
+  <a href="{{ url }}"
+     class="flex items-center gap-3 px-3 py-[7px] rounded-md transition-colors duration-200 text-sm {% if active %}text-white bg-[#2c3136]{% else %}text-gray-400 hover:text-white hover:bg-[#23272b]{% endif %}"
+     {% if active %}aria-current="page"{% endif %}>
+    {% if active %}{% include icon with classes="w-5 h-5 shrink-0 text-indigo-400" %}{% else %}{% include icon with classes="w-5 h-5 shrink-0" %}{% endif %}
+    <span class="truncate">{{ label }}</span>
+    {% if badge == "silo" %}
+      {% silo_unread_badge as silo_badge %}
+      {# Known counts are in the page; an unknown one is fetched after it shows #}
+      <span hx-get="{% url 'silo_unread_badge' %}" hx-trigger="{% if silo_badge is None %}load, {% endif %}every 300s [!document.hidden]" hx-swap="innerHTML" class="ml-auto">{{ silo_badge|default_if_none:"" }}</span>
+    {% elif badge == "friends" %}
+      {% friend_requests_badge as friend_badge %}
+      <span hx-get="{% url 'friend_requests_badge' %}" hx-trigger="every 300s [!document.hidden]" hx-swap="innerHTML" class="ml-auto">{{ friend_badge }}</span>
+    {% endif %}
+  </a>
+</li>

@@ -53,10 +53,10 @@ class UserUpdateForm(forms.ModelForm):
         self.fields["username"].help_text = None
 
     class Meta:
-        """Only allow updating username."""
+        """Username, email and profile privacy."""
 
         model = User
-        fields = ["username", "profile_private"]
+        fields = ["username", "email", "profile_private"]
 
 
 class PasswordChangeForm(PasswordChangeForm):
@@ -88,6 +88,7 @@ class NotificationSettingsForm(forms.ModelForm):
             "notification_urls",
             "daily_digest_enabled",
             "release_notifications_enabled",
+            "weekly_digest_enabled",
         ]
         widgets = {
             "notification_urls": forms.Textarea(

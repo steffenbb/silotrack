@@ -1,0 +1,9 @@
+{% extends "mail/base.html" %}
+{% load i18n %}
+{% block body %}
+<h1 style="margin:0 0 12px;font-size:22px;">{% translate "Log ind på TrackHyggeren for at rette din forbindelse" %}</h1>
+<p style="margin:0 0 12px;font-size:16px;line-height:1.55;">{% if missing %}{% blocktranslate with username=user.username %}Hej {{ username }}. Din forbindelse mellem Silo og TrackHyggeren mangler nogle rettigheder, så {{ missing }} ikke virker for dig lige nu.{% endblocktranslate %}{% else %}{% blocktranslate with username=user.username %}Hej {{ username }}. Din forbindelse mellem Silo og TrackHyggeren mangler nogle rettigheder, så dele af TrackHyggeren ikke virker for dig lige nu.{% endblocktranslate %}{% endif %}</p>
+<p style="margin:0 0 12px;font-size:16px;line-height:1.55;">{% translate "Det er nemt at løse: log ind på TrackHyggeren med din Silo-adgangskode, så laver TrackHyggeren en ny forbindelse med det hele af sig selv." %}</p>
+{% include "mail/_button.html" with url=login_url label=_("Log ind på TrackHyggeren") %}
+<p style="margin:0;font-size:13px;line-height:1.5;color:#6b7280;">{% blocktranslate %}Vi minder dig om det højst {{ max_mails }} gange, med en måned imellem.{% endblocktranslate %}</p>
+{% endblock %}

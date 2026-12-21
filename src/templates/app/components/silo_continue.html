@@ -1,0 +1,71 @@
+{% load l10n %}
+{% load i18n %}
+{% comment %}
+  Silo's Continue Watching row for Home; refreshed every minute by htmx.
+  The first card is shown large, with the title's backdrop.
+{% endcomment %}
+{% if cards %}
+  <div class="space-y-3">
+    <h2 class="text-lg font-semibold">{% trans "Continue in Silo" %}</h2>
+    {% with hero=cards.0 %}
+      {# The card grows with its text; the picture fills it behind #}
+      <a href="{{ hero.watch_url }}" target="_blank" rel="noopener"
+         class="block relative rounded-xl overflow-hidden bg-[#2a2f35] hover:opacity-95 transition-opacity"
+         style="min-height: 210px;">
+        {% if hero.backdrop_url or hero.poster_url %}
+          <img src="{{ hero.backdrop_url|default:hero.poster_url }}" alt="" class="absolute w-full h-full object-cover" style="inset: 0;">
+        {% endif %}
+        <div class="absolute" style="inset: 0; background: linear-gradient(90deg, rgba(17,19,22,.94) 0%, rgba(17,19,22,.7) 50%, rgba(17,19,22,.2) 100%);"></div>
+        <div class="relative flex flex-col justify-end gap-2 p-5" style="min-height: 210px; max-width: 34rem;">
+          <span class="text-xs font-semibold uppercase tracking-wide" style="color: #fbbf24;">
+            {% if hero.next_up %}{% trans "Next episode" %}{% else %}{% trans "Continue" %}{% endif %}
+          </span>
+          <p class="text-2xl font-bold text-white leading-tight">{{ hero.title }}</p>
+          {% if hero.episode_number is not None %}
+            <p class="text-sm text-gray-300">S{{ hero.season_number|stringformat:"02d" }}E{{ hero.episode_number|stringformat:"02d" }}{% if hero.episode_title %} · {{ hero.episode_title }}{% endif %}</p>
+          {% endif %}
+          <div class="flex items-center gap-3 mt-1">
+            <span class="inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-semibold"
+                  style="background: #fff; color: #111827;">▶ {% if hero.percent %}{% trans "Continue" %}{% else %}{% translate "Afspil" %}{% endif %}</span>
+            {% if hero.percent %}
+              <div class="rounded-full overflow-hidden" style="width: 110px; height: 5px; background: rgba(255,255,255,.25);">
+                <div class="h-full bg-indigo-500" style="width: {{ hero.percent|unlocalize }}%;"></div>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </a>
+    {% endwith %}
+    {% if cards|length > 1 %}
+      <div class="flex gap-3 overflow-x-auto pb-2" style="scroll-snap-type: x mandatory;">
+        {% for card in cards|slice:"1:" %}
+          <a href="{{ card.watch_url }}"
+             target="_blank"
+             rel="noopener"
+             class="shrink-0 rounded-lg bg-[#2a2f35] overflow-hidden hover:bg-[#343a40] transition-colors"
+             style="width: 120px; scroll-snap-align: start;">
+            <div class="relative bg-[#39404b]" style="aspect-ratio: 2 / 3;">
+              {% if card.poster_url %}
+                <img src="{{ card.poster_url }}" alt="" loading="lazy" class="w-full h-full object-cover">
+              {% endif %}
+              {% if card.percent %}
+                <div class="absolute" style="left: 0; right: 0; bottom: 0; height: 6px; background: rgba(0, 0, 0, 0.6);">
+                  <div class="h-full bg-indigo-500" style="width: {{ card.percent|unlocalize }}%;"></div>
+                </div>
+              {% endif %}
+            </div>
+            <div class="p-2">
+              <p class="text-sm font-medium text-white truncate">{{ card.title }}</p>
+              <p class="text-xs text-gray-400 truncate">
+                {% if card.episode_number is not None %}
+                  S{{ card.season_number|stringformat:"02d" }}E{{ card.episode_number|stringformat:"02d" }} ·
+                {% endif %}
+                {% if card.next_up %}{% trans "Next episode" %}{% else %}{% trans "Continue" %}{% endif %}
+              </p>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+{% endif %}

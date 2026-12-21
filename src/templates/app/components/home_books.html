@@ -1,0 +1,29 @@
+{% load i18n %}
+{# Home: "Lyt eller læs", books from BookHyggeren (integrations.book_home); empty until the first answer #}
+{% if books %}
+  <div>
+    <div class="flex items-baseline justify-between mb-3">
+      <h2 class="text-lg font-semibold">{% translate "Lyt eller læs" %}</h2>
+      <a href="{{ books_url }}" target="_blank" rel="noopener" class="text-sm text-indigo-400 hover:underline">{% translate "Åbn BookHyggeren" %} →</a>
+    </div>
+    <div class="flex gap-3 overflow-x-auto pb-2" style="scroll-snap-type: x mandatory;">
+      {% for book in books %}
+        <a href="{{ book.url }}" target="_blank" rel="noopener"
+           class="shrink-0 rounded-lg bg-[#2a2f35] overflow-hidden block hover:opacity-90" style="width: 140px; scroll-snap-align: start;">
+          <div class="bg-[#39404b] relative" style="aspect-ratio: 1 / 1;">
+            {% if book.cover %}<img src="{{ book.cover }}" alt="" loading="lazy" class="w-full h-full object-cover">{% endif %}
+            <span class="absolute top-1 right-1 rounded bg-black/70 px-1 text-xs" aria-hidden="true">{% if "audio" in book.formats %}🎧{% endif %}{% if "ebook" in book.formats %}📖{% endif %}</span>
+            {% if book.progress %}
+              <div class="absolute bottom-0 left-0 right-0 h-1 bg-black/60"><div class="h-1 bg-amber-400" style="width: {% widthratio book.progress 1 100 %}%;"></div></div>
+            {% endif %}
+          </div>
+          <div class="p-2">
+            <p class="text-sm font-medium text-white truncate">{{ book.title }}</p>
+            {% if book.author %}<p class="text-xs text-gray-400 truncate">{{ book.author }}</p>{% endif %}
+            {% if book.reason %}<p class="text-xs text-amber-300 mt-1" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">{{ book.reason }}</p>{% endif %}
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}

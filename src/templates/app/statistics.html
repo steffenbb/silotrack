@@ -4,10 +4,11 @@
 {% load i18n %}
 
 {% block title %}
-  {% trans "Statistics" %} - Yamtrack
+  {% trans "Statistics" %} - {{ APP_NAME }}
 {% endblock title %}
 
 {% block content %}
+  {% include "app/components/stats_tabs.html" with active="statistics" %}
   <div class="mb-8">
     <h1 class="text-3xl font-bold mb-2">{% trans "Statistics" %}</h1>
     <p class="text-gray-400">{% trans "Track your media consumption habits" %}</p>
@@ -91,6 +92,47 @@
   </div>
 
   <div class="space-y-8">
+    {# TrackHyggeren insights (Danish only) #}
+    {% with i=insights %}
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-[#2a2f35] rounded-lg p-5">
+          <h2 class="text-lg font-semibold mb-1">{% translate "Hvornår du ser" %}</h2>
+          <p class="text-sm text-gray-400 mb-4">{% if i.favourite_part %}{% blocktranslate with part=i.favourite_part %}Du ser mest om <b class="text-white">{{ part }}</b>.{% endblocktranslate %}{% else %}{% translate "Ingen visninger i perioden." %}{% endif %}</p>
+          <div class="flex items-end gap-1" style="height: 90px;">
+            {% for n in i.per_hour %}
+              <div class="flex-1 rounded-t-sm" title="{% blocktranslate with hour=forloop.counter0 %}kl. {{ hour }}: {{ n }}{% endblocktranslate %}"
+                   style="height: {% widthratio n i.hour_max 100 %}%; min-height: 2px; background: {% if forloop.counter0 >= 18 %}#6366f1{% elif forloop.counter0 >= 12 %}#818cf8{% elif forloop.counter0 >= 6 %}#fbbf24{% else %}#475569{% endif %};"></div>
+            {% endfor %}
+          </div>
+          <div class="flex justify-between text-xs text-gray-500 mt-1"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div class="bg-[#2a2f35] rounded-lg p-5">
+            <p class="text-xs uppercase tracking-wide text-gray-400">{% translate "Denne måned" %}</p>
+            <p class="text-3xl font-bold mt-1">{% blocktranslate with hours=i.this_month.hours %}ca. {{ hours }} t{% endblocktranslate %}</p>
+            <p class="text-sm text-gray-400">{% blocktranslate with movies=i.this_month.movies episodes=i.this_month.episodes %}{{ movies }} film · {{ episodes }} afsnit{% endblocktranslate %}</p>
+            <p class="text-sm mt-2 {% if i.change >= 0 %}text-green-400{% else %}text-gray-400{% endif %}">
+              {% if i.change > 0 %}▲ {% blocktranslate with change=i.change %}{{ change }} t mere end sidste måned{% endblocktranslate %}{% elif i.change < 0 %}▼ {% blocktranslate with change=i.change|cut:"-" %}{{ change }} t mindre end sidste måned{% endblocktranslate %}{% else %}{% translate "Som sidste måned" %}{% endif %}
+            </p>
+          </div>
+          <div class="bg-[#2a2f35] rounded-lg p-5">
+            <p class="text-xs uppercase tracking-wide text-gray-400">{% translate "Stime" %}</p>
+            <p class="text-3xl font-bold mt-1">{{ i.current_streak }}</p>
+            <p class="text-sm text-gray-400">{% blocktranslate count count=i.current_streak %}dag i træk med noget set{% plural %}dage i træk med noget set{% endblocktranslate %}</p>
+          </div>
+          <div class="bg-[#2a2f35] rounded-lg p-5">
+            <p class="text-xs uppercase tracking-wide text-gray-400">{% blocktranslate with year=i.year %}Serier færdige i {{ year }}{% endblocktranslate %}</p>
+            <p class="text-3xl font-bold mt-1">{{ i.finished_series }}</p>
+          </div>
+          <a href="{% url 'wrapped' %}" class="rounded-lg p-5 block hover:opacity-90" style="background: linear-gradient(135deg, #312e81, #b45309);">
+            <p class="text-xs uppercase tracking-wide" style="color: #fde68a;">{% translate "Nyt" %}</p>
+            <p class="text-xl font-bold mt-1 text-white">Hyggeren Wrapped</p>
+            <p class="text-sm text-gray-200">{% translate "Se dit år →" %}</p>
+          </a>
+        </div>
+      </div>
+    {% endwith %}
+
     <!-- Statistics Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
       <div class="bg-[#2a2f35] rounded-lg p-6 flex items-center">

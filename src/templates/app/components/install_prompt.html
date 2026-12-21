@@ -1,0 +1,73 @@
+{% load i18n %}
+{% comment %}
+Home: a card on phones and tablets explaining how to add TrackHyggeren to
+the home screen. Android browsers that can install offer a real button;
+iPhones and iPads get the Share steps. Hidden when already opened as an
+installed app, and for good on this device once closed or installed.
+{% endcomment %}
+<div id="install-prompt" x-data="thInstall()" x-show="show" x-cloak
+     class="flex items-start gap-3 rounded-lg bg-[#2a2f35] p-4" style="border-left: 4px solid #f59e0b;">
+  <img src="/static/favicon/apple-touch-icon.png?v=2" alt="" class="rounded-lg" style="width: 44px; height: 44px;">
+  <div class="flex-1">
+    <p class="font-semibold text-white">{% translate "Få TrackHyggeren som app" %}</p>
+    <template x-if="canPrompt">
+      <div>
+        <p class="text-sm text-gray-400 mt-1">{% translate "Læg den på din hjemmeskærm, så åbner den med ét tryk, i fuld skærm." %}</p>
+        <button type="button" @click="install()"
+                class="mt-2 px-4 py-2 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold cursor-pointer">{% translate "Installer" %}</button>
+      </div>
+    </template>
+    <template x-if="!canPrompt && ios">
+      <p class="text-sm text-gray-400 mt-1">
+        {% translate "Tryk på" %} <b class="text-gray-200">{% translate "Del" %}</b>
+        <svg aria-label="Del-knappen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: inline; width: 16px; height: 16px; vertical-align: -3px; color: #a5b4fc;"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+        {% translate "nederst i Safari, og vælg" %} <b class="text-gray-200">{% translate "Føj til hjemmeskærm" %}</b>{% translate ". Så åbner TrackHyggeren som en app, med ét tryk." %}
+      </p>
+    </template>
+    <template x-if="!canPrompt && !ios">
+      <p class="text-sm text-gray-400 mt-1">
+        {% translate "Åbn browserens menu" %} <b class="text-gray-200">⋮</b> {% translate "og vælg" %}
+        <b class="text-gray-200">{% translate "Føj til startskærm" %}</b> {% translate "eller" %} <b class="text-gray-200">{% translate "Installer app" %}</b>{% translate ". Så åbner TrackHyggeren som en app, med ét tryk." %}
+      </p>
+    </template>
+  </div>
+  <button type="button" @click="dismiss()" class="text-gray-400 hover:text-white cursor-pointer text-xl px-1"
+          aria-label="{% translate 'Luk' %}" title="{% translate 'Luk' %}">×</button>
+</div>
+<script>
+  // Chromium offers installing before Alpine starts: keep the offer
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    window.thInstallEvent = event;
+    window.dispatchEvent(new Event("th-install-ready"));
+  });
+  function thInstall() {
+    const KEY = "th-install-dismissed";
+    const remembered = () => { try { return localStorage.getItem(KEY) === "1"; } catch (e) { return false; } };
+    const remember = () => { try { localStorage.setItem(KEY, "1"); } catch (e) {} };
+    const ua = navigator.userAgent || "";
+    // iPadOS reports itself as a Mac; touch points give it away
+    const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    const mobile = ios || /Android/.test(ua);
+    const installed = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    return {
+      ios,
+      canPrompt: Boolean(window.thInstallEvent),
+      show: mobile && !installed && !remembered(),
+      init() {
+        window.addEventListener("th-install-ready", () => { this.canPrompt = true; });
+        window.addEventListener("appinstalled", () => { remember(); this.show = false; });
+      },
+      async install() {
+        const event = window.thInstallEvent;
+        if (!event) return;
+        event.prompt();
+        const choice = await event.userChoice;
+        window.thInstallEvent = null;
+        this.canPrompt = false;
+        if (choice && choice.outcome === "accepted") { remember(); this.show = false; }
+      },
+      dismiss() { remember(); this.show = false; },
+    };
+  }
+</script>

@@ -1,0 +1,40 @@
+{% load i18n %}
+{# Home: rate what you finished lately; scores go on to Silo (Danish only) #}
+<div id="home-rate">
+  {% if prompts %}
+    <div class="flex items-baseline justify-between gap-3 mb-3">
+      <h2 class="text-lg font-semibold">{% translate "Hvad syntes du?" %}</h2>
+      {% if prompts|length > 1 %}
+        <span class="text-xs text-gray-400">{% blocktranslate count count=prompts|length|add:"-1" %}{{ count }} mere efter denne{% plural %}{{ count }} mere efter denne{% endblocktranslate %}</span>
+      {% endif %}
+    </div>
+    {# One at a time: the next shows after a score or a skip #}
+    <div class="space-y-3">
+      {% for p in prompts|slice:":1" %}
+        <div class="flex items-center gap-4 bg-[#2a2f35] rounded-lg p-3">
+          <div class="shrink-0 rounded-md overflow-hidden bg-[#39404b]" style="width: 48px; height: 72px;">
+            {% if p.image %}<img src="{{ p.image }}" alt="" loading="lazy" class="w-full h-full object-cover">{% endif %}
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-sm text-gray-300">{% blocktranslate with kind=p.kind %}Du så {{ kind }}{% endblocktranslate %} <b class="text-white">{{ p.title }}</b>{% translate ". Hvor god var den?" %}</p>
+            <form class="mt-2" hx-post="{% url 'home_rate' %}" hx-target="#home-rate" hx-swap="outerHTML">
+              {% csrf_token %}
+              <input type="hidden" name="media_type" value="{{ p.media_type }}">
+              <input type="hidden" name="pk" value="{{ p.pk }}">
+              {# All ten scores on one row, on phones too #}
+              <div style="display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; max-width: 380px;">
+                {% for n in scores %}
+                  <button type="submit" name="score" value="{{ n }}"
+                          class="rounded-md bg-[#39404b] hover:bg-indigo-600 text-sm text-white cursor-pointer transition-colors"
+                          style="height: 32px;">{{ n }}</button>
+                {% endfor %}
+              </div>
+              <button type="submit" name="skip" value="1" class="mt-1 text-xs text-gray-400 hover:text-white cursor-pointer">{% translate "Spring over" %}</button>
+            </form>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+    <p class="text-xs text-gray-500 mt-2">{% translate "Din bedømmelse gemmes også i Silo og gør anbefalingerne bedre." %}</p>
+  {% endif %}
+</div>

@@ -295,3 +295,110 @@ class SyncExistingMediaTest(TestCase):
             Status.IN_PROGRESS.value,
         )
         self.assertEqual(helpers.get_current_entry(entries[:1]), entries[0])
+
+
+class BulkCreateOrderTests(TestCase):
+    """Seasons are saved before the episodes that point at them."""
+
+    def test_episode_of_existing_season_listed_before_a_new_season(self):
+        """An import whose first episode is in an existing season still saves.
+
+        The episodes list was created first, so saving types in the order
+        they were first added saved the new season's episode before the
+        season itself and failed with "unsaved related object".
+        """
+        from app.models import TV, Episode, Item, Season  # noqa: PLC0415
+        from integrations.imports import helpers as import_helpers  # noqa: PLC0415
+
+        user = get_user_model().objects.create_user(username="u", password="x")  # noqa: S106
+
+        def item(media_type, season=None, episode=None):
+            return Item.objects.create(
+                media_id="2190",
+                source="tmdb",
+                media_type=media_type,
+                season_number=season,
+                episode_number=episode,
+                title="South Park",
+                image="img",
+            )
+
+        # Already in the database (bulk_create skips the metadata-fetching save)
+        tv = TV.objects.bulk_create(
+            [TV(item=item("tv"), user=user, status="In progress")],
+        )[0]
+        season_one = Season.objects.bulk_create(
+            [
+                Season(
+                    item=item("season", 1),
+                    user=user,
+                    related_tv=tv,
+                    status="In progress",
+                )
+            ],
+        )[0]
+
+        # The import: an episode of the existing season comes first
+        new_season = Season(
+            item=item("season", 2),
+            user=user,
+            related_tv=tv,
+            status="In progress",
+        )
+        bulk_media = {}
+        bulk_media["episode"] = [
+            Episode(item=item("episode", 1, 1), related_season=season_one),
+            Episode(item=item("episode", 2, 1), related_season=new_season),
+        ]
+        bulk_media["season"] = [new_season]
+
+        import_helpers.bulk_create_media(bulk_media, user)
+
+        self.assertEqual(Season.objects.filter(user=user).count(), 2)
+        self.assertEqual(Episode.objects.filter(related_season__user=user).count(), 2)
+
+    def test_episode_without_season_is_skipped_not_fatal(self):
+        """An episode whose season is nowhere is left out; the rest is saved."""
+        from app.models import TV, Episode, Item, Season  # noqa: PLC0415
+        from integrations.imports import helpers as import_helpers  # noqa: PLC0415
+
+        user = get_user_model().objects.create_user(username="u", password="x")  # noqa: S106
+
+        def item(media_type, season=None, episode=None):
+            return Item.objects.create(
+                media_id="2190",
+                source="tmdb",
+                media_type=media_type,
+                season_number=season,
+                episode_number=episode,
+                title="South Park",
+                image="img",
+            )
+
+        tv = TV.objects.bulk_create(
+            [TV(item=item("tv"), user=user, status="In progress")],
+        )[0]
+        season_one = Season.objects.bulk_create(
+            [
+                Season(
+                    item=item("season", 1),
+                    user=user,
+                    related_tv=tv,
+                    status="In progress",
+                ),
+            ],
+        )[0]
+        # Like the CSV importer: episodes start without a season and are linked
+        # to saved seasons at save time; season 5 is in neither place.
+        bulk_media = {
+            "episode": [
+                Episode(item=item("episode", 1, 1)),
+                Episode(item=item("episode", 5, 1)),
+            ],
+        }
+
+        import_helpers.bulk_create_media(bulk_media, user)
+
+        saved = Episode.objects.filter(related_season__user=user)
+        self.assertEqual(saved.count(), 1)
+        self.assertEqual(saved.get().related_season, season_one)

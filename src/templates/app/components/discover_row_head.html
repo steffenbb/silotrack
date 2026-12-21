@@ -1,0 +1,9 @@
+{% load i18n %}
+{# A row's heading: title, an optional line under it and "Se alle" #}
+<div class="flex items-end justify-between gap-3 mb-3">
+  <div class="min-w-0">
+    <h2 class="text-lg font-semibold text-white">{{ heading }}</h2>
+    {% if sub %}<p class="text-sm text-gray-400">{{ sub }}</p>{% endif %}
+  </div>
+  {% if more %}<a href="{% url 'discover' %}?{{ more }}" class="text-sm text-indigo-400 hover:underline shrink-0" hx-boost="true" hx-target="body">{% translate "Se alle" %}</a>{% endif %}
+</div>

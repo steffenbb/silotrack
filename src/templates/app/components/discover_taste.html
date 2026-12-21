@@ -1,0 +1,61 @@
+{% load i18n l10n %}
+{% url 'discover' as discover_url %}
+{% if taste.ready %}
+  <div class="rounded-2xl p-5 sm:p-6 ring-1 ring-white/5" style="background: linear-gradient(135deg, rgba(79,70,229,.22), rgba(42,47,53,1) 55%);">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h2 class="text-lg font-semibold text-white">{% translate "Din smag" %}</h2>
+        <p class="text-sm text-gray-400">{% translate "Ud fra det du har set og givet stjerner. Tryk for at finde mere af det i Silo." %}</p>
+      </div>
+      <a href="{% url 'taste_picker' %}" class="shrink-0 text-xs font-semibold text-indigo-300 hover:text-white">{% translate "Finjustér" %}</a>
+    </div>
+    <div class="mt-4 grid gap-5 md:grid-cols-2">
+      {% if taste.genres %}
+        <div>
+          <p class="text-xs uppercase tracking-wide text-gray-500 mb-2">{% translate "Genrer" %}</p>
+          <div class="space-y-1.5">
+            {% for g in taste.genres %}
+              <a href="{{ discover_url }}?genre={{ g.key }}" class="group flex items-center gap-3">
+                <span class="w-28 shrink-0 text-sm text-gray-200 group-hover:text-white truncate">{{ g.label }}</span>
+                <span class="flex-1 h-2 rounded-full bg-white/5 overflow-hidden"><span class="block h-full rounded-full bg-gradient-to-r from-indigo-500 to-fuchsia-500" style="width: {{ g.strength|unlocalize }}%;"></span></span>
+              </a>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+      <div class="space-y-4">
+        {% if taste.decades %}
+          <div>
+            <p class="text-xs uppercase tracking-wide text-gray-500 mb-2">{% translate "Årtier" %}</p>
+            <div class="flex flex-wrap gap-2">
+              {% for d in taste.decades %}<a href="{{ discover_url }}?decade={{ d.key|unlocalize }}" class="px-3 py-1 rounded-full bg-white/5 hover:bg-white/10 text-sm text-gray-200">{{ d.label }}</a>{% endfor %}
+            </div>
+          </div>
+        {% endif %}
+        {% if taste.countries or taste.languages %}
+          <div>
+            <p class="text-xs uppercase tracking-wide text-gray-500 mb-2">{% translate "Lande og sprog" %}</p>
+            <div class="flex flex-wrap gap-2">
+              {% for c in taste.countries %}<a href="{{ discover_url }}?country={{ c.key }}" class="px-3 py-1 rounded-full bg-white/5 hover:bg-white/10 text-sm text-gray-200">{{ c.label }}</a>{% endfor %}
+              {% for l in taste.languages %}{% if l.key == "da" or l.key == "en" %}<a href="{{ discover_url }}?lang={{ l.key }}" class="px-3 py-1 rounded-full bg-white/5 hover:bg-white/10 text-sm text-gray-200">{{ l.label }}</a>{% endif %}{% endfor %}
+            </div>
+          </div>
+        {% endif %}
+        {% if taste.directors %}
+          <div>
+            <p class="text-xs uppercase tracking-wide text-gray-500 mb-2">{% translate "Dine instruktører" %}</p>
+            <div class="flex flex-wrap gap-2">
+              {% for d in taste.directors %}<a href="{% url 'person_short' d.id %}" class="px-3 py-1 rounded-full bg-white/5 hover:bg-white/10 text-sm text-gray-200">{{ d.name }} <span class="text-gray-500">{{ d.count }}</span></a>{% endfor %}
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% else %}
+  <a href="{% url 'taste_picker' %}" class="block rounded-2xl p-5 ring-1 ring-white/5 hover:ring-indigo-500/50 transition" style="background: linear-gradient(135deg, rgba(79,70,229,.25), rgba(42,47,53,1) 60%);">
+    <p class="text-lg font-semibold text-white">{% translate "Lær Opdag din smag at kende" %}</p>
+    <p class="text-sm text-gray-300 mt-1">{% translate "Vælg et par titler fra Silo du kan lide, så bliver forslagene meget bedre fra start." %}</p>
+    <span class="inline-block mt-3 text-sm font-semibold text-indigo-300">{% translate "Vælg titler →" %}</span>
+  </a>
+{% endif %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load i18n l10n %}
+
+{% block title %}
+  {{ person.name }} - {{ APP_NAME }}
+{% endblock title %}
+
+{% block content %}
+  <div class="max-w-7xl mx-auto" x-data="{ onlySilo: false, tab: '{% if titles.made and person.department != 'Acting' %}made{% else %}acted{% endif %}' }">
+    <div class="flex flex-col sm:flex-row gap-5 sm:gap-7">
+      <div class="shrink-0 flex sm:block gap-4 items-end">
+        {% if person.image %}
+          <img src="{{ person.image }}" alt="{{ person.name }}" class="w-28 sm:w-48 rounded-2xl shadow-2xl ring-1 ring-white/10 object-cover" style="aspect-ratio: 2 / 3;">
+        {% else %}
+          <div class="w-28 sm:w-48 rounded-2xl bg-[#2a2f35] grid place-items-center text-gray-500" style="aspect-ratio: 2 / 3;">{% include "app/icons/person.svg" with classes="w-12 h-12" %}</div>
+        {% endif %}
+        <div class="sm:hidden min-w-0">
+          <h1 class="text-2xl font-bold text-white leading-tight">{{ person.name }}</h1>
+          {% if person.department %}<p class="text-sm text-gray-400">{{ department_label }}</p>{% endif %}
+        </div>
+      </div>
+      <div class="min-w-0 flex-1">
+        <h1 class="hidden sm:block text-3xl font-bold text-white">{{ person.name }}</h1>
+        <p class="hidden sm:block text-sm text-gray-400 mt-1">{{ department_label }}{% if person.birthday %} · {% translate "Født" %} {{ person.birthday|slice:":4" }}{% endif %}{% if person.deathday %} · {% translate "Død" %} {{ person.deathday|slice:":4" }}{% endif %}{% if person.place_of_birth %} · {{ person.place_of_birth }}{% endif %}</p>
+
+        <div class="mt-4 flex flex-wrap items-center gap-2">
+          {% include "app/components/person_follow_button.html" %}
+          {% if connected %}
+            <span class="px-3 py-2 rounded-lg bg-[#2a2f35] text-sm text-gray-300">{% blocktranslate count n=titles.in_silo %}{{ n }} i din Silo{% plural %}{{ n }} i din Silo{% endblocktranslate %}</span>
+          {% endif %}
+          <span class="px-3 py-2 rounded-lg bg-[#2a2f35] text-sm text-gray-300">{% blocktranslate with seen=titles.seen total=titles.total %}{{ seen }} af {{ total }} set{% endblocktranslate %}</span>
+        </div>
+
+        {% if person.biography %}
+          <div x-data="{ more: false }" class="mt-4 max-w-3xl">
+            <p class="text-sm text-gray-300 leading-relaxed whitespace-pre-line" :class="more ? '' : 'line-clamp-4'">{{ person.biography }}</p>
+            <button type="button" class="mt-1 text-xs font-semibold text-indigo-400 hover:text-indigo-300 cursor-pointer" @click="more = !more" x-text="more ? '{% translate "Vis mindre" %}' : '{% translate "Læs mere" %}'"></button>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="mt-8 flex flex-wrap items-center gap-2 justify-between">
+      <div class="flex rounded-lg bg-[#2a2f35] p-0.5 text-sm font-semibold">
+        {% if titles.made %}
+          <button type="button" class="px-4 py-1.5 rounded-md cursor-pointer" :class="tab === 'made' ? 'bg-indigo-600 text-white' : 'text-gray-400 hover:text-white'" @click="tab = 'made'">{% translate "Har lavet" %} <span class="opacity-60">{{ titles.made|length }}</span></button>
+        {% endif %}
+        {% if titles.acted %}
+          <button type="button" class="px-4 py-1.5 rounded-md cursor-pointer" :class="tab === 'acted' ? 'bg-indigo-600 text-white' : 'text-gray-400 hover:text-white'" @click="tab = 'acted'">{% translate "Medvirker i" %} <span class="opacity-60">{{ titles.acted|length }}</span></button>
+        {% endif %}
+      </div>
+      {% if connected and titles.in_silo %}
+        <label class="inline-flex items-center gap-2 text-sm text-gray-300 cursor-pointer select-none">
+          <input type="checkbox" x-model="onlySilo" class="w-4 h-4 rounded accent-indigo-500">{% translate "Kun det der er i Silo" %}
+        </label>
+      {% endif %}
+    </div>
+
+    {% for group in groups %}
+      <div x-show="tab === '{{ group.key }}'" x-cloak class="mt-4 grid grid-cols-2 xs:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7 gap-x-3 gap-y-5">
+        {% for r in group.rows %}
+          <div {% if not r.silo %}x-show="!onlySilo"{% endif %}>
+            {% with caption=r.caption %}
+              {% include "app/components/discover_tile.html" %}
+            {% endwith %}
+          </div>
+        {% endfor %}
+      </div>
+    {% endfor %}
+    {% if not titles.made and not titles.acted %}
+      <p class="mt-6 text-sm text-gray-400">{% translate "Ingen titler fundet." %}</p>
+    {% endif %}
+  </div>
+{% endblock content %}

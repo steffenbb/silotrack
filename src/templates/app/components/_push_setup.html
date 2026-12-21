@@ -1,0 +1,19 @@
+{% load app_tags static i18n %}
+<script>
+  window.TH_PUSH = {
+    key: "{% push_public_key %}",
+    subscribe: "{% url 'push_subscribe' %}",
+    unsubscribe: "{% url 'push_unsubscribe' %}",
+    test: "{% url 'push_test' %}",
+    csrf: "{{ csrf_token }}",
+    text: {
+      on: "{% filter escapejs %}{% translate "Notifikationer er slået til på denne enhed." %}{% endfilter %}",
+      off: "{% filter escapejs %}{% translate "Slået fra på denne enhed." %}{% endfilter %}",
+      failed: "{% filter escapejs %}{% translate "Det lykkedes ikke:" %}{% endfilter %} ",
+      sending: "{% filter escapejs %}{% translate "Sender…" %}{% endfilter %}",
+      sent: "{% filter escapejs %}{% translate "Sendt. Den bør dukke op om et øjeblik." %}{% endfilter %}",
+      none: "{% filter escapejs %}{% translate "Ingen enheder tog imod den." %}{% endfilter %}",
+    },
+  };
+</script>
+<script src="{% static 'js/push.js' %}"></script>

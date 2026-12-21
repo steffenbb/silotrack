@@ -19,6 +19,13 @@
               <span>{% trans "Account" %}</span>
             </a>
 
+            {% url 'notifications' as notifications_url %}
+            <a href="{{ notifications_url }}"
+               class="w-full flex items-center space-x-3 px-2 py-2 rounded-md transition-colors text-left border-l-2 cursor-pointer text-sm {% if request.path == notifications_url %}bg-[#39404b] text-white border-indigo-500{% else %}text-gray-400 border-transparent hover:bg-[#313842] hover:text-white{% endif %}">
+              {% include "app/icons/bell.svg" with classes="w-5 h-5" %}
+              <span>{% trans "Notifications" %}</span>
+            </a>
+
             {% url 'preferences' as preferences_url %}
             <a href="{{ preferences_url }}"
                class="w-full flex items-center space-x-3 px-2 py-2 rounded-md transition-colors text-left border-l-2 cursor-pointer text-sm {% if request.path == preferences_url %}bg-[#39404b] text-white border-indigo-500{% else %}text-gray-400 border-transparent hover:bg-[#313842] hover:text-white{% endif %}">
@@ -26,12 +33,6 @@
               <span>{% trans "Preferences" %}</span>
             </a>
 
-            {% url 'notifications' as notifications_url %}
-            <a href="{{ notifications_url }}"
-               class="w-full flex items-center space-x-3 px-2 py-2 rounded-md transition-colors text-left border-l-2 cursor-pointer text-sm {% if request.path == notifications_url %}bg-[#39404b] text-white border-indigo-500{% else %}text-gray-400 border-transparent hover:bg-[#313842] hover:text-white{% endif %}">
-              {% include "app/icons/bell.svg" with classes="w-5 h-5" %}
-              <span>{% trans "Notifications" %}</span>
-            </a>
 
             {% url 'integrations' as integrations_url %}
             <a href="{{ integrations_url }}"
@@ -54,20 +55,14 @@
               <span>{% trans "Export Data" %}</span>
             </a>
 
-            {% url 'advanced' as advanced_url %}
-            <a href="{{ advanced_url }}"
-               class="w-full flex items-center space-x-3 px-2 py-2 rounded-md transition-colors text-left border-l-2 cursor-pointer text-sm {% if request.path == advanced_url %}bg-[#39404b] text-white border-indigo-500{% else %}text-gray-400 border-transparent hover:bg-[#313842] hover:text-white{% endif %}">
-              {% include "app/icons/shield-alert.svg" with classes="w-5 h-5" %}
-              <span>{% trans "Advanced" %}</span>
-            </a>
 
-            {% url 'about' as about_url %}
-            <a href="{{ about_url }}"
-               class="w-full flex items-center space-x-3 px-2 py-2 rounded-md transition-colors text-left border-l-2 cursor-pointer text-sm {% if request.path == about_url %}bg-[#39404b] text-white border-indigo-500{% else %}text-gray-400 border-transparent hover:bg-[#313842] hover:text-white{% endif %}">
-              {% include "app/icons/info.svg" with classes="w-5 h-5" %}
-              <span>{% trans "About" %}</span>
-            </a>
           </nav>
+          {% url 'about' as about_url %}
+          <p class="px-2 pt-4 text-xs text-gray-500">
+            <a href="{{ about_url }}" class="hover:text-gray-300">
+              {% blocktrans trimmed %}Based on Yamtrack · AGPL-3.0{% endblocktrans %}
+            </a>
+          </p>
         </div>
       </div>
 

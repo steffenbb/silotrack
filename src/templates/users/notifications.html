@@ -5,11 +5,13 @@
 {% load i18n %}
 
 {% block title %}
-  {% trans "Notifications" %} - Yamtrack
+  {% trans "Notifications" %} - {{ APP_NAME }}
 {% endblock title %}
 
 {% block settings_content %}
   <div class="space-y-6">
+
+    {% include "users/components/push_panel.html" %}
 
     <div class="bg-[#2a2f35] rounded-lg p-6">
       <div class="flex items-center mb-4">
@@ -74,6 +76,29 @@
 
           {# Notification Settings #}
           <div class="bg-[#39404b] p-4 rounded-md space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-gray-600">
+              <div>
+                <label for="id_weekly_digest_enabled"
+                       class="text-sm font-medium text-gray-200 flex items-center">
+                  {% include "app/icons/alarm-clock.svg" with classes="w-4 h-4 mr-2 text-indigo-400" %}
+                  {% translate "Ugens overblik på mail" %}
+                </label>
+                <p class="text-xs text-gray-400 mt-1 ml-6">
+                  {% translate "Hver mandag: hvad du så i ugen, og nyt på TrackHyggeren." %}
+                  {% if not user.email %}<a href="{% url 'account' %}" class="text-indigo-400 hover:underline">{% translate "Tilføj din e-mail" %}</a> {% translate "for at få den." %}{% endif %}
+                </p>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input class="sr-only peer"
+                       type="checkbox"
+                       name="weekly_digest_enabled"
+                       id="id_weekly_digest_enabled"
+                       {% if form.weekly_digest_enabled.value %}checked{% endif %}>
+                <div class="w-9 h-5 bg-gray-600 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-px after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4.5 after:w-4.5 after:transition-all peer-checked:bg-indigo-600">
+                </div>
+              </label>
+            </div>
+
             <div class="flex items-center justify-between">
               <div>
                 <label for="id_daily_digest_enabled"

@@ -1,0 +1,10 @@
+{# The account's language: for the welcome mail, the Silo rows and TrackHyggeren #}
+<p>
+  <label class="th-l" for="th-language-{{ prefix }}">Sprog</label>
+  <select name="language" id="th-language-{{ prefix }}">
+    <option value=""{% if not current %} selected{% endif %}>{% if keep %}Som nu ({{ keep }}){% else %}Automatisk: browserens sprog (dansk indtil første besøg){% endif %}</option>
+    <option value="da"{% if current == "da" %} selected{% endif %}>Dansk</option>
+    <option value="en"{% if current == "en" %} selected{% endif %}>English</option>
+  </select>
+  <small class="th-quiet">Velkomstmailen, Silo-rækkerne og TrackHyggeren bliver på dette sprog.</small>
+</p>

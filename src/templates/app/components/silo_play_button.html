@@ -1,0 +1,11 @@
+{% load i18n %}
+{# A round play button in the poster's corner: t is a Silo title (integrations.silo_catalog.Title). #}
+{# Put it in a relative box whose top part is the 2:3 poster. #}
+<div class="absolute inset-x-0 top-0 z-20 pointer-events-none" style="aspect-ratio: 2 / 3;">
+  <a href="{{ t.play_url }}" target="_blank" rel="noopener"
+     class="pointer-events-auto absolute bottom-2 right-2 w-8 h-8 rounded-full bg-white text-gray-900 grid place-items-center shadow-xl ring-2 ring-black/10 hover:scale-110 hover:bg-indigo-100 transition"
+     title="{% if t.is_movie %}{% translate 'Afspil i Silo' %}{% else %}{% translate 'Åbn i Silo' %}{% endif %}"
+     aria-label="{% if t.is_movie %}{% translate 'Afspil i Silo' %}{% else %}{% translate 'Åbn i Silo' %}{% endif %}">
+    {% include "app/icons/play.svg" with classes="w-3.5 h-3.5 ml-0.5" %}
+  </a>
+</div>

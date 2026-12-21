@@ -3,50 +3,101 @@
 {% load i18n %}
 
 {% block title %}
-  {% trans "Home" %} - Yamtrack
+  {% trans "Home" %} - {{ APP_NAME }}
 {% endblock title %}
 
 {% block content %}
-  <div class="space-y-8">
-    <div class="flex flex-col gap-4 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center">
-      <h1 class="text-3xl font-bold text-center sm:col-start-2 sm:justify-self-center">{% trans "Home" %}</h1>
-      <div class="flex flex-wrap items-center justify-center gap-3 sm:col-start-3 sm:justify-self-end">
-        <a href="{% url 'home' %}?sort={{ current_sort }}{% if hide_unreleased %}&hide_unreleased=false{% else %}&hide_unreleased=true{% endif %}"
-           class="inline-flex items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium transition-colors {% if hide_unreleased %}border-indigo-500 bg-indigo-600 text-white hover:bg-indigo-700{% else %}border-gray-700 bg-[#39404b] text-gray-300 hover:bg-[#454d5a] hover:text-white{% endif %}">
-          {% include "app/icons/eye-closed.svg" with classes="w-4 h-4" %}
-          <span>{% trans "Hide unreleased" %}</span>
-        </a>
-        <div class="relative" x-data="{ open: false }">
-          <button @click="open = !open"
-                  @click.outside="open = false"
-                  class="flex items-center gap-2 rounded-md border border-gray-700 bg-[#39404b] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#454d5a] cursor-pointer">
-            {% include "app/icons/arrows-up-down.svg" with classes="w-4 h-4" %}
-            <span>{{ current_sort_label }}</span>
-            {% include "app/icons/chevron-down.svg" with classes="w-4 h-4 text-gray-400" %}
-          </button>
-          <div x-show="open"
-               x-transition:enter="transition ease-out duration-100"
-               x-transition:enter-start="transform opacity-0 scale-95"
-               x-transition:enter-end="transform opacity-100 scale-100"
-               x-transition:leave="transition ease-in duration-75"
-               x-transition:leave-start="transform opacity-100 scale-100"
-               x-transition:leave-end="transform opacity-0 scale-95"
-               class="absolute right-0 z-10 mt-2 w-52 overflow-hidden rounded-md border border-gray-700 bg-[#39404b] py-1 shadow-lg">
-            {% for value, label in sort_choices %}
-              <a href="{% url 'home' %}?sort={{ value }}{% if hide_unreleased %}&hide_unreleased=true{% endif %}"
-                 class="block w-full px-4 py-2 text-left text-sm transition-colors {% if current_sort == value %}bg-indigo-600 text-white font-medium{% else %}text-gray-300 hover:bg-[#454d5a] hover:text-white{% endif %}">
-                {{ label }}
-              </a>
-            {% endfor %}
-          </div>
+  {% comment %}
+    The Silo panels load above the header after the page shows. Without
+    this, browsers keep the header in view and the page opens scrolled down.
+  {% endcomment %}
+  <style>
+    * { overflow-anchor: none; }
+  </style>
+  <style>
+    .th-skel { animation: th-pulse 1.4s ease-in-out infinite; background: #2a2f35; border-radius: 8px; }
+    @keyframes th-pulse { 50% { opacity: .45; } }
+    @media (prefers-reduced-motion: reduce) { .th-skel { animation: none; } }
+  </style>
+  <div class="space-y-8" data-home-cache-key="{{ home_cache_key }}">
+    {% if ask_for_email %}
+      {# No email yet: ask once, until it is added or the card is closed #}
+      <div id="email-prompt" class="flex items-start gap-3 rounded-lg bg-[#2a2f35] p-4" style="border-left: 4px solid #6366f1;">
+        <span class="text-2xl" style="line-height: 1;" aria-hidden="true">✉️</span>
+        <div class="flex-1">
+          <p class="font-semibold text-white">{% translate "Tilføj din e-mailadresse" %}</p>
+          <p class="text-sm text-gray-400 mt-1">{% translate "Så kan du få ugens overblik med nyt til dig, og hjælp hvis du glemmer din adgangskode." %}</p>
+          <a href="{% url 'account' %}#id_email" class="inline-block mt-2 text-sm font-semibold text-indigo-400 hover:underline">{% translate "Tilføj e-mail →" %}</a>
         </div>
+        <button type="button" class="text-gray-400 hover:text-white cursor-pointer text-xl px-1"
+                aria-label="{% translate 'Luk' %}" title="{% translate 'Luk' %}"
+                hx-post="{% url 'dismiss_email_prompt' %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+                hx-target="#email-prompt" hx-swap="outerHTML">×</button>
       </div>
-    </div>
-
-    <div class="space-y-15">
-      {% for section in home_sections %}
-        {% include "app/components/home_section.html" with section=section %}
-      {% endfor %}
-    </div>
+    {% endif %}
+    {% if show_books %}
+      {# Users from before BookHyggeren: once, until closed or followed (any device) #}
+      <div id="books-prompt" class="flex items-start gap-3 rounded-lg bg-[#2a2f35] p-4" style="border-left: 4px solid #6366f1;">
+        <span class="text-2xl" style="line-height: 1;" aria-hidden="true">🎧</span>
+        <div class="flex-1">
+          <p class="font-semibold text-white">{% translate "Hyggeren har også lydbøger og e-bøger" %}</p>
+          <p class="text-sm text-gray-400 mt-1">{% translate "BookHyggeren har Silos lydbøger og e-bøger, også uden net, og du logger ind med det samme login." %}</p>
+          <a href="{% url 'open_books' %}" target="_blank" rel="noopener"
+             onclick="setTimeout(function(){var c=document.getElementById('books-prompt'); if(c) c.remove();}, 300)"
+             class="inline-block mt-2 text-sm font-semibold text-indigo-400 hover:underline">{% translate "Åbn BookHyggeren →" %}</a>
+        </div>
+        <button type="button" class="text-gray-400 hover:text-white cursor-pointer text-xl px-1"
+                aria-label="{% translate 'Luk' %}" title="{% translate 'Luk' %}"
+                hx-post="{% url 'dismiss_books_prompt' %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+                hx-target="#books-prompt" hx-swap="outerHTML">×</button>
+      </div>
+    {% endif %}
+    {% include "app/components/install_prompt.html" %}
+    {% include "app/components/push_prompt.html" %}
+    {# Friend requests waiting for an answer; empty when there are none #}
+    <div data-home-cache="requests" hx-get="{% url 'home_friend_requests' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"></div>
+    {# A milestone just reached; empty when there is none #}
+    <div data-home-cache="milestone" hx-get="{% url 'home_milestone' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"></div>
+    {% comment %}
+      Each panel shows what it had last time, and they all refresh in the
+      background at once; the grey shapes only show on a first visit.
+      Timed panels pause while the tab is hidden (static/js/home_cache.js).
+    {% endcomment %}
+    {% if user.silo_profile_id %}
+      {# Live playback in Silo; empty when nothing is playing #}
+      <div data-home-refresh hx-get="{% url 'silo_now_playing' %}"
+           hx-trigger="load, every 15s [!document.hidden], homerefresh"
+           hx-swap="innerHTML"></div>
+      <div data-home-cache="continue" hx-get="{% url 'silo_continue' %}"
+           hx-trigger="load, every 60s [!document.hidden], homerefresh"
+           hx-swap="innerHTML">{% include "app/components/home_skeleton.html" %}</div>
+      <div data-home-cache="new-episodes" hx-get="{% url 'home_new_episodes' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML">{% include "app/components/home_skeleton.html" %}</div>
+      <div data-home-cache="new-seasons" hx-get="{% url 'home_new_seasons' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"></div>
+      {% if wrapped_year %}
+        <a href="{% url 'wrapped_year' wrapped_year %}" class="rounded-lg p-5 block hover:opacity-90" style="background: linear-gradient(135deg, #312e81, #b45309);">
+          <p class="text-xs uppercase tracking-wide" style="color: #fde68a;">{% translate "Nyt" %}</p>
+          <p class="text-xl font-bold mt-1 text-white">Hyggeren Wrapped {{ wrapped_year }}</p>
+          <p class="text-sm text-gray-200">{% translate "Se dit år i film og serier →" %}</p>
+        </a>
+      {% endif %}
+      <div data-home-cache="upcoming" hx-get="{% url 'home_upcoming' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML">{% include "app/components/home_skeleton.html" %}</div>
+      <div data-home-cache="rate" hx-get="{% url 'home_rate' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML">{% include "app/components/home_skeleton.html" %}</div>
+    {% elif wrapped_year %}
+      <a href="{% url 'wrapped_year' wrapped_year %}" class="rounded-lg p-5 block hover:opacity-90" style="background: linear-gradient(135deg, #312e81, #b45309);">
+        <p class="text-xl font-bold text-white">Hyggeren Wrapped {{ wrapped_year }}</p>
+        <p class="text-sm text-gray-200">{% translate "Se dit år i film og serier →" %}</p>
+      </a>
+    {% endif %}
+    {# Titles friends recommended; empty when there are none #}
+    <div data-home-cache="recommended" hx-get="{% url 'home_recommendations' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"></div>
+    {# What friends watched lately; empty without friends who share #}
+    <div data-home-cache="friends-watched" hx-get="{% url 'home_friends_watched' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"></div>
+    {# Books from BookHyggeren: "Lyt eller læs"; empty until it answers #}
+    <div data-home-cache="books" hx-get="{% url 'home_books' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"></div>
+    {# Series in progress that have stood still for months #}
+    <div data-home-cache="stalled" hx-get="{% url 'home_stalled' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"></div>
+    <p class="text-sm text-gray-400">
+      {% translate "Leder du efter det, du vil se senere? Det står under" %} <a href="{% url 'planned' %}" class="text-indigo-400 hover:underline">{% translate "Planlagt" %}</a>.
+    </p>
   </div>
 {% endblock content %}

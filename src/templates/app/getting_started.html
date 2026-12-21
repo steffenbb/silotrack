@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% load i18n %}
+{# Danish only, like the welcome page it continues #}
+
+{% block title %}
+  {% blocktranslate %}Kom i gang med Silo - {{ APP_NAME }}{% endblocktranslate %}
+{% endblock title %}
+
+{% block content %}
+  <style>
+    .th-w a { color: #a5b4fc; text-decoration: underline; }
+    .th-w ol { list-style: decimal; padding-left: 1.25rem; }
+    .th-w li { margin-top: 0.35rem; }
+    .th-w details summary { list-style: none; cursor: pointer; }
+    .th-w details summary::-webkit-details-marker { display: none; }
+    .th-w details[open] .th-chevron { transform: rotate(180deg); }
+    .th-w code { background: #39404b; padding: 0.1rem 0.35rem; border-radius: 0.25rem; }
+  </style>
+  <div class="space-y-6 th-w" style="max-width: 48rem;">
+    <div>
+      <h1 class="text-3xl font-bold">{% translate "Kom i gang med Silo" %}</h1>
+      <p class="text-gray-400 mt-1">
+        {% translate "Apps, tv og indstillinger til Hyggeren. Du logger ind med dit Silo-brugernavn" %}
+        <code>{{ silo_name }}</code> {% translate "og din Silo-adgangskode." %}
+      </p>
+    </div>
+
+    {% with login_words=_("dit Silo-login") same_password_words=_("Din Silo-adgangskode.") %}
+      {% include "account/partials/silo_getting_started.html" %}
+    {% endwith %}
+
+    {% if user.silo_profile_id %}
+      <a href="{% url 'taste_picker' %}?next={% url 'getting_started' %}" class="block rounded-lg p-6 ring-1 ring-white/5 hover:ring-indigo-500/50 transition" style="background: linear-gradient(135deg, rgba(79,70,229,.28), rgba(192,38,211,.12) 55%, #2a2f35);">
+        <h2 class="text-xl font-semibold flex items-center gap-2">{% include "app/icons/sparkles.svg" with classes="w-5 h-5 text-fuchsia-300" %}{% translate "Fortæl hvad du kan lide" %}</h2>
+        <p class="text-gray-300 mt-2">{% translate "Tryk på fem film eller serier fra Silo, du har set og kunne lide. Så passer forslagene på Opdag, på forsiden og på din Silo-startskærm til dig fra første dag." %}</p>
+        <span class="inline-block mt-3 text-sm font-semibold text-indigo-300">{% if user.taste_picks.exists %}{% translate "Ret dine valg →" %}{% else %}{% translate "Vælg titler →" %}{% endif %}</span>
+      </a>
+    {% endif %}
+
+    <a href="{% url 'open_books' %}" target="_blank" rel="noopener" class="block rounded-lg p-6 ring-1 ring-white/5 hover:ring-amber-500/50 transition" style="background: linear-gradient(135deg, rgba(180,83,9,.30), rgba(120,53,15,.12) 55%, #2a2f35);">
+      <h2 class="text-xl font-semibold">🎧 {% translate "Bøger: lyt og læs i BookHyggeren" %}</h2>
+      <p class="text-gray-300 mt-2">{% translate "Lydbøger og e-bøger med samme Silo-login. Det, du lytter til og læser, kommer af sig selv med i TrackHyggeren, og forsiden får rækken \"Lyt eller læs\" med bøger valgt ud fra det, du ser. Film og serier, der bygger på en bog, får et link til bogen." %}</p>
+      <span class="inline-block mt-3 text-sm font-semibold text-amber-300">{% translate "Åbn BookHyggeren →" %}</span>
+    </a>
+
+    <section class="bg-[#2a2f35] rounded-lg p-6">
+      <h2 class="text-xl font-semibold">{% translate "Profiler i din husstand" %}</h2>
+      <p class="text-gray-300 mt-2">
+        {% translate "Har din Silo-konto flere profiler, fx til en partner eller børnene, kan de hver få deres egen TrackHyggeren-konto med deres egen historik. Kontoen får profilens navn (fx" %} <code>{% blocktranslate %}{{ silo_name }}-anna{% endblocktranslate %}</code>{% translate ") og samme adgangskode som din. Profiler med PIN-kode springes over." %}
+      </p>
+      <form method="post" class="mt-4 flex flex-wrap gap-3 items-center" autocomplete="off">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="household">
+        <input type="password" name="password" required autocomplete="current-password"
+               placeholder="{% translate 'Din Silo-adgangskode' %}"
+               class="p-2 bg-[#39404b] rounded-md text-white border border-gray-600" style="min-width: 16rem;">
+        <button type="submit" class="px-4 py-2 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white font-medium cursor-pointer">
+          {% translate "Tilføj min husstands profiler" %}
+        </button>
+      </form>
+    </section>
+
+    {% include "app/components/silo_rows_toggle.html" with rows_on=user.silo_rows can_show=silo_can_rows %}
+
+    <section class="bg-[#2a2f35] rounded-lg p-6" id="silo-reset">
+      <h2 class="text-xl font-semibold">{% translate "Nulstil din Silo-startskærm" %}</h2>
+      <p class="text-gray-300 mt-2">
+        {% translate "Giver din Silo-profil Hyggerens startskærm igen: rækkerne i en god rækkefølge (fortsæt med at se, huskeliste, Dansk, det andre ser lige nu, nye sæsoner og meget mere), de samme rækker på bibliotekssiderne og plakater med opløsning, sprog og bedømmelse. Dine egne ændringer af rækkerne bliver erstattet." %}
+        {% translate "Rækkerne får navne på det sprog, TrackHyggeren viser for dig. Har du skiftet sprog, så nulstil her for at få navnene på det nye sprog." %}
+      </p>
+      <form method="post" class="mt-4 flex flex-wrap gap-3 items-center" autocomplete="off">
+        {% csrf_token %}
+        <input type="password" name="password" required autocomplete="current-password"
+               placeholder="{% translate 'Din Silo-adgangskode' %}"
+               class="p-2 bg-[#39404b] rounded-md text-white border border-gray-600" style="min-width: 16rem;">
+        <button type="submit" class="px-4 py-2 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white font-medium cursor-pointer">
+          {% translate "Nulstil min Silo-opsætning" %}
+        </button>
+      </form>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-xl font-semibold">{% translate "Ofte stillede spørgsmål" %}</h2>
+      <div class="bg-[#2a2f35] rounded-lg overflow-hidden divide-y divide-white/5">
+        {% for question, answer in faq %}
+          <details>
+            <summary class="flex items-center justify-between gap-4 px-4 py-3 text-gray-200 hover:bg-[#343a40]">
+              <span class="font-medium">{% translate question %}</span>
+              <span class="th-chevron text-gray-400 shrink-0">{% include "app/icons/chevron-down.svg" with classes="w-4 h-4" %}</span>
+            </summary>
+            <div class="px-4 pb-4 text-sm text-gray-300" style="line-height: 1.6;">{% translate answer as answer_text %}{{ answer_text|safe }}</div>
+          </details>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+{% endblock content %}

@@ -1,0 +1,25 @@
+{% load l10n %}
+{% load i18n %}
+{# Running Silo imports/exports; polled every 3 seconds from Integrations #}
+{% for run in runs %}
+  <div class="bg-[#39404b] p-4 rounded-md mb-3">
+    <div class="flex items-center justify-between text-sm mb-2">
+      <span class="font-medium text-gray-200">{{ run.label }}</span>
+      <span class="text-gray-400">
+        {% if run.finished %}
+          {% if run.failed %}{% trans "Stopped with an error" %}{% else %}{% trans "Done" %}{% endif %}
+        {% elif run.phase == "reading" or run.phase == "starting" or not run.total %}
+          {% trans "Reading your Silo history…" %}
+        {% else %}
+          {% blocktrans trimmed with done=run.done total=run.total %}
+            {{ done }} of {{ total }}
+          {% endblocktrans %}
+        {% endif %}
+      </span>
+    </div>
+    <div class="rounded-full bg-[#262a2f] overflow-hidden" style="height: 8px;">
+      <div class="h-full {% if run.failed %}bg-red-600{% else %}bg-indigo-500{% endif %}"
+           style="width: {% if run.finished %}100{% else %}{{ run.percent|unlocalize }}{% endif %}%; transition: width 0.5s;"></div>
+    </div>
+  </div>
+{% endfor %}

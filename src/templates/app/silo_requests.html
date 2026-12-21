@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% load i18n %}
+{# Danish only #}
+
+{% block title %}
+  {% blocktranslate %}Dine ønsker - {{ APP_NAME }}{% endblocktranslate %}
+{% endblock title %}
+
+{% block content %}
+  <div class="space-y-6" style="max-width: 56rem;">
+    <div>
+      <h1 class="text-3xl font-bold">{% translate "Dine ønsker" %}</h1>
+      <p class="text-gray-400 mt-1">
+        {% translate "Titler du har ønsket til Hyggeren. Mangler en film eller serie, så find den med søgningen øverst og tryk" %} <b>{% translate "Ønsk denne titel" %}</b> {% translate "på dens side." %}
+      </p>
+    </div>
+
+    {% if requests is None %}
+      <div class="bg-[#2a2f35] rounded-lg p-6 text-gray-300">
+        {% translate "Din Silo-nøgle må ikke se ønsker endnu. Log ud og ind igen på TrackHyggeren med din Silo-adgangskode, så opdateres den automatisk." %}
+      </div>
+    {% elif requests %}
+      <ul class="bg-[#2a2f35] rounded-lg overflow-hidden divide-y divide-white/5">
+        {% for r in requests %}
+          <li class="flex items-center gap-4 p-3">
+            <div class="shrink-0 rounded-md overflow-hidden bg-[#39404b]" style="width: 46px; height: 69px;">
+              {% if r.poster %}<img src="{{ r.poster }}" alt="" loading="lazy" class="w-full h-full object-cover">{% endif %}
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="font-medium text-white truncate">{{ r.title }}{% if r.year %} <span class="text-gray-400 font-normal">({{ r.year }})</span>{% endif %}</p>
+              <p class="text-xs text-gray-400">{% if r.media_type == "series" %}{% translate "Serie" %}{% else %}{% translate "Film" context "one film" %}{% endif %}</p>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="text-xs font-semibold px-2 py-1 rounded-full
+                {% if r.state == 'available' or r.state == 'completed' %}{% elif r.state == 'declined' or r.state == 'failed' or r.state == 'cancelled' %}{% endif %}"
+                style="{% if r.state == 'available' or r.state == 'completed' %}background: rgba(16,185,129,.15); color: #34d399;{% elif r.state == 'declined' or r.state == 'failed' or r.state == 'cancelled' %}background: rgba(239,68,68,.15); color: #f87171;{% else %}background: rgba(245,158,11,.15); color: #fbbf24;{% endif %}">
+                {{ r.state_label|default:"Sendt" }}
+              </span>
+              {% if r.silo_url %}<div class="mt-2"><a href="{{ r.silo_url }}" target="_blank" rel="noopener" class="text-xs text-indigo-400 hover:text-indigo-300">{% translate "Åbn i Silo →" %}</a></div>{% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="bg-[#2a2f35] rounded-lg p-6 text-gray-300">{% translate "Du har ikke ønsket noget endnu." %}</div>
+    {% endif %}
+  </div>
+{% endblock content %}

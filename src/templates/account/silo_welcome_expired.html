@@ -1,0 +1,20 @@
+{% extends "account/base_entrance.html" %}
+
+{% load i18n %}
+{% block head_title %}
+  {% translate "Linket er udløbet" %}
+{% endblock head_title %}
+
+{% block content_title %}
+  {% translate "Linket er udløbet" %}
+{% endblock content_title %}
+
+{% block content %}
+  <meta name="robots" content="noindex, nofollow">
+  <p class="text-gray-300">
+    {% translate "Denne velkomstside virkede i 7 dage og er nu lukket. Din konto virker stadig: log ind på" %} <a class="text-indigo-400 underline" href="{{ SILO_URL }}">{{ SILO_HOST }}</a>
+    {% translate "eller på TrackHyggeren nedenfor." %}
+  </p>
+  <p class="text-gray-400 text-sm mt-3">{% translate "Har du glemt din adgangskode, så skriv til den, der inviterede dig." %}</p>
+  <a href="{% url 'account_login' %}" class="inline-block mt-5 px-5 py-2 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white font-medium">{% translate "Log ind på TrackHyggeren" %}</a>
+{% endblock content %}

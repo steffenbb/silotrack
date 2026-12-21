@@ -30,7 +30,7 @@ class JellyfinWebhookEventSettingsTests(TestCase):
 
         messages = list(get_messages(response.wsgi_request))
         self.assertEqual(len(messages), 1)
-        self.assertIn("Jellyfin webhook settings updated", str(messages[0]))
+        self.assertIn("Silo sync settings saved", str(messages[0]))
 
     def test_update_jellyfin_webhook_events_unchecked(self):
         """Test unchecked Jellyfin webhook event settings are disabled."""

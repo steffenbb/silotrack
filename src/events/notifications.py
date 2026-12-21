@@ -25,9 +25,11 @@ def send_releases():
     users = (
         get_user_model()
         .objects.filter(
-            ~Q(notification_urls=""),
+            # Apprise links, or the installed app's push notifications
+            ~Q(notification_urls="") | Q(push_subscriptions__isnull=False, push_episodes=True),
             release_notifications_enabled=True,
         )
+        .distinct()
         .prefetch_related("notification_excluded_items")
     )
 
@@ -50,6 +52,7 @@ def send_releases():
         events=events,
         users=users,
         title=gettext_lazy("🔔 YamTrack: New Releases Available! 🔔"),
+        push=True,
     )
 
     # Mark events as notified
@@ -115,7 +118,7 @@ def send_daily_digest():
     return f"Daily digest sent for {result['event_count']} releases"
 
 
-def send_notifications(events, users, title):
+def send_notifications(events, users, title, *, push=False):
     """Process events and send notifications to appropriate users.
 
     Args:
@@ -147,7 +150,7 @@ def send_notifications(events, users, title):
         target_events=events_by_item_and_content,
     )
 
-    deliver_notifications(user_releases, users, title)
+    deliver_notifications(user_releases, users, title, push=push)
 
     return {
         "event_count": event_count,
@@ -371,7 +374,7 @@ def is_user_tracking_item(user, item, user_tracking_data):
     return media_obj.status not in INACTIVE_TRACKING_STATUSES
 
 
-def deliver_notifications(user_releases, users, title):
+def deliver_notifications(user_releases, users, title, *, push=False):
     """Deliver notifications to users using calendar logic.
 
     Args:
@@ -391,6 +394,9 @@ def deliver_notifications(user_releases, users, title):
             logger.error("User %s not found", user_id)
             continue
 
+        if push:
+            push_releases(user, releases)
+
         # Get notification URLs for this user
         urls = [
             url.strip() for url in user.notification_urls.splitlines() if url.strip()
@@ -399,12 +405,28 @@ def deliver_notifications(user_releases, users, title):
             continue
 
         # Format notification
-        with translation.override(user.language):
+        with translation.override(user.ui_language):
             notification_title = str(title)
             notification_body = format_notification(releases=releases)
 
         # Send notification
         send_user_notification(user, urls, notification_title, notification_body)
+
+
+def push_releases(user, releases):
+    """Tell the user's installed app about new episodes and releases."""
+    from users import push as web_push  # noqa: PLC0415
+
+    with translation.override(user.ui_language):
+        names = [str(event) for event in releases]
+        if len(names) == 1:
+            title, body = _("Nyt afsnit"), names[0]
+        else:
+            title = _("%(count)s nye udgivelser") % {"count": len(names)}
+            body = ", ".join(names[:3])
+            if len(names) > 3:  # noqa: PLR2004
+                body += " " + _("og %(count)s mere") % {"count": len(names) - 3}
+    web_push.notify(user, "episodes", title, body, "/")
 
 
 def format_notification(releases):

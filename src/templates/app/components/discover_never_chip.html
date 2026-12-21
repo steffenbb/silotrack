@@ -1,0 +1,4 @@
+{% load i18n %}
+<button type="button" hx-post="{% url 'discover_never' %}" hx-vals='{"genre": "{{ g.key }}"}' hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' hx-swap="outerHTML"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm ring-1 cursor-pointer {% if g.never %}bg-rose-500/20 ring-rose-400/60 text-rose-200 line-through{% else %}bg-[#2a2f35] ring-white/5 text-gray-300 hover:text-white{% endif %}"
+        aria-pressed="{{ g.never|yesno:'true,false' }}">{% if g.never %}{% include "app/icons/eye-off.svg" with classes="w-3.5 h-3.5" %}{% endif %}{{ g.label }}</button>

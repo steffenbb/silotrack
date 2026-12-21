@@ -1,0 +1,85 @@
+{% extends "admin/base_site.html" %}
+{% load l10n %}
+{% load i18n %}
+
+{% block extrahead %}
+  {{ block.super }}
+  <meta http-equiv="refresh" content="15">
+{% endblock extrahead %}
+
+{% block breadcrumbs %}{% endblock breadcrumbs %}
+
+{% block content %}
+  <style>
+    .th-poster { width: 46px; height: 68px; border-radius: 6px; object-fit: cover; background: var(--th-card-2); }
+    .th-bar { height: 6px; border-radius: 3px; background: var(--hairline-color); overflow: hidden; margin-top: 6px; max-width: 260px; }
+    .th-bar div { height: 100%; background: var(--primary); }
+    .th-paused .th-bar div { background: var(--body-quiet-color); }
+  </style>
+
+  <p class="th-quiet">
+    {% blocktrans trimmed count counter=watching %}
+      {{ counter }} user is watching something in Silo right now.
+    {% plural %}
+      {{ counter }} users are watching something in Silo right now.
+    {% endblocktrans %}
+    {% trans "This page refreshes every 15 seconds." %}
+  </p>
+  {% if bridge_configured and not bridge_known %}
+    <p class="errornote">{% trans "The bridge's status page did not answer, so its column is empty." %}</p>
+  {% endif %}
+
+  <div class="module">
+    <ul class="th-list">
+      {% for row in rows %}
+        {% if row.playing %}
+          <li class="th-item{% if row.playing.paused %} th-paused{% endif %}">
+            {% if row.playing.poster_url %}
+              <img class="th-poster" src="{{ row.playing.poster_url }}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'), {className: 'th-item-icon', textContent: '{{ row.user.username|slice:':1'|upper|escapejs }}'}))">
+            {% else %}
+              <span class="th-item-icon" aria-hidden="true">{{ row.user.username|slice:":1"|upper }}</span>
+            {% endif %}
+            <div class="th-item-main">
+              <span class="th-item-title">{{ row.playing.title }}{% if row.playing.episode_number is not None %} · S{{ row.playing.season_number }}E{{ row.playing.episode_number }}{% endif %}</span>
+              <span class="th-item-sub">{{ row.user.username }}{% if row.playing.device %} · {{ row.playing.device }}{% endif %}{% if row.bridge_mode %} · {{ row.bridge_mode }}{% endif %}</span>
+              <div class="th-bar" title="{{ row.playing.percent }}%"><div style="width: {{ row.playing.percent|unlocalize }}%;"></div></div>
+            </div>
+            <div class="th-chips">
+              {% if row.playing.paused %}<span class="th-chip quiet">{% trans "Paused" %}</span>{% else %}<span class="th-chip ok">{% trans "Playing" %}</span>{% endif %}
+            </div>
+            <div class="th-item-meta"><strong>{{ row.playing.percent }}%</strong></div>
+          </li>
+        {% endif %}
+      {% endfor %}
+    </ul>
+    {% if not watching %}<p class="th-empty-note">Ingen ser noget lige nu.</p>{% endif %}
+
+          {% if rows|length > watching %}
+        <details class="th-rest"{% if problem_count %} open{% endif %}>
+          <summary>{{ idle_count }} ser ikke noget{% if problem_count %} · <span style="color: #f87171;">{{ problem_count }} med fejl</span>{% endif %}</summary>
+          <ul class="th-list">
+            {% for row in rows %}
+              {% if not row.playing %}
+                <li class="th-item">
+                  <span class="th-item-icon" aria-hidden="true">{{ row.user.username|slice:":1"|upper }}</span>
+                  <div class="th-item-main">
+                    <span class="th-item-title">{{ row.user.username }}</span>
+                    <span class="th-item-sub">
+                      Synkroniseret {{ row.user.silo_last_sync_at|date:"j. M H:i"|default:"aldrig" }}{% if row.bridge_mode %} · {{ row.bridge_mode }}{% endif %}
+                      {% if row.user.silo_last_error %}<br><span class="th-no" style="color: #f87171;">{{ row.user.silo_last_error }}</span>{% endif %}
+                    </span>
+                  </div>
+                  <div class="th-chips">
+                    {% if row.playing_unknown %}<span class="th-chip bad">{% trans "Could not ask Silo" %}</span>
+                    {% elif row.user.silo_last_error %}<span class="th-chip bad">Synkfejl</span>{% endif %}
+                  </div>
+                  <span></span>
+                </li>
+              {% endif %}
+            {% endfor %}
+          </ul>
+        </details>
+      {% endif %}
+  </div>
+  {% if not rows %}<p class="th-quiet">{% trans "No users are connected to Silo yet." %}</p>{% endif %}
+{% endblock content %}

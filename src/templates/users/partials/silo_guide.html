@@ -1,0 +1,43 @@
+{% load i18n app_tags %}
+{# Step-by-step guide to creating a Silo API key. Labels in quotes match Silo's own screens. #}
+<ol class="space-y-3 text-sm text-gray-300">
+  <li class="flex gap-3">
+    <span class="shrink-0 w-6 h-6 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center">1</span>
+    <div>
+      {% with html_class="text-indigo-400 hover:underline" %}
+        {% trans "Silo → API keys" as silo_settings_label %}
+        {% inline_link SILO_URL|add:"/settings/api-keys" html_class silo_settings_label new_tab=True as silo_settings_link %}
+        {% blocktrans trimmed %}
+          Open {{ silo_settings_link }} and sign in with your usual Silo account if asked.
+        {% endblocktrans %}
+      {% endwith %}
+    </div>
+  </li>
+  <li class="flex gap-3">
+    <span class="shrink-0 w-6 h-6 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center">2</span>
+    <div>
+      {% blocktrans trimmed %}
+        Click “Create Key”. Give it a name you will recognise, for example {{ APP_NAME }}, and under “Acts as” choose your own profile.
+      {% endblocktrans %}
+    </div>
+  </li>
+  <li class="flex gap-3">
+    <span class="shrink-0 w-6 h-6 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center">3</span>
+    <div>
+      {% trans "Under “Access”, tick these three:" %}
+      <ul class="list-disc list-inside mt-1 space-y-1 text-gray-400">
+        <li>{% trans "“Browse what the profile can see…”" %}</li>
+        <li>{% trans "“Read the profile's watch history…”" %}</li>
+        <li>{% trans "“Mark titles watched or unwatched…”" %}</li>
+      </ul>
+    </div>
+  </li>
+  <li class="flex gap-3">
+    <span class="shrink-0 w-6 h-6 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center">4</span>
+    <div>
+      {% blocktrans trimmed %}
+        Click “Create”, then “Copy & Close”. The key starts with sa_ and Silo shows it only once, so paste it below straight away.
+      {% endblocktrans %}
+    </div>
+  </li>
+</ol>

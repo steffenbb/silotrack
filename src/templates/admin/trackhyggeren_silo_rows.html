@@ -1,0 +1,95 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+  <p><a href="?plan=1">Regn rækkerne ud nu</a> (det, synkroniseringen ville lægge i hver række)</p>
+  <p><a href="?watchlist=1">Sammenlign Planlagt med Silo-huskelisten</a></p>
+  {% if watchlist %}
+    <div class="module" id="watchlist">
+      <h2>Planlagt og Silo-huskelisten</h2>
+      {% if watchlist.error %}<p class="th-no">{{ watchlist.error }}</p>{% else %}
+      <p>{{ watchlist.silo_count }} på Silo-huskelisten.</p>
+      <h3>Kun planlagt her ({{ watchlist.only_here|length }})</h3>
+      <table style="width: 100%;"><tbody>
+        {% for kind, title, media_id, at, reason in watchlist.only_here %}<tr><td>{{ kind }}</td><td>{{ title }}</td><td>{{ media_id }}</td><td>{{ at|date:"j. M Y H:i" }}</td><td>{{ reason }}</td></tr>{% endfor %}
+      </tbody></table>
+      <h3>Kun på Silo-huskelisten ({{ watchlist.only_silo|length }})</h3>
+      <table style="width: 100%;"><tbody>
+        {% for kind, title, media_id in watchlist.only_silo %}<tr><td>{{ kind }}</td><td>{{ title }}</td><td>{{ media_id }}</td></tr>{% endfor %}
+      </tbody></table>
+      <h3>Planlagte sæsoner ({{ watchlist.seasons|length }})</h3>
+      <table style="width: 100%;"><tbody>
+        {% for title, number, tv_status in watchlist.seasons %}<tr><td>{{ title }}</td><td>S{{ number }}</td><td>{{ tv_status }}</td></tr>{% endfor %}
+      </tbody></table>
+      {% endif %}
+    </div>
+  {% endif %}
+  {% if plan %}
+    <div class="module" id="plan">
+      <h2>Rækkerne regnet ud nu</h2>
+      <table style="width: 100%;">
+        <thead><tr><th>Række</th><th>Navn</th><th>Titler</th><th>Sekunder</th><th>Fejl</th></tr></thead>
+        <tbody>
+          {% for row, name, count, seconds, error in plan %}
+            <tr><td>{{ row }}</td><td>{{ name|default:"—" }}</td><td>{{ count }}</td><td>{{ seconds }}</td><td class="th-no">{{ error }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+  <div class="module" id="links">
+    <h2>Rækker i Silo (gemt)</h2>
+    <form method="post" style="margin: 8px 0;">{% csrf_token %}
+      <input type="hidden" name="action" value="renew">
+      <button type="submit" class="button">Lav alle rækker forfra</button>
+      <span class="help">Ellers lever hver række sin tid ud og skiftes få ad gangen.</span>
+    </form>
+    <table style="width: 100%;">
+      <thead><tr><th>Slags</th><th>Navn</th><th>Titler</th><th>Synkroniseret</th><th>Silo-id</th><th>Fejl</th></tr></thead>
+      <tbody>
+        {% for link in links %}
+          <tr><td>{{ link.kind }}{% if link.key %}:{{ link.key }}{% endif %}</td><td>{{ link.name }}</td><td>{{ link.members|length }}</td>
+            <td>{{ link.synced_at|date:"j. M H:i" }}</td><td>{{ link.silo_id }}</td><td class="th-no">{{ link.error }}</td></tr>
+        {% empty %}
+          <tr><td colspan="6" class="th-quiet">Ingen.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="module" id="opdag">
+    {% if audit %}
+      <pre id="audit">{{ audit }}</pre>
+    {% endif %}
+    {% if silo_get %}
+      <pre id="silo-get">{{ silo_get }}</pre>
+    {% endif %}
+    {% if probe %}
+      <pre id="probe">{{ probe|pprint }}</pre>
+    {% endif %}
+    {% if new_check %}
+      <h2>Nyt på Hyggeren til dig</h2>
+      <pre id="new-check">{{ new_check|pprint }}</pre>
+    {% endif %}
+    {% if people %}
+      <h2>Tilbagevendende personer</h2>
+      <pre id="people">{{ people|pprint }}</pre>
+    {% endif %}
+    <h2>Rækker der ligner hinanden ({{ overlap|length }})</h2>
+    <table id="overlap">
+      <tr><th>Række</th><th>Række</th><th>Fælles titler</th><th>Andel</th><th>Blanding ens</th><th>Genrer</th><th>Genrer</th></tr>
+      {% for a, b, shared, share, alike, ga, gb in overlap %}<tr><td>{{ a }}</td><td>{{ b }}</td><td>{{ shared }}</td><td>{{ share }}</td><td>{{ alike }}</td><td>{{ ga }}</td><td>{{ gb }}</td></tr>{% endfor %}
+    </table>
+    <h2>Opdag lige nu (snapshot)</h2>
+    <table style="width: 100%;">
+      <tbody>
+        {% for section, label, count in opdag %}<tr><td>{{ section }}</td><td>{{ label }}</td><td>{{ count }}</td></tr>
+        {% empty %}<tr><td class="th-quiet">Intet snapshot.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="module" id="order">
+    <h2>Rækkefølge sidst skrevet{% if layout %} ({{ layout.synced_at|date:"j. M H:i" }}{% if layout.error %}, {{ layout.error }}{% endif %}){% endif %}</h2>
+    <ol>{% for signature, name in order %}<li>{{ name|default:signature }}</li>{% endfor %}</ol>
+  </div>
+{% endblock content %}

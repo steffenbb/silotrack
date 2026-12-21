@@ -1,0 +1,23 @@
+{% load i18n %}
+{# Home: titles Silo added lately that match the user's taste (Danish only) #}
+{% if cards %}
+  <div>
+    <h2 class="text-lg font-semibold mb-1">{% translate "Nyt på Hyggeren til dig" %}</h2>
+    <p class="text-sm text-gray-400 mb-3">{% translate "Tilføjet de sidste to uger og valgt ud fra det, du plejer at se." %}</p>
+    <div class="flex gap-3 overflow-x-auto pb-2" style="scroll-snap-type: x mandatory;">
+      {% for card in cards %}
+        <div class="shrink-0 rounded-lg bg-[#2a2f35] overflow-hidden" style="width: 120px; scroll-snap-align: start;">
+          <a href="{{ card.url }}" class="block relative bg-[#39404b]" style="aspect-ratio: 2 / 3;">
+            {% if card.image %}<img src="{{ card.image }}" alt="" loading="lazy" class="w-full h-full object-cover">{% endif %}
+            <span class="absolute text-xs font-semibold px-2 py-1 rounded-full text-white" style="top: 6px; left: 6px; background: rgba(0,0,0,.7);">{{ card.kind }}</span>
+          </a>
+          <div class="p-2">
+            <a href="{{ card.url }}" class="block text-sm font-medium text-white truncate hover:underline">{{ card.title }}</a>
+            {% if card.reason %}<p class="text-xs text-gray-400 truncate">{{ card.reason|capfirst }}</p>{% endif %}
+            <a href="{{ card.silo_url }}" target="_blank" rel="noopener" class="text-xs text-indigo-400 hover:underline">{% translate "Se i Silo" %}</a>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}

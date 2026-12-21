@@ -425,7 +425,7 @@ class MediaManager(models.Manager):
     ):
         """Get a home media list for a specific status grouped by media type."""
         list_by_type = {}
-        media_types = self._get_media_types_to_process(user, specific_media_type)
+        media_types = self._get_media_types_to_process(user, specific_media_type, status)
 
         for media_type in media_types:
             # Get base media list for the requested status
@@ -435,6 +435,8 @@ class MediaManager(models.Manager):
                 status_filter=status,
                 sort_filter=None,
             )
+            if status == Status.PLANNING.value and media_type == MediaTypes.SEASON.value:
+                media_list = self._planned_seasons(user, media_list)
 
             if not media_list:
                 continue
@@ -462,17 +464,55 @@ class MediaManager(models.Manager):
 
         return list_by_type
 
-    def _get_media_types_to_process(self, user, specific_media_type):
-        """Determine which media types to process based on user settings."""
+    def _get_media_types_to_process(self, user, specific_media_type, status=None):
+        """Determine which media types to process based on user settings.
+
+        TV is left out (its seasons show the progress) except in Planlagt: a
+        series the user plans to watch is planned as a whole.
+        """
         if specific_media_type:
             return [specific_media_type]
 
-        # Get active types excluding TV
         return [
             media_type
             for media_type in user.get_active_media_types()
-            if media_type != MediaTypes.TV.value
+            if media_type != MediaTypes.TV.value or status == Status.PLANNING.value
         ]
+
+    def _planned_seasons(self, user, seasons):
+        """The planned seasons worth showing in Planlagt.
+
+        Left out: a season of a series planned as a whole (the series shows),
+        and one not out yet of a series the user already watches or finished:
+        those are put in Planlagt by themselves when a new season is announced,
+        and are not something the user planned.
+        """
+        seasons = list(seasons)
+        if not seasons:
+            return seasons
+        tv_status = dict(
+            TV.objects.filter(user=user, id__in={s.related_tv_id for s in seasons}).values_list("id", "status"),
+        )
+        released = self._released_seasons(seasons)
+        kept = []
+        for season in seasons:
+            parent = tv_status.get(season.related_tv_id)
+            if parent == Status.PLANNING.value:
+                continue
+            if parent is not None and season.id not in released:
+                continue
+            kept.append(season)
+        return kept
+
+    def _released_seasons(self, seasons):
+        """Ids of the seasons with an episode out already."""
+        now = timezone.now()
+        out = set(
+            events.models.Event.objects.filter(
+                item_id__in=[s.item_id for s in seasons], datetime__lte=now,
+            ).values_list("item_id", flat=True),
+        )
+        return {s.id for s in seasons if s.item_id in out}
 
     def _annotate_next_event(self, media_list):
         """Annotate next_event for media items."""
@@ -742,6 +782,110 @@ class MediaManager(models.Manager):
 
         return queryset
 
+    def get_serie_seasons(
+        self,
+        user,
+        media_id,
+        source,
+        season_numbers=None,
+    ):
+        """Return tracked season consumptions for a show."""
+        queryset = Season.objects.filter(
+            item__media_type=MediaTypes.SEASON.value,
+            item__source=source,
+            item__media_id=media_id,
+            user=user,
+        )
+
+        if season_numbers is not None:
+            season_numbers = [number for number in season_numbers if number is not None]
+            if not season_numbers:
+                return queryset.none()
+            queryset = queryset.filter(item__season_number__in=season_numbers)
+
+        queryset = self._apply_prefetch_related(
+            queryset.select_related("item"),
+            MediaTypes.SEASON.value,
+        )
+        self.annotate_max_progress(queryset, MediaTypes.SEASON.value)
+
+        return queryset
+
+    def get_serie_season_lists_by_number(self, user, tracked_seasons):
+        """Return a dictionary mapping season numbers to their list memberships."""
+        tracked_seasons = list(tracked_seasons)
+        if user is None or not tracked_seasons:
+            return {}
+
+        custom_list_item_model = apps.get_model(
+            app_label="lists",
+            model_name="customlistitem",
+        )
+        lists_by_item_id = custom_list_item_model.objects.get_user_item_lists_map(
+            user,
+            [tracked.item_id for tracked in tracked_seasons],
+        )
+
+        lists_by_number = {}
+        for tracked in tracked_seasons:
+            season_number = getattr(tracked.item, "season_number", None)
+            if season_number is None:
+                continue
+            lists_by_number[season_number] = lists_by_item_id.get(tracked.item_id, [])
+
+        return lists_by_number
+
+    def get_season_episodes(
+        self,
+        user,
+        media_id,
+        source,
+        season_number=None,
+        episode_numbers=None,
+    ):
+        """Return tracked episode consumptions for a show."""
+        queryset = self.filter_media_prefetch(
+            user,
+            media_id,
+            MediaTypes.EPISODE.value,
+            source,
+            season_number=season_number,
+        )
+
+        if episode_numbers is not None:
+            episode_numbers = [
+                number for number in episode_numbers if number is not None
+            ]
+            if not episode_numbers:
+                return queryset.none()
+            queryset = queryset.filter(item__episode_number__in=episode_numbers)
+
+        return queryset
+
+    def get_season_episode_lists_by_number(self, user, tracked_episodes):
+        """Return a dictionary mapping episode numbers to their list memberships."""
+        tracked_episodes = list(tracked_episodes)
+        if user is None or not tracked_episodes:
+            return {}
+
+        custom_list_item_model = apps.get_model(
+            app_label="lists",
+            model_name="customlistitem",
+        )
+        lists_by_item_id = custom_list_item_model.objects.get_user_item_lists_map(
+            user,
+            [tracked.item_id for tracked in tracked_episodes],
+        )
+
+        lists_by_number = {}
+        for tracked in tracked_episodes:
+            episode_number = getattr(tracked.item, "episode_number", None)
+            if episode_number is None:
+                continue
+            lists_by_number[episode_number] = lists_by_item_id.get(tracked.item_id, [])
+
+        return lists_by_number
+
     def _filter_media_params(
         self,
         media_type,
@@ -762,8 +906,10 @@ class MediaManager(models.Manager):
             params["item__season_number"] = season_number
             params["user"] = user
         elif media_type == MediaTypes.EPISODE.value:
-            params["item__season_number"] = season_number
-            params["item__episode_number"] = episode_number
+            if season_number is not None:
+                params["item__season_number"] = season_number
+            if episode_number is not None:
+                params["item__episode_number"] = episode_number
             params["related_season__user"] = user
         else:
             params["user"] = user
@@ -886,7 +1032,7 @@ class Media(models.Model):
 
     def create_user_message(self, message, level, **params):
         """Create a persistent user notification."""
-        with translation.override(self.user.language):
+        with translation.override(self.user.ui_language):
             message = message % {"title": str(self), **params}
 
         logger.info("Creating user message for %s: %s", self.user, message)
@@ -1953,3 +2099,246 @@ class BoardGame(Media):
     """Model for board games."""
 
     tracker = FieldTracker()
+
+
+class NotInterested(models.Model):
+    """A movie or series the user never wants suggested again.
+
+    Kept in step with Silo's own "Not interested" mark.
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="not_interested",
+    )
+    media_type = models.CharField(max_length=10)  # movie or tv
+    tmdb_id = models.CharField(max_length=20)
+    title = models.CharField(max_length=500, blank=True, default="")
+    image = models.URLField(max_length=500, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        """One mark per title."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "media_type", "tmdb_id"],
+                name="one_not_interested_per_title",
+            ),
+        ]
+
+    def __str__(self):
+        """The user and title."""
+        return f"{self.user} · {self.title or self.tmdb_id}"
+
+
+class FollowedPerson(models.Model):
+    """A director, creator or actor whose new titles in Silo the user wants to hear of."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="followed_people",
+    )
+    person_id = models.CharField(max_length=20)  # TMDB
+    name = models.CharField(max_length=300)
+    image = models.URLField(max_length=500, blank=True, default="")
+    department = models.CharField(max_length=50, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        """One follow per person."""
+
+        constraints = [
+            models.UniqueConstraint(fields=["user", "person_id"], name="one_follow_per_person"),
+        ]
+        ordering = ["name"]
+
+    def __str__(self):
+        """The user and person."""
+        return f"{self.user} · {self.name}"
+
+
+class PersonTitleAlert(models.Model):
+    """A title by someone the user follows that came to Silo."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="person_alerts",
+    )
+    content_id = models.CharField(max_length=100)
+    person_id = models.CharField(max_length=20)
+    person_name = models.CharField(max_length=300)
+    created_at = models.DateTimeField(auto_now_add=True)
+    dismissed = models.BooleanField(default=False)
+
+    class Meta:
+        """One alert per title."""
+
+        constraints = [
+            models.UniqueConstraint(fields=["user", "content_id"], name="one_person_alert_per_title"),
+        ]
+
+    def __str__(self):
+        """The user, person and title."""
+        return f"{self.user} · {self.person_name} · {self.content_id}"
+
+
+class TasteTag(models.Model):
+    """A kind of story the user picked as one they like ("Uhyggelig", "Feel-good").
+
+    Counts in the taste from the first visit, before there is history to go
+    by, and less as the history grows (discover.build_context).
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="taste_tags",
+    )
+    tag = models.CharField(max_length=40)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        """One pick per tag."""
+
+        constraints = [
+            models.UniqueConstraint(fields=["user", "tag"], name="one_taste_tag_per_user"),
+        ]
+
+    def __str__(self):
+        """The user and the tag."""
+        return f"{self.user} {self.tag}"
+
+
+class TastePick(models.Model):
+    """A title the user picked as one they like, to tune suggestions."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="taste_picks",
+    )
+    media_type = models.CharField(max_length=10)
+    tmdb_id = models.CharField(max_length=20)
+    title = models.CharField(max_length=500, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        """One pick per title."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "media_type", "tmdb_id"],
+                name="one_taste_pick_per_title",
+            ),
+        ]
+
+    def __str__(self):
+        """The user and title."""
+        return f"{self.user} · {self.title or self.tmdb_id}"
+
+
+class HomeDismissal(models.Model):
+    """A Home or Opdag card the user closed, by kind and key."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="home_dismissals",
+    )
+    kind = models.CharField(max_length=30)
+    key = models.CharField(max_length=120)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        """One dismissal per card."""
+
+        constraints = [
+            models.UniqueConstraint(fields=["user", "kind", "key"], name="one_dismissal_per_card"),
+        ]
+
+    def __str__(self):
+        """The user, kind and key."""
+        return f"{self.user} · {self.kind} · {self.key}"
+
+
+class BookLink(models.Model):
+    """A BookHyggeren book id and the book item it was matched to.
+
+    Recorded whenever BookHyggeren posts a book, so answers to it can use its
+    own ids (integrations.book_api).
+    """
+
+    book_id = models.CharField(max_length=200, unique=True)
+    item = models.ForeignKey(Item, on_delete=models.CASCADE, related_name="book_links")
+    title = models.CharField(max_length=500, blank=True, default="")
+    author = models.CharField(max_length=500, blank=True, default="")
+    isbn = models.CharField(max_length=20, blank=True, default="")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        """The book id and item."""
+        return f"{self.book_id} → {self.item_id}"
+
+
+class BookReader(models.Model):
+    """A user BookHyggeren has asked or told about: they use the book app."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="book_reader",
+    )
+    last_seen = models.DateTimeField()
+
+    def __str__(self):
+        """The user and when."""
+        return f"{self.user} · {self.last_seen:%Y-%m-%d}"
+
+
+class Adaptation(models.Model):
+    """A film or series based on a book BookHyggeren has (integrations.adaptations)."""
+
+    work_key = models.CharField(max_length=200)
+    tmdb_id = models.CharField(max_length=20)
+    kind = models.CharField(max_length=5)  # movie | tv
+    title = models.CharField(max_length=500)
+    year = models.PositiveIntegerField(null=True, blank=True)
+    poster = models.URLField(max_length=500, blank=True, default="")
+    book_title = models.CharField(max_length=500, blank=True, default="")
+    book_author = models.CharField(max_length=500, blank=True, default="")
+    book_url = models.URLField(max_length=500, blank=True, default="")
+    book_formats = models.CharField(max_length=40, blank=True, default="")
+    confidence = models.FloatField(default=0)
+    source = models.CharField(max_length=20)  # wikidata | tmdb
+    updated_at = models.DateTimeField(auto_now=True, db_index=True)
+
+    class Meta:
+        """One row per book and title."""
+
+        constraints = [
+            models.UniqueConstraint(fields=["work_key", "tmdb_id", "kind"], name="one_adaptation"),
+        ]
+        indexes = [models.Index(fields=["tmdb_id", "kind"])]
+
+    def __str__(self):
+        """The book and title."""
+        return f"{self.book_title} → {self.title} ({self.kind} {self.tmdb_id})"
+
+
+class BookAuthor(models.Model):
+    """A book author who also has a TMDB person page (integrations.adaptations)."""
+
+    tmdb_id = models.CharField(max_length=20, unique=True)
+    name = models.CharField(max_length=300)
+    wikidata = models.CharField(max_length=20, blank=True, default="")
+    openlibrary = models.CharField(max_length=40, blank=True, default="")
+    image = models.URLField(max_length=500, blank=True, default="")
+    updated_at = models.DateTimeField(auto_now=True, db_index=True)
+
+    def __str__(self):
+        """The name."""
+        return self.name

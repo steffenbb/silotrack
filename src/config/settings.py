@@ -115,11 +115,13 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "api",
     "app",
     "events",
     "integrations",
     "lists",
     "users",
+    "friends",
     "debug_toolbar",
     "django_celery_beat",
     "django_celery_results",
@@ -131,10 +133,29 @@ INSTALLED_APPS = [
     "allauth.account",
     "allauth.socialaccount",
     "django.contrib.humanize",
+    "rest_framework",
+    "drf_spectacular",
 ]
+
+REST_FRAMEWORK = {
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
+    ],
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "api.authentication.BearerAuthentication",
+        "api.authentication.APIKeyAuthentication",
+    ],
+    "DEFAULT_SCHEMA_CLASS": "api.schemas.ApiAutoSchema",
+    "DEFAULT_RENDERER_CLASSES": ("rest_framework.renderers.JSONRenderer",),
+    "EXCEPTION_HANDLER": "api.exceptions.api_exception_handler",
+}
+
+APPEND_SLASH = True
 
 MIDDLEWARE = [
     "debug_toolbar.middleware.DebugToolbarMiddleware",
+    # How long each page takes on the server, for the admin health page
+    "app.timing.TimingMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
@@ -148,6 +169,11 @@ MIDDLEWARE = [
     "simple_history.middleware.HistoryRequestMiddleware",
     "allauth.account.middleware.AccountMiddleware",
     "app.middleware.ProviderAPIErrorMiddleware",
+    # A slow catalog gives up on a row; the row asks again shortly
+    "app.middleware.CatalogBusyMiddleware",
+    "app.opdag_snapshot.OpdagSnapshotMiddleware",
+    # Convert HTML 404s for API requests into JSON responses
+    "api.middleware.ApiJsonErrorMiddleware",
 ]
 
 YAMTRACK_AUTO_LOGIN_USERNAME = config("YAMTRACK_AUTO_LOGIN_USERNAME", default=None)
@@ -180,6 +206,8 @@ TEMPLATES = [
 ]
 
 AUTHENTICATION_BACKENDS = [
+    # First: accounts set up from a Silo login sign in with the Silo password
+    "users.silo_auth.SiloPasswordBackend",
     "django.contrib.auth.backends.ModelBackend",
     "allauth.account.auth_backends.AuthenticationBackend",
 ]
@@ -318,9 +346,10 @@ LOGGING = {
 # Internationalization
 # https://docs.djangoproject.com/en/stable/topics/i18n/
 
-LANGUAGE_CODE = "en"
+LANGUAGE_CODE = config("LANGUAGE_CODE", default="en")
 
 LANGUAGES = [
+    ("da", "Dansk"),
     ("en", "English"),
     ("it-it", "Italiano"),
 ]
@@ -368,7 +397,128 @@ VERSION = config("VERSION", default="dev")
 
 ADMIN_ENABLED = config("ADMIN_ENABLED", default=False, cast=bool)
 
+# Accounts given admin access at startup (comma-separated usernames)
+ADMIN_USERNAMES = config("ADMIN_USERNAMES", default="", cast=Csv())
+
 TRACK_TIME = config("TRACK_TIME", default=True, cast=bool)
+
+# TrackHyggeren settings
+
+# Name shown in the UI, page titles and the web app manifest
+APP_NAME = config("APP_NAME", default="TrackHyggeren")
+# Display name of the connected Silo server (used in FAQ/templates)
+SERVER_NAME = config("SERVER_NAME", default="Silo")
+
+# Media types hidden for everyone: left out of the sidebar, search,
+# preferences and statistics, whatever a user's own setting says
+HIDDEN_MEDIA_TYPES = config(
+    "HIDDEN_MEDIA_TYPES",
+    default="manga,game,comic,boardgame",
+    cast=Csv(),
+)
+
+# Key for the nightly database backup (/api/v1/backup/, header X-Backup-Token).
+# It only allows downloading the backup; empty turns the key off.
+BACKUP_TOKEN = config("BACKUP_TOKEN", default="")
+
+# The Silo server users connect to from the Integrations page
+SILO_URL = config("SILO_URL", default="").rstrip("/")
+# Optional comma-separated Silo library IDs that should include a Danish row in the default preset
+SILO_DANISH_LIBRARIES = [
+    int(item)
+    for item in config("SILO_DANISH_LIBRARIES", default="", cast=Csv())
+    if item.strip().isdigit()
+]
+# BookHyggeren: Silo's audiobooks and e-books, same login (welcome mail, Home card)
+BOOKS_URL = config("BOOKS_URL", default="").rstrip("/")
+# The address Jellyfin apps (Infuse, Moonfin...) connect to; empty uses what Silo reports
+SILO_JELLYFIN_URL = config("SILO_JELLYFIN_URL", default="").rstrip("/")
+
+# Mail through Resend. Without a key, mails are logged and marked failed.
+RESEND_API_KEY = config("RESEND_API_KEY", default="")
+RESEND_WEBHOOK_SECRET = config("RESEND_WEBHOOK_SECRET", default="")
+MAIL_FROM = config("MAIL_FROM", default="TrackHyggeren <noreply@example.com>")
+MAIL_REPLY_TO = config("MAIL_REPLY_TO", default="")
+# The address links in mails point to
+SITE_URL = config(
+    "SITE_URL",
+    default=(URLS[0] if URLS else "http://localhost:8000"),
+).rstrip("/")
+# Store links for Silo's own app, shown on welcome pages when set
+SILO_APP_STORE_URL = config(
+    "SILO_APP_STORE_URL",
+    default="https://apps.apple.com/us/app/silo-media-player/id6784878771",
+)
+SILO_PLAY_STORE_URL = config(
+    "SILO_PLAY_STORE_URL",
+    default="https://play.google.com/store/apps/details?id=org.siloserver.silo",
+)
+
+# Let anyone with a working Silo API key create an account, even while
+# REGISTRATION is off
+SILO_SIGNUP = config("SILO_SIGNUP", default=True, cast=bool)
+
+# Send users without a Silo connection from Home to the setup guide
+SILO_ONBOARDING = config("SILO_ONBOARDING", default=True, cast=bool)
+
+# The bridge's status page (its GET /), read by the admin's "watching now"
+# page; empty to leave the bridge column out
+SILO_BRIDGE_STATUS_URL = config("SILO_BRIDGE_STATUS_URL", default="")
+
+# Shared secret the Silo bridge sends to read connected users. The bridge
+# endpoints answer 404 while it is empty.
+SILO_BRIDGE_SECRET = config(
+    "SILO_BRIDGE_SECRET",
+    default=secret("SILO_BRIDGE_SECRET_FILE", default=""),
+)
+
+# Shared secret BookHyggeren sends with audiobook progress. The endpoint
+# answers 404 while it is empty.
+TRACKHYGGEREN_BOOK_SECRET = config(
+    "TRACKHYGGEREN_BOOK_SECRET",
+    default=secret("TRACKHYGGEREN_BOOK_SECRET_FILE", default=""),
+)
+
+SPECTACULAR_ENABLE_SERVE = config(
+    "SPECTACULAR_ENABLE_SERVE",
+    default=DEBUG,
+    cast=bool,
+)
+
+SPECTACULAR_LOCAL_SERVER = {
+    "url": "http://localhost:8000/",
+    "description": "Local development server",
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "TrackHyggeren API",
+    "DESCRIPTION": "OpenAPI schema for TrackHyggeren's API (based on Yamtrack)",
+    "VERSION": "0.1.2",
+    "LICENSE": {
+        "name": "GNU AFFERO GENERAL PUBLIC LICENSE v3.0",
+        "url": "https://github.com/FuzzyGrim/Yamtrack/blob/dev/LICENSE",
+    },
+    "SERVERS": [{"url": BASE_URL}] if BASE_URL else [SPECTACULAR_LOCAL_SERVER],
+    "SCHEMA_PATH_PREFIX": "/api/v1",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "SORT_OPERATIONS": True,
+    "COMPONENT_SPLIT_REQUEST": True,
+    "PARSER_WHITELIST": [
+        "rest_framework.parsers.JSONParser",
+    ],
+    "ENUM_ADD_EXPLICIT_BLANK_NULL_CHOICE": False,
+    "POSTPROCESSING_HOOKS": [
+        "drf_spectacular.hooks.postprocess_schema_enums",
+        "api.schemas.polymorphic_any_of_hook",
+    ],
+    "ENUM_NAME_OVERRIDES": {
+        "MediaStatusEnum": "api.helpers.MEDIA_STATUS_CHOICES",
+        "SourceEnum": "api.helpers.SOURCES_VALID_LIST",
+        "SourceCompleteEnum": "api.helpers.SOURCES_COMPLETE_VALID_LIST",
+        "MediaTypeEnum": "api.helpers.MEDIA_TYPE_VALID_LIST",
+        "MediaTypeCompleteEnum": "api.helpers.MEDIA_TYPE_COMPLETE_VALID_LIST",
+    },
+}
 
 TZ = zoneinfo.ZoneInfo(TIME_ZONE)
 
@@ -385,6 +535,8 @@ TMDB_API = config(
     ),
 )
 TMDB_NSFW = config("TMDB_NSFW", default=False, cast=bool)
+# Trakt's related titles (integrations.trakt): the app's Client ID, no user login
+TRAKT_CLIENT_ID = config("TRAKT_CLIENT_ID", default="")
 TMDB_LANG = config("TMDB_LANG", default="en")
 
 TVDB_API = config(
@@ -560,7 +712,8 @@ if REDIS_PREFIX:
     }
 
 CELERY_WORKER_HIJACK_ROOT_LOGGER = False
-CELERY_WORKER_CONCURRENCY = 1
+# Background jobs that run at once; each one is its own process (~150-250 MB)
+CELERY_WORKER_CONCURRENCY = config("CELERY_WORKER_CONCURRENCY", default=1, cast=int)
 CELERY_WORKER_MAX_TASKS_PER_CHILD = 1
 CELERY_BEAT_SYNC_EVERY = 1
 
@@ -571,6 +724,8 @@ CELERY_RESULT_EXTENDED = True
 CELERY_RESULT_BACKEND = "django-db"
 CELERY_CACHE_BACKEND = "default"
 CELERY_RESULT_EXPIRES = 60 * 60 * 24 * 7  # 7 days
+# Tasks that keep no result still record failures (for Systemhelbred)
+CELERY_TASK_STORE_ERRORS_EVEN_IF_IGNORED = True
 CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
 
 # https://docs.celeryq.dev/en/stable/userguide/configuration.html#task-serializer
@@ -590,6 +745,132 @@ USER_MESSAGE_RETENTION_DAYS = config(
     cast=int,
 )
 CELERY_BEAT_SCHEDULE = {
+    "fetch_local_embed": {
+        "task": "AI: fetch the local search model",
+        "schedule": crontab(hour=2, minute=41),  # once; after that it finds the files there
+    },
+    "silo_plot_neighbours": {
+        "task": "Silo: plot neighbours",
+        "schedule": crontab(hour=3, minute=17),  # nightly: new titles become neighbours of old ones
+    },
+    "danish_plots": {
+        "task": "AI: Danish plot texts",
+        "schedule": crontab(minute=27),  # hourly, a few dozen titles; the next catalog build shows them
+    },
+    "silo_cowatch_map": {
+        "task": "Silo: co-watch map",
+        # Every 6 hours: what Trakt read since places titles anew; then the catalog is rebuilt
+        "schedule": crontab(hour="3,9,15,21", minute=5),
+    },
+    "opdag_refresh": {
+        "task": "Opdag: refresh snapshots",
+        "schedule": crontab(minute=3),  # every hour (app.opdag_snapshot.REFRESH_HOURS); the Silo rows follow
+    },
+    "silo_sync_recent": {
+        "task": "Silo: sync recent history",
+        "schedule": 60 * 15,  # every 15 minutes
+    },
+    "silo_sync_requested": {
+        "task": "Silo: sync requested users",
+        "schedule": 60,  # the bridge asks about users every minute
+    },
+    "push_silo_notifications": {
+        "task": "Push: Silo notifications",
+        "schedule": 60 * 10,  # every 10 minutes
+    },
+    "silo_collections_all": {
+        "task": "Silo: Hyggeren rows and lists",
+        # Daily: the shown lists both ways (the rows are made every hour)
+        "schedule": crontab(hour=15, minute=47),
+    },
+    "silo_collections_for_you": {
+        "task": "Silo: Til dig rows",
+        # Every hour right after Opdag's snapshots (app.tasks.refresh_opdag); this
+        # run, later in the hour, only does those whose rows failed or were missed
+        "schedule": crontab(minute=35),
+    },
+    "movielens_build": {
+        "task": "MovieLens: fetch and build",
+        # Looks each night; fetches and builds only when there is no file for this version.
+        # Scheduled away from the nightly backup and full catalog read to avoid load spikes.
+        "schedule": crontab(hour=5, minute=11),
+    },
+    "books_home_rows": {
+        "task": "Books: home rows",
+        "schedule": crontab(minute=44),  # hourly: "Lyt eller læs" from BookHyggeren
+    },
+    "books_adaptations": {
+        "task": "Books: adaptations",
+        "schedule": crontab(hour=4, minute=23),  # nightly: films and series based on the book app's books
+    },
+    "trakt_related": {
+        "task": "Silo: Trakt related titles",
+        "schedule": crontab(minute=17),  # hourly, a slice of the catalog each time
+    },
+    "taste_model_evaluate": {
+        "task": "Taste model: evaluation",
+        # Every 6 hours, an hour after the co-watch map's rebuild: how well it works, and the blend tuned
+        "schedule": crontab(hour="4,10,16,22", minute=53),
+    },
+    "silo_collections_lists_all": {
+        "task": "Silo: shown lists",
+        "schedule": 3 * 60 * 60,  # changes made to shown lists in Silo
+    },
+    "silo_requests_follow_up": {
+        "task": "Silo: requests follow-through",
+        "schedule": 60 * 15,  # filled requests go to Planlagt
+    },
+    "silo_catalog_news": {
+        "task": "Silo: catalog news",
+        "schedule": 60 * 60,  # every hour: the newest titles in Silo
+    },
+    "silo_catalog_catch_up": {
+        "task": "Silo: catalog catch-up",
+        "schedule": 10 * 60,  # while many titles wait to be filled in from TMDB
+    },
+    "silo_plot_vectors": {
+        "task": "Silo: plot vectors",
+        "schedule": crontab(minute=27),  # after the hourly TMDB run; seconds once caught up
+    },
+    "silo_tag_check": {
+        "task": "Silo: tag check",
+        "schedule": crontab(minute=47),  # up to CHECKS_PER_RUN close calls an hour, within the day's ceiling
+    },
+    "silo_tag_check_sprint": {
+        "task": "Silo: tag check sprint",
+        "schedule": crontab(minute="*/10"),  # one day at full speed (tags.SPRINT_DAY), then nothing
+    },
+    "silo_tag_picks": {
+        "task": "Silo: tag picks",
+        "schedule": crontab(minute="*/10"),  # until every untagged title is through (then a no-op for a week)
+    },
+    "silo_catalog_full": {
+        "task": "Silo: catalog full",
+        # Nightly: full catalog pass to detect titles removed from Silo
+        "schedule": crontab(hour=5, minute=11),
+    },
+    "silo_new_seasons": {
+        "task": "Silo: new seasons",
+        # Daily 17:23 Copenhagen time, before the evening's watching
+        "schedule": crontab(hour=17, minute=23),
+    },
+    "silo_retry_unmatched_all": {
+        "task": "Silo: retry unmatched titles for everyone",
+        "schedule": crontab(hour="*/6", minute=19),  # titles that failed once usually match later
+    },
+    "silo_check_keys": {
+        "task": "Silo: check keys",
+        "schedule": 60 * 60 * 6,  # every 6 hours
+    },
+    "mail_weekly_digest": {
+        "task": "Mail: weekly digest",
+        # Mondays 9:07, Copenhagen time
+        "schedule": crontab(day_of_week=1, hour=9, minute=7),
+    },
+    "silo_forget_onboarding_passwords": {
+        "task": "Silo: forget welcome-link passwords",
+        "schedule": 60 * 60,  # every hour
+    },
     "reload_calendar": {
         "task": "Reload calendar",
         "schedule": 60 * 60 * 24,  # every 24 hours
