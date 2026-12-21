@@ -8,7 +8,7 @@ Django==5.2.13
 django-allauth[socialaccount]==65.15.1
 django-celery-beat==2.9.0
 django-celery-results==2.6.0
-django_debug_toolbar==6.3.0
+django_debug_toolbar==9.0.0
 django-health-check[celery,redis]==4.2.2
 django-model-utils==5.0.0
 django-redis==6.0.0
