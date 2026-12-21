@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12"
 
 [[package]]
@@ -929,15 +929,15 @@ wheels = [
 
 [[package]]
 name = "fakeredis"
-version = "2.39.0"
+version = "2.41.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "redis" },
     { name = "sortedcontainers" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/2f/27/3ed3eee5e5a929345c37024b814a70f6e2452ffdab77a2680c2ebba3614a/fakeredis-2.39.0.tar.gz", hash = "sha256:e89c3410f290330042638ff5cca3e22788fa267dcaf28a64b4f483e14577208d", size = 301722, upload-time = "2026-10-01T12:35:19.404Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/8e/74/1d78df11d3c168a7fe4e11315e77b762c1f89b8ddeaeb0f0486c55fd64cd/fakeredis-2.41.0.tar.gz", hash = "sha256:a10d97197e6c6e9e98affc10abba9fb0efa9bc5671bbc425dca7f47063c2c577", size = 351444, upload-time = "2026-11-23T14:47:49.136Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/35/ca/8bf657139922808196e6480ec6ed94008897e23d603abd5b27538cfdf811/fakeredis-2.39.0-py3-none-any.whl", hash = "sha256:acd1450575259634db2942d5bae93e383aac32bb9968aab29fe7b0c2ab880bb8", size = 186508, upload-time = "2026-10-01T12:35:17.899Z" },
+    { url = "https://files.pythonhosted.org/packages/3a/47/1a20be7813c4f079b478d9d2c54fcfc4178062a3acd028dd289cdced3904/fakeredis-2.41.0-py3-none-any.whl", hash = "sha256:9a2bb58889e8bf646b991324ac4d226a3ae74a3bdde7b6e533c7072c853f236e", size = 211330, upload-time = "2026-11-23T14:47:47.667Z" },
 ]
 
 [package.optional-dependencies]
@@ -2847,7 +2847,7 @@ dev = [
     { name = "coverage", specifier = "~=7.15.3" },
     { name = "django-upgrade", specifier = "~=1.31.1" },
     { name = "djlint", specifier = "~=1.44.0" },
-    { name = "fakeredis", extras = ["lua"], specifier = ">=2.35.1,<2.40.0" },
+    { name = "fakeredis", extras = ["lua"], specifier = ">=2.35.1,<2.42.0" },
     { name = "jsonschema", specifier = "~=4.26.0" },
     { name = "pre-commit", specifier = "~=4.6.1" },
     { name = "pytest-django", specifier = "~=4.12.0" },
@@ -2868,7 +2868,7 @@ lint = [
 ]
 test = [
     { name = "coverage", specifier = "~=7.15.3" },
-    { name = "fakeredis", extras = ["lua"], specifier = ">=2.35.1,<2.40.0" },
+    { name = "fakeredis", extras = ["lua"], specifier = ">=2.35.1,<2.42.0" },
     { name = "jsonschema", specifier = "~=4.26.0" },
     { name = "pytest-django", specifier = "~=4.12.0" },
     { name = "pytest-playwright", specifier = "~=0.8.0" },
