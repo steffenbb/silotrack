@@ -203,6 +203,7 @@ class StatisticsViewTests(TestCase):
         self.assertIn("consumption_stats", response.context)
         self.assertIn("in_progress_count", response.context)
         self.assertIn("rated_percent", response.context)
+        self.assertContains(response, 'max="9999-12-31"', count=2)
 
     def test_statistics_view_custom_date_range(self):
         """Test the statistics view with custom date range."""
@@ -291,6 +292,16 @@ class StatisticsViewTests(TestCase):
         self.assertEqual(response.context["rated_percent"], 25)
         self.assertContains(response, "In Progress")
         self.assertContains(response, "% Rated")
+
+    def test_statistics_view_impossible_date(self):
+        """A well formed date that doesn't exist should show all the activity."""
+        response = self.client.get(
+            reverse("statistics") + "?start-date=2024-02-30&end-date=2024-03-31",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.context["start_date"])
+        self.assertIsNone(response.context["end_date"])
 
     def test_statistics_view_invalid_date_format(self):
         """Test the statistics view with invalid date format."""

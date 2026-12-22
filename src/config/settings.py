@@ -936,6 +936,7 @@ if (
             "compilemessages",
             "check",
             "showmigrations",
+            "generate_openapi",
         )
     )
 ):
