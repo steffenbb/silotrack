@@ -49,9 +49,10 @@ SIGNALS_KEPT = 150  # liked and disliked titles the link and plot scores start f
 PLOT_INTERESTS = 4  # a taste's plots as at most this many centres (k-means)
 REASON_MIN = 0.18
 
-ROTATION_HOURS = (
-    4  # "Til dig" gets a new mix every few hours, from the taste as it is then
-)
+# "Til dig" gets a new mix every few hours, from the taste as it is then. Equal to
+# silo_collections.PACE_PRIME, so each push at a busy user's pace brings a new mix
+# while costing Silo no extra calls (pushes follow each user's pace, not this window).
+ROTATION_HOURS = 3
 POOL = 140
 EXPLORE = 2
 BEST_FIRST = 4

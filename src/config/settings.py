@@ -717,9 +717,11 @@ if REDIS_PREFIX:
 CELERY_WORKER_HIJACK_ROOT_LOGGER = False
 # Background jobs that run at once; each one is its own process (~150-250 MB)
 CELERY_WORKER_CONCURRENCY = config("CELERY_WORKER_CONCURRENCY", default=1, cast=int)
+# A fresh process for every job: the heavy jobs (DuckDB catalog, MovieLens, tags) give
+# memory back only when their process ends, and a crash stays inside one job.
 CELERY_WORKER_MAX_TASKS_PER_CHILD = config(
     "CELERY_WORKER_MAX_TASKS_PER_CHILD",
-    default=100,
+    default=1,
     cast=int,
 )
 CELERY_BEAT_SYNC_EVERY = 1
@@ -798,6 +800,12 @@ CELERY_BEAT_SCHEDULE = {
     "push_silo_notifications": {
         "task": "Push: Silo notifications",
         "schedule": 60 * 10,  # every 10 minutes
+    },
+    "silo_collections_all": {
+        "task": "Silo: SiloTrack rows and lists",
+        # Daily: the shown lists and SmartLists both ways; users whose lists did not
+        # change are skipped without a Silo call (silo_collections.lists_need_sync)
+        "schedule": crontab(hour=15, minute=47),
     },
     "silo_collections_for_you": {
         "task": "Silo: Til dig rows",
