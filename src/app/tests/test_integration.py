@@ -63,7 +63,7 @@ class IntegrationTest(StaticLiveServerTestCase):
         expect(self.page.get_by_role("main")).to_contain_text(
             f"Last watched: {fixed_date.strftime(datetime_format)}",
         )
-        self.page.get_by_role("link", name="Home").click()
+        self.page.goto(f"{self.live_server_url}/planlagt")
         expect(self.page.get_by_text("Breaking Bad S1")).to_be_visible()
         self.page.locator("#media-grid-in-progress-season").get_by_role("button").nth(
             4,
@@ -109,7 +109,7 @@ class IntegrationTest(StaticLiveServerTestCase):
     def test_tv_manual(self):
         """Test the manual creation of a TV show."""
         # Create TV show
-        self.page.get_by_role("link", name="Create Custom").click()
+        self.page.goto(f"{self.live_server_url}/create")
         self.page.get_by_placeholder("Enter title").click()
         self.page.get_by_placeholder("Enter title").fill("Friends")
         self.page.get_by_placeholder("Enter image URL").click()
