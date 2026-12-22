@@ -49,19 +49,21 @@ SIGNALS_KEPT = 150  # liked and disliked titles the link and plot scores start f
 PLOT_INTERESTS = 4  # a taste's plots as at most this many centres (k-means)
 REASON_MIN = 0.18
 
-ROTATION_HOURS = 1  # "Til dig" gets a new mix every hour, from the taste as it is then
+ROTATION_HOURS = (
+    4  # "Til dig" gets a new mix every few hours, from the taste as it is then
+)
 POOL = 140
 EXPLORE = 2
 BEST_FIRST = 4
-BEST_KEPT = 2  # of those, the best this many stay every hour (the others are the best not shown last hour)
-SHOWN_AGAIN = 0.5  # a title in last hour's mix is drawn this much less often
+BEST_KEPT = 2  # of those, the best this many stay each window (the others are the best not shown last window)
+SHOWN_AGAIN = 0.5  # a title in last window's mix is drawn this much less often
 FRESH_LIFT = 0.05
 FRESH_DAYS = 42
 
 PROFILE_SECONDS = 30 * 60
 SILO_SIGNALS_SECONDS = (
-    60 * 60
-)  # Silo's favourites and given-up films, read again each hour
+    6 * 60 * 60
+)  # Silo's favourites and given-up films, read again every few hours
 EVAL_KEY = "taste-model-evaluation"
 LIKED_SHARE = (
     0.3  # a user's strongest share of what they watched counts as liked in the check

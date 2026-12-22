@@ -6,9 +6,12 @@ works and stores it for the bridge.
 """
 
 import logging
+import math
 import threading
+import time
 from collections import OrderedDict
 from dataclasses import dataclass
+from email.utils import parsedate_to_datetime
 
 import requests
 from cryptography.fernet import InvalidToken
@@ -18,6 +21,9 @@ logger = logging.getLogger(__name__)
 
 _REAL_REQUEST = requests.request
 _HTTP_LOCAL = threading.local()
+# Cap concurrent outbound Silo HTTP calls per worker process so thread pools
+# cannot burst-flood Silo simultaneously.
+_CONCURRENCY = threading.BoundedSemaphore(6)
 
 
 def _http_session():
@@ -29,6 +35,16 @@ def _http_session():
 
 
 TIMEOUT = 15
+
+# Shared Redis-backed cooldown set whenever Silo answers HTTP 429
+RATE_LIMIT_KEY = "silo-rate-limit-until"
+RATE_LIMIT_DEFAULT_SECONDS = 60
+RATE_LIMIT_MIN_SECONDS = 5
+RATE_LIMIT_MAX_SECONDS = 300
+
+# Remember for 24h when Silo's /requests/mine rejects a limit query parameter
+REQUESTS_MINE_NO_LIMIT_KEY = "silo-requests-mine-no-limit"
+REQUESTS_MINE_NO_LIMIT_SECONDS = 24 * 60 * 60
 
 # Catalog item details a SiloClient keeps in memory at once
 ITEM_CACHE_SIZE = 64
@@ -52,6 +68,23 @@ class SiloError(Exception):
     """A key could not be used with Silo. The message is shown to the user."""
 
 
+class SiloRateLimited(SiloError):
+    """Silo returned HTTP 429; callers should pause until the cooldown expires."""
+
+    status = 429
+
+    def __init__(self, message=None, *, retry_after=None):
+        """Record the cooldown length in seconds and build a clear message."""
+        self.retry_after = retry_after
+        if message is None:
+            message = (
+                f"Silo rate-limited requests; try again in {retry_after}s."
+                if retry_after
+                else "Silo rate-limited requests. Try again later."
+            )
+        super().__init__(message)
+
+
 @dataclass(frozen=True)
 class SiloProfile:
     """A Silo household profile the key can act as."""
@@ -61,7 +94,73 @@ class SiloProfile:
     has_pin: bool
 
 
+def parse_retry_after(response, default=RATE_LIMIT_DEFAULT_SECONDS):
+    """Parse an HTTP Retry-After header (seconds or HTTP-date), clamped to 5..300s."""
+    headers = getattr(response, "headers", None)
+    raw = headers.get("Retry-After") if headers and hasattr(headers, "get") else None
+    seconds = None
+    if isinstance(raw, (int, float)):
+        seconds = float(raw)
+    elif isinstance(raw, str):
+        text = raw.strip()
+        if text:
+            try:
+                seconds = float(text)
+            except ValueError:
+                try:
+                    when = parsedate_to_datetime(text)
+                    seconds = when.timestamp() - time.time()
+                except (TypeError, ValueError, OverflowError):
+                    seconds = None
+    if seconds is None or not math.isfinite(seconds):
+        seconds = default
+    return max(RATE_LIMIT_MIN_SECONDS, min(RATE_LIMIT_MAX_SECONDS, math.ceil(seconds)))
+
+
+def note_rate_limit(response=None, *, seconds=None):
+    """Store a shared Silo cooldown in Redis and return its duration in seconds."""
+    from django.core.cache import cache
+
+    if seconds is None:
+        wait = parse_retry_after(response)
+    else:
+        wait = max(
+            RATE_LIMIT_MIN_SECONDS,
+            min(RATE_LIMIT_MAX_SECONDS, math.ceil(seconds)),
+        )
+    until = time.time() + wait
+    existing = cache.get(RATE_LIMIT_KEY)
+    if isinstance(existing, (int, float)) and existing > until:
+        return max(RATE_LIMIT_MIN_SECONDS, math.ceil(existing - time.time()))
+    cache.set(RATE_LIMIT_KEY, until, wait)
+    logger.warning("Silo rate-limited (HTTP 429); pausing Silo traffic for %ss", wait)
+    return wait
+
+
+def rate_limit_remaining():
+    """Seconds left in the shared Silo cooldown, or 0.0 when clear."""
+    from django.core.cache import cache
+
+    until = cache.get(RATE_LIMIT_KEY)
+    if not isinstance(until, (int, float)):
+        return 0.0
+    return max(0.0, until - time.time())
+
+
+def is_rate_limited():
+    """Whether Silo recently returned HTTP 429 and background/API work should pause."""
+    return rate_limit_remaining() > 0
+
+
+def ensure_not_rate_limited():
+    """Raise SiloRateLimited immediately when a shared Silo cooldown is active."""
+    remaining = rate_limit_remaining()
+    if remaining > 0:
+        raise SiloRateLimited(retry_after=max(1, math.ceil(remaining)))
+
+
 def _request(method, path, api_key, profile_id=None, **kwargs):
+    ensure_not_rate_limited()
     headers = {"Authorization": f"Bearer {api_key}", "Accept": "application/json"}
     if profile_id:
         headers["X-Profile-Id"] = profile_id
@@ -72,11 +171,16 @@ def _request(method, path, api_key, profile_id=None, **kwargs):
         else requests.request
     )
     try:
-        return sender(method, url, headers=headers, timeout=TIMEOUT, **kwargs)
+        with _CONCURRENCY:
+            response = sender(method, url, headers=headers, timeout=TIMEOUT, **kwargs)
     except requests.RequestException as exc:
         logger.warning("Could not reach Silo at %s: %s", settings.SILO_URL, exc)
         msg = f"Could not reach Silo at {settings.SILO_URL}. Try again later."
         raise SiloError(msg) from exc
+    if response.status_code == 429:
+        wait = note_rate_limit(response)
+        raise SiloRateLimited(retry_after=wait)
+    return response
 
 
 def list_profiles(api_key):
@@ -134,10 +238,11 @@ def missing_scopes(api_key, profile_id):
 class SiloClient:
     """Calls Silo as one user's profile, with the key stored on their account."""
 
-    def __init__(self, api_key, profile_id):
+    def __init__(self, api_key, profile_id, user=None):
         """Create a client acting as the profile."""
         self.api_key = api_key
         self.profile_id = profile_id
+        self.user = user
         # Recent item details, so the episodes of one series share its lookup.
         # Bounded: a whole-history import touches thousands of items, and
         # keeping them all filled the server's memory.
@@ -188,7 +293,10 @@ class SiloClient:
 
     def requests_mine(self):
         """The profile's requests to Silo (at most 50, Silo's page size), whatever page size Silo allows."""
-        for limit in (50, None):
+        from django.core.cache import cache
+
+        limits = (None,) if cache.get(REQUESTS_MINE_NO_LIMIT_KEY) else (50, None)
+        for limit in limits:
             try:
                 found = self.get(
                     "/requests/mine", **({"limit": limit} if limit else {})
@@ -196,6 +304,11 @@ class SiloClient:
             except SiloError as error:
                 if getattr(error, "status", None) != 422 or limit is None:
                     raise
+                cache.set(
+                    REQUESTS_MINE_NO_LIMIT_KEY,
+                    True,
+                    REQUESTS_MINE_NO_LIMIT_SECONDS,
+                )
                 logger.info(
                     "Silo /requests/mine with limit %s: %s",
                     limit,
@@ -258,7 +371,7 @@ def client_for(user):
         # Saved under another SECRET, or damaged: the user must connect again.
         logger.warning("Could not decrypt the Silo API key of user %s", user.id)
         return None
-    return SiloClient(api_key, user.silo_profile_id)
+    return SiloClient(api_key, user.silo_profile_id, user=user)
 
 
 def has_optional_scopes(user):

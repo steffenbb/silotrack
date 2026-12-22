@@ -198,17 +198,43 @@ def pull(user, *, full=False, watchlist=True):
     return counts
 
 
-def content_id_for(client, media_type, tmdb_id):
+def content_id_for(client, media_type, tmdb_id, user=None):
     """Return the Silo content ID of a TMDB movie or series, or None.
 
-    Silo names its items after their external IDs (movie-tmdb-27205,
-    series-tvdb-253463), so a title is looked up directly. Reading the whole
-    catalog instead took minutes and froze the web server.
+    Checks the local Silo catalog index first (0 Silo calls). When the user's
+    catalog is indexed and the title is absent, returns None immediately.
+    Otherwise falls back to cached direct ID lookups against Silo.
+    Accepts either a SiloClient or a User as the first argument.
     """
+    from integrations import silo_catalog
+
+    if (
+        user is None
+        and not isinstance(client, silo.SiloClient)
+        and getattr(client, "is_authenticated", False)
+        and hasattr(client, "silo_profile_id")
+    ):
+        user = client
+        client = None
+    elif user is None:
+        user = getattr(client, "user", None)
+
+    if user is not None:
+        indexed = silo_catalog.find(user, media_type, tmdb_id)
+        if indexed is not None:
+            return indexed.content_id
+        if silo_catalog.has_index(user):
+            return None
+
     key = f"silo-content-id-{media_type}-{tmdb_id}"
     cached = cache.get(key)
     if cached is not None:
         return cached or None
+
+    if client is None and user is not None:
+        client = silo.client_for(user)
+    if client is None:
+        return None
 
     content_id = None
     for candidate in _candidate_ids(media_type, tmdb_id):

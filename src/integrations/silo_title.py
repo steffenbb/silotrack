@@ -295,6 +295,13 @@ def resume_point(item):
     }
 
 
+MY_REQUESTS_CACHE_SECONDS = 120
+
+
+def _my_requests_key(user_id):
+    return f"silo-my-requests-{user_id}"
+
+
 def forget(user, media_type, tmdb_id):
     """Drop the cached panel, e.g. after a request."""
     cache.delete(f"silo-title-{user.id}-{media_type}-{tmdb_id}")
@@ -326,6 +333,7 @@ def make_request(user, media_type, tmdb_id):
     except silo.SiloError as error:
         return False, gettext("Silo tog ikke imod ønsket: %(error)s") % {"error": error}
     forget(user, media_type, tmdb_id)
+    cache.delete(_my_requests_key(user.id))
     return True, gettext("Du har ønsket %(title)s. Du får besked, når den er klar.") % {
         "title": state["title"]
     }
@@ -333,6 +341,10 @@ def make_request(user, media_type, tmdb_id):
 
 def my_requests(user):
     """Return the account's Silo requests, newest first, or None if unknown."""
+    key = _my_requests_key(user.id)
+    cached = cache.get(key)
+    if cached is not None:
+        return cached
     client = silo.client_for(user)
     if client is None:
         return None
@@ -362,4 +374,5 @@ def my_requests(user):
                 else "",
             },
         )
+    cache.set(key, rows, MY_REQUESTS_CACHE_SECONDS)
     return rows

@@ -274,13 +274,29 @@ class ContinueInSiloTests(TestCase):
         self.assertContains(page, f"{SILO}/art.jpg")
 
     def test_open_in_silo_link(self):
-        """A tracked title in the Silo library gets an Open in Silo link."""
+        """A tracked title in the local Silo catalog gets an Open in Silo link with 0 Silo calls."""
         from django.template import Context, Template
         from django.test import RequestFactory
+        from django.utils import timezone
 
         from app.models import Item
+        from integrations import silo_catalog
+        from users.models import SiloTitle, SiloVisible
 
-        self.silo()
+        silo_catalog.forget_memory()
+        SiloTitle.objects.create(
+            content_id="movie-tmdb-27205",
+            media_type="movie",
+            tmdb_id="27205",
+            title="Inception",
+            last_seen_at=timezone.now(),
+        )
+        SiloVisible.objects.create(
+            user=self.user,
+            content_ids=["movie-tmdb-27205"],
+            full_at=timezone.now(),
+        )
+
         request = RequestFactory().get("/")
         request.user = self.user
         template = Template("{% load silo_tags %}{% silo_item_url media %}")
@@ -289,12 +305,14 @@ class ContinueInSiloTests(TestCase):
             media = Item(media_id=media_id, source="tmdb", media_type="movie")
             return template.render(Context({"request": request, "media": media}))
 
-        self.assertEqual(render("27205"), f"{SILO}/item/movie-tmdb-27205")
-        self.assertEqual(render("999"), "")
+        with patch("integrations.silo.requests.request") as live_call:
+            self.assertEqual(render("27205"), f"{SILO}/item/movie-tmdb-27205")
+            self.assertEqual(render("999"), "")
 
-        # Title pages pass the metadata dict instead of a model
-        details = {"media_id": "27205", "source": "tmdb", "media_type": "movie"}
-        self.assertEqual(
-            template.render(Context({"request": request, "media": details})),
-            f"{SILO}/item/movie-tmdb-27205",
-        )
+            # Title pages pass the metadata dict instead of a model
+            details = {"media_id": "27205", "source": "tmdb", "media_type": "movie"}
+            self.assertEqual(
+                template.render(Context({"request": request, "media": details})),
+                f"{SILO}/item/movie-tmdb-27205",
+            )
+        live_call.assert_not_called()

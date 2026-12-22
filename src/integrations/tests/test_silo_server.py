@@ -163,19 +163,18 @@ class NowPlayingFromServerTests(TestCase):
         self.assertEqual(playing["device"], "Stue-TV")
         self.assertEqual(playing["percent"], 10)
 
-    def test_falls_back_when_the_server_list_has_nothing_for_the_profile(self):
-        """Another profile's session is not this user's; the own key decides."""
+    def test_does_not_fall_back_when_the_server_list_has_nothing_for_the_profile(self):
+        """An authoritative server list without this profile means idle ({}), no per-user fallback."""
         other = {**LIVE, "profile_id": "p2"}
-        own = {"items": [LIVE], "page": {}}
-        with (
-            patch.object(silo_server, "live_sessions", return_value=[other]),
-            patch(
-                "integrations.silo.requests.request", return_value=answer(200, own)
-            ) as own_key,
-        ):
-            playing = silo_now_playing.now_playing(self.user)
-        own_key.assert_called()
-        self.assertEqual(playing["title"], "Arrival")
+        for sessions in ([], [other]):
+            cache.clear()
+            with (
+                patch.object(silo_server, "live_sessions", return_value=sessions),
+                patch("integrations.silo.requests.request") as own_key,
+            ):
+                playing = silo_now_playing.now_playing(self.user)
+            own_key.assert_not_called()
+            self.assertEqual(playing, {})
 
     def test_falls_back_when_the_server_cannot_be_asked(self):
         """None from the server means the user's own key is used as before."""
@@ -239,22 +238,37 @@ class SyncFromServerHistoryTests(TestCase):
         self.user.refresh_from_db()
         self.assertEqual(self.user.silo_synced_until, finished)
 
-    def test_empty_or_unavailable_history_falls_back_to_the_progress_list(self, _movie):
-        """With nothing from the server, the profile's own list is read."""
+    def test_empty_server_history_does_not_fall_back_to_progress_list(self, _movie):
+        """An authoritative empty [] from finished_since() does not fall back to /progress?status=completed."""
         self.fake.progress = [
             {
                 "media_item_id": MOVIE["content_id"],
                 "updated_at": "2026-12-02T21:00:00Z",
             },
         ]
-        for history in ([], None):
-            Movie.objects.filter(user=self.user).delete()
-            with patch.object(silo_server, "finished_since", return_value=history):
-                counts = silo_sync.import_from_silo(
-                    self.user,
-                    since=datetime(2026, 12, 1, tzinfo=UTC),
-                )
-            self.assertEqual(counts, {"recorded": 1}, history)
+        with patch.object(silo_server, "finished_since", return_value=[]):
+            counts = silo_sync.import_from_silo(
+                self.user,
+                since=datetime(2026, 12, 1, tzinfo=UTC),
+                include_started=False,
+            )
+        self.assertEqual(counts, {})
+        self.assertEqual(self.watches(), [])
+
+    def test_unavailable_history_falls_back_to_the_progress_list(self, _movie):
+        """None from finished_since() falls back to the profile's own completed list."""
+        self.fake.progress = [
+            {
+                "media_item_id": MOVIE["content_id"],
+                "updated_at": "2026-12-02T21:00:00Z",
+            },
+        ]
+        with patch.object(silo_server, "finished_since", return_value=None):
+            counts = silo_sync.import_from_silo(
+                self.user,
+                since=datetime(2026, 12, 1, tzinfo=UTC),
+            )
+        self.assertEqual(counts, {"recorded": 1})
 
     def test_the_full_import_does_not_use_the_server_history(self, _movie):
         """A first import reads the whole progress list as before."""

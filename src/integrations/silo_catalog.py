@@ -257,6 +257,141 @@ def _store(cards):
 FIRST_READ_SAVE_PAGES = 5  # a first full read saves its progress this often
 CURSOR_KEY = "silo-catalog-first-read-{user_id}"
 CURSOR_SECONDS = 2 * 24 * 60 * 60
+USER_LIBRARIES_KEY = "silo-user-libraries-{user_id}"
+USER_LIBRARIES_SECONDS = 6 * 60 * 60
+
+
+def user_library_ids(user, client=None):
+    """Sorted tuple of Silo library IDs the user can see, or None if unavailable.
+
+    Cached so periodic catalog runs can group users who share the exact same
+    library set and scan /catalog once per unique library tuple.
+    """
+    key = USER_LIBRARIES_KEY.format(user_id=user.id)
+    cached = cache.get(key)
+    if cached is not None:
+        return tuple(cached) if cached else None
+    client = client or silo.client_for(user)
+    if client is None:
+        return None
+    try:
+        body = client.get("/user/libraries") or {}
+    except silo.SiloAuthError:
+        raise
+    except silo.SiloError as error:
+        logger.info("Silo libraries for user %s: %s", user.id, error)
+        return None
+    items = body.get("items")
+    if not isinstance(items, list):
+        return None
+    ids = sorted(
+        {
+            str(lib["id"])
+            for lib in items
+            if isinstance(lib, dict) and lib.get("id") is not None
+        }
+    )
+    if not ids:
+        return None
+    cache.set(key, ids, USER_LIBRARIES_SECONDS)
+    return tuple(ids)
+
+
+def _fetch_catalog_ids(client, *, full=False):
+    """Fetch /catalog once and store SiloTitle rows; return sorted content IDs."""
+    if full:
+        cards = client.paginate(
+            "/catalog", type="video", sort="title", skip_total="true"
+        )
+        ids = []
+        batch = []
+        for card in cards:
+            batch.append(card)
+            if len(batch) == PAGE:
+                ids += _store(batch)
+                batch = []
+        ids += _store(batch)
+        return sorted(set(ids))
+    page = client.get(
+        "/catalog",
+        type="video",
+        sort="-added_at",
+        limit=PAGE,
+        skip_total="true",
+    )
+    return sorted(set(_store(page.get("items") or [])))
+
+
+def apply_visible_ids(user, content_ids, *, full=False):
+    """Apply already-fetched catalog content IDs to a user's SiloVisible record."""
+    from users.models import SiloVisible
+
+    visible, _created = SiloVisible.objects.get_or_create(user=user)
+    if full or not visible.full_at:
+        visible.content_ids = sorted(set(content_ids))
+        visible.full_at = timezone.now()
+    else:
+        known = set(visible.content_ids)
+        incoming = set(content_ids)
+        if incoming <= known:
+            return len(known)
+        visible.content_ids = sorted(known | incoming)
+    visible.save()
+    _bump(VISIBLE_VERSION_KEY.format(user_id=user.id))
+    return len(visible.content_ids)
+
+
+def refresh_users_grouped(users, *, full=False):
+    """Refresh catalog visibility for users, fetching /catalog once per unique library set.
+
+    Returns {user_id: count_or_status}.
+    """
+    from integrations import silo_health
+
+    results = {}
+    groups = {}
+    for user in users:
+        if silo.is_rate_limited():
+            break
+        try:
+            libs = user_library_ids(user)
+        except silo.SiloAuthError:
+            silo_health.mark_rejected(user)
+            results[user.id] = "key rejected"
+            continue
+        except silo.SiloRateLimited:
+            break
+        group_key = libs if libs is not None else ("user", user.id)
+        groups.setdefault(group_key, []).append(user)
+
+    for members in groups.values():
+        if silo.is_rate_limited():
+            break
+        for idx, lead in enumerate(members):
+            if silo.is_rate_limited():
+                break
+            client = silo.client_for(lead)
+            if client is None:
+                results[lead.id] = 0
+                continue
+            try:
+                fetched_ids = _fetch_catalog_ids(client, full=full)
+            except silo.SiloAuthError:
+                silo_health.mark_rejected(lead)
+                results[lead.id] = "key rejected"
+                continue
+            except silo.SiloRateLimited:
+                break
+            except silo.SiloError as error:
+                logger.warning(
+                    "Silo catalog refresh failed for user %s: %s", lead.id, error
+                )
+                results[lead.id] = "failed"
+                continue
+            for member in members[idx:]:
+                results[member.id] = apply_visible_ids(member, fetched_ids, full=full)
+            break
+    return results
 
 
 def refresh_user(user, *, full=False):
@@ -275,36 +410,8 @@ def refresh_user(user, *, full=False):
     visible, _created = SiloVisible.objects.get_or_create(user=user)
     if not visible.full_at:
         return _first_read(client, user, visible)
-    if full:
-        cards = client.paginate(
-            "/catalog", type="video", sort="title", skip_total="true"
-        )
-        ids = []
-        batch = []
-        for card in cards:
-            batch.append(card)
-            if len(batch) == PAGE:
-                ids += _store(batch)
-                batch = []
-        ids += _store(batch)
-        visible.content_ids = sorted(set(ids))
-        visible.full_at = timezone.now()
-    else:
-        page = client.get(
-            "/catalog",
-            type="video",
-            sort="-added_at",
-            limit=PAGE,
-            skip_total="true",
-        )
-        ids = _store(page.get("items") or [])
-        known = set(visible.content_ids)
-        if set(ids) <= known:
-            return len(known)
-        visible.content_ids = sorted(known | set(ids))
-    visible.save()
-    _bump(VISIBLE_VERSION_KEY.format(user_id=user.id))
-    return len(visible.content_ids)
+    ids = _fetch_catalog_ids(client, full=full)
+    return apply_visible_ids(user, ids, full=full)
 
 
 def _first_read(client, user, visible):

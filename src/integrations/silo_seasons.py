@@ -25,8 +25,8 @@ from integrations import silo, silo_lists
 logger = logging.getLogger(__name__)
 
 # Shared between users: a series' seasons in Silo change rarely
-SEASONS_CACHE = 6 * 60 * 60
-THREADS = 6
+SEASONS_CACHE = 23 * 60 * 60
+THREADS = 2
 SHOWN = 10
 
 
@@ -36,7 +36,7 @@ def _seasons_key(content_id):
 
 def _client_for_thread(client):
     if isinstance(client, silo.SiloClient):
-        return silo.SiloClient(client.api_key, client.profile_id)
+        return silo.SiloClient(client.api_key, client.profile_id, user=client.user)
     return client
 
 
@@ -85,8 +85,11 @@ def check_user(user):
     Pushes go out for seasons Silo got since the last check.
     """
     # Imported here: users.models imports integrations at import time
+    from integrations import silo_catalog
     from users.models import NewSeasonAlert
 
+    if silo.is_rate_limited():
+        return []
     client = silo.client_for(user)
     if client is None:
         return []
@@ -97,9 +100,12 @@ def check_user(user):
             item__source="tmdb",
         ).select_related("item"),
     )
-    # The database is read here; the threads only talk to Silo
+    # The database and local catalog are read/warmed here; the threads only talk to Silo
     watched = {tv.id: watched_highest_season(tv) for tv in tvs}
     tvs = [tv for tv in tvs if watched[tv.id]]
+    if not tvs:
+        return []
+    silo_catalog.has_index(user)
     with ThreadPoolExecutor(max_workers=THREADS) as pool:
         in_silo = list(
             pool.map(

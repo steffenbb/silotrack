@@ -293,8 +293,10 @@ def _pull_lists(user, *, full=False, watchlist=True):
         return {}
 
 
-def _sync_recent(user, *, lists=True):
+def _sync_recent(user, *, lists=True, include_started=True):
     """Copy the user's Silo watches since the last sync; None if one is running."""
+    if silo.is_rate_limited():
+        return "rate limited"
     run = silo_sync.SyncRun.start(user, "import")
     if run is None:
         return None
@@ -304,6 +306,7 @@ def _sync_recent(user, *, lists=True):
                 user,
                 since=user.silo_synced_until,
                 run=run,
+                include_started=include_started,
             )
         except silo.SiloAuthError as error:
             from integrations import silo_health
@@ -324,6 +327,8 @@ def silo_sync_recent():
     """Catch up every connected user on Silo watches the bridge did not relay."""
     from integrations import silo_health
 
+    if silo.is_rate_limited():
+        return {}
     users = get_user_model().objects.exclude(silo_api_key="")
     users = silo_health.usable(users.exclude(silo_profile_id=""))
     return dict(
@@ -374,11 +379,13 @@ REQUESTED_RUNNING_KEY = "silo-sync-requested-running"
 def silo_sync_user(user_id):
     """Catch one user up (kept for requests queued before the batch job)."""
     cache.delete(silo_sync_queued_key(user_id))
+    if silo.is_rate_limited():
+        return "rate limited"
     user = _silo_user(user_id)
     if user is None:
         return "not connected"
-    # Ratings and the watchlist are left to the 15-minute run
-    return _sync_recent(user, lists=False)
+    # Ratings, watchlist, and in_progress are left to the 15-minute run
+    return _sync_recent(user, lists=False, include_started=False)
 
 
 @shared_task(name="Silo: sync requested users", ignore_result=True)
@@ -389,6 +396,8 @@ def silo_sync_requested():
     unavailable. One job for all of them, instead of one per user, saves
     starting a worker process for each.
     """
+    if silo.is_rate_limited():
+        return 0
     if not cache.add(REQUESTED_RUNNING_KEY, "1", timeout=10 * 60):
         return "already running"
     try:
@@ -405,7 +414,10 @@ def silo_sync_requested():
         from integrations import silo_health
 
         asked = silo_health.usable(asked)
-        _for_each(asked, lambda user: _sync_recent(user, lists=False))
+        _for_each(
+            asked,
+            lambda user: _sync_recent(user, lists=False, include_started=False),
+        )
         return len(asked)
     finally:
         cache.delete(REQUESTED_RUNNING_KEY)
@@ -433,6 +445,8 @@ def silo_retry_unmatched_all():
     from integrations import silo_health
     from users.models import SiloUnmatched
 
+    if silo.is_rate_limited():
+        return {}
     due = timezone.now() - silo_sync.RETRY_AFTER
     user_ids = set(
         SiloUnmatched.objects.filter(last_tried_at__lt=due).values_list(
@@ -441,6 +455,8 @@ def silo_retry_unmatched_all():
     )
     results = {}
     for user_id in sorted(user_ids):
+        if silo.is_rate_limited():
+            break
         user = _silo_user(user_id)
         if user is None or not silo_health.usable([user]):
             continue
@@ -551,13 +567,19 @@ def silo_check_keys():
     from integrations import silo_health
     from users import mail_jobs
 
+    if silo.is_rate_limited():
+        return {"skipped": "rate_limited"}
     users = list(get_user_model().objects.exclude(silo_profile_id=""))
-    states = {user.id: silo_health.check_key(user)["state"] for user in users}
+    states = {}
+    for user in users:
+        if silo.is_rate_limited():
+            break
+        states[user.id] = silo_health.check_key(user)["state"]
     reminded = mail_jobs.permission_reminders(states)
     admins = list(get_user_model().objects.filter(is_superuser=True, is_active=True))
     return {
         "backup_alarm": silo_health.backup_alarm(admins),
-        "keys": {user.username: states[user.id] for user in users},
+        "keys": {user.username: states[user.id] for user in users if user.id in states},
         "reminders_sent": reminded,
     }
 
@@ -628,7 +650,7 @@ def silo_apply_preset(silo_username, encrypted_password, profile_ids=None):
             .values_list("id", flat=True)
         ):
             silo_collections_all_one.apply_async((user_id,), countdown=30)
-    except silo_onboard.SiloLoginError as error:
+    except (silo_onboard.SiloLoginError, silo.SiloRateLimited) as error:
         silo_onboarding.remember_report(silo_username, None, str(error))
         return str(error)
     return "done"
@@ -637,14 +659,17 @@ def silo_apply_preset(silo_username, encrypted_password, profile_ids=None):
 @shared_task(name="Push: Silo notifications", ignore_result=True)
 def push_silo_notifications():
     """Push new Silo notifications to users who have the app's push on."""
-    from integrations import silo_notifications
+    from integrations import silo_health, silo_notifications
 
+    if silo.is_rate_limited():
+        return 0
     users = (
         get_user_model()
         .objects.filter(push_subscriptions__isnull=False, push_silo=True)
         .exclude(silo_api_key="")
         .distinct()
     )
+    users = silo_health.usable(users)
     results = _for_each(users, silo_notifications.push_new)
     return sum(result for result in results if isinstance(result, int))
 
@@ -652,12 +677,14 @@ def push_silo_notifications():
 @shared_task(name="Silo: new seasons")
 def silo_new_seasons():
     """Look for new seasons in Silo of series each connected user finished."""
-    from integrations import silo_seasons
+    from integrations import silo_health, silo_seasons
 
+    if silo.is_rate_limited():
+        return {}
     users = (
         get_user_model().objects.exclude(silo_api_key="").exclude(silo_profile_id="")
     )
-    users = list(users)
+    users = silo_health.usable(users)
     found = _for_each(users, lambda user: len(silo_seasons.check_user(user)))
     return dict(zip([user.id for user in users], found, strict=True))
 
@@ -687,9 +714,11 @@ def silo_catalog_user(user_id):
 def silo_catalog_news():
     """Add the newest Silo titles for each connected user; fill in TMDB."""
     from app import person_alerts
-    from integrations import silo_catalog
+    from integrations import catalog_store, silo_catalog, silo_health
     from users.models import SiloVisible
 
+    if silo.is_rate_limited():
+        return {"skipped": "rate_limited"}
     connected = list(
         get_user_model().objects.exclude(silo_api_key="").exclude(silo_profile_id="")
     )
@@ -707,28 +736,15 @@ def silo_catalog_news():
             FIRST_READ_LOCK,
         ):
             silo_catalog_user.delay(user.id)
-    from integrations import silo_health
 
     users = silo_health.usable([user for user in connected if user.id in read])
     started = timezone.now()
-
-    def refresh(user):
-        try:
-            return silo_catalog.refresh_user(user)
-        except silo.SiloAuthError:
-            silo_health.mark_rejected(
-                user
-            )  # skipped until the key changes (or six hours pass)
-            return "key rejected"
-
-    found = _for_each(users, refresh)
+    found = silo_catalog.refresh_users_grouped(users, full=False)
     enriched = silo_catalog.enrich()
     alerts = person_alerts.check(started) if enriched else 0
-    from integrations import catalog_store
-
     catalog_store.request_build()
     return {
-        "users": dict(zip([u.id for u in users], found, strict=True)),
+        "users": found,
         "enriched": enriched,
         "person_alerts": alerts,
     }
@@ -738,31 +754,31 @@ def silo_catalog_news():
 @memory_guard.heavy()
 def silo_catalog_full():
     """Read every connected user's whole Silo catalog; forget what went away."""
-    from app import person_alerts
-    from integrations import silo_catalog
+    from app import not_interested, person_alerts
+    from integrations import catalog_store, silo_catalog, silo_health
 
-    users = list(
+    if silo.is_rate_limited():
+        return {"skipped": "rate_limited"}
+    users = silo_health.usable(
         get_user_model().objects.exclude(silo_api_key="").exclude(silo_profile_id="")
     )
     started = timezone.now()
-
-    def refresh(user):
-        from app import not_interested
-
-        count = silo_catalog.refresh_user(user, full=True)
-        not_interested.pull_from_silo(user)  # marks made in Silo's apps
-        return count
-
-    found = _for_each(users, refresh)
-    gone = silo_catalog.forget_gone()
+    found = silo_catalog.refresh_users_grouped(users, full=True)
+    if not silo.is_rate_limited():
+        _for_each(
+            users,
+            lambda user: (
+                0 if silo.is_rate_limited() else not_interested.pull_from_silo(user)
+            ),
+        )
+    # Only drop gone titles when the full pass wasn't aborted by a rate limit
+    gone = 0 if silo.is_rate_limited() else silo_catalog.forget_gone()
     enriched = silo_catalog.enrich(limit=silo_catalog.ENRICH_NIGHTLY)
     if enriched:
         person_alerts.check(started)
-    from integrations import catalog_store
-
     catalog_store.request_build()
     return {
-        "users": dict(zip([u.id for u in users], found, strict=True)),
+        "users": found,
         "gone": gone,
         "enriched": enriched,
     }
@@ -905,35 +921,42 @@ def silo_tag_picks():
 @shared_task(name="Silo: requests follow-through", ignore_result=True)
 def silo_requests_follow_up():
     """Put filled Silo requests on each user's Planlagt."""
-    from integrations import silo_requests
+    from integrations import silo_health, silo_requests
 
-    users = (
+    if silo.is_rate_limited():
+        return 0
+    users = silo_health.usable(
         get_user_model().objects.exclude(silo_api_key="").exclude(silo_profile_id="")
     )
-    results = _for_each(list(users), silo_requests.follow_up)
+    results = _for_each(users, silo_requests.follow_up)
     return sum(result for result in results if isinstance(result, int))
 
 
 @shared_task(name="Silo: SiloTrack rows and lists")
 @memory_guard.heavy()
 def silo_collections_all():
-    """The shown lists in everyone's Silo, both ways (the rows are made every hour)."""
-    from integrations import silo_collections
+    """The shown lists in everyone's Silo, both ways (the rows are made on their own pace)."""
+    from integrations import silo_collections, silo_health
     from users.models import SiloCollection
 
+    if silo.is_rate_limited():
+        return {}
     with_lists = set(
-        SiloCollection.objects.filter(kind="list").values_list("user_id", flat=True)
+        SiloCollection.objects.filter(kind__in=("list", "smart")).values_list(
+            "user_id", flat=True
+        )
     )
-    users = list(
+    users = silo_health.usable(
         get_user_model().objects.exclude(silo_profile_id="").filter(id__in=with_lists)
     )
+    users = [user for user in users if silo_collections.lists_need_sync(user)]
     results = _for_each(
         users, lambda user: silo_collections.sync_user(user, lists_only=True)
     )
     # A user that failed (the catalog was reopened after an error, say) gets one more go, alone
     results = [
         _in_thread(lambda one: silo_collections.sync_user(one, lists_only=True), user)
-        if result == "failed"
+        if result == "failed" and not silo.is_rate_limited()
         else result
         for user, result in zip(users, results, strict=True)
     ]
@@ -967,13 +990,20 @@ def silo_collections_remove(user_id):
 @shared_task(name="Silo: shown lists")
 def silo_collections_lists_all():
     """Bring changes made in Silo to the shown lists, a few times a day."""
-    from integrations import silo_collections
+    from integrations import silo_collections, silo_health
     from users.models import SiloCollection
 
+    if silo.is_rate_limited():
+        return {}
     ids = set(
-        SiloCollection.objects.filter(kind="list").values_list("user_id", flat=True)
+        SiloCollection.objects.filter(kind__in=("list", "smart")).values_list(
+            "user_id", flat=True
+        )
     )
-    users = list(get_user_model().objects.filter(id__in=ids))
+    users = silo_health.usable(
+        get_user_model().objects.exclude(silo_profile_id="").filter(id__in=ids)
+    )
+    users = [user for user in users if silo_collections.lists_need_sync(user)]
     results = _for_each(
         users, lambda user: silo_collections.sync_user(user, lists_only=True)
     )
@@ -994,16 +1024,18 @@ def silo_collections_all_one(user_id):
 @shared_task(name="Silo: Til dig rows")
 @memory_guard.heavy()
 def silo_collections_for_you():
-    """Fill SiloTrack's rows again each hour, right after Opdag's snapshots.
+    """Fill SiloTrack's rows again on each user's pace, right after Opdag's snapshots.
 
     Every row is worked out again from the taste as it is now, "Til dig"
     included, and the evening's row follows the hour. The first run of an
-    hour does everyone; the later one tries again for those whose run failed
+    hour does everyone due; the later one tries again for those whose run failed
     (Silo busy, a 502), so they do not wait for the next hour.
     """
     from app import discover_more
     from integrations import silo_collections
 
+    if silo.is_rate_limited():
+        return {"skipped": "rate_limited"}
     # One run at a time: a run started again after a restart would otherwise
     # overlap the hour's own and both take twice as long. A killed run's lock
     # runs out; the users it did are in done_key, so the next run goes on from there.
@@ -1020,8 +1052,10 @@ ROWS_RUNNING_SECONDS = 50 * 60
 
 
 def _rows_for_you(discover_more, silo_collections):
+    from integrations import silo_health
+
     slot = discover_more.rotation_slot()
-    everyone = list(
+    everyone = silo_health.usable(
         get_user_model().objects.exclude(silo_profile_id="").filter(silo_rows=True)
     )
     # Each user's done mark is kept as soon as they are done: a run that is
@@ -1033,9 +1067,8 @@ def _rows_for_you(discover_more, silo_collections):
     recent = silo_collections.active_users(
         [user.id for user in everyone], days=silo_collections.PACE_QUIET_DAYS
     )
-    # Each user at their own pace: every hour around the hours they watch, every
-    # few hours otherwise (silo_collections.sync_every); a row itself is only
-    # made anew when its time is up or it has gone stale (ROW_LIFETIME)
+    # Each user at their own pace (silo_collections.sync_every); a row itself
+    # is only made anew when its time is up or it has gone stale (ROW_LIFETIME)
     users = [
         user
         for user in everyone
@@ -1045,6 +1078,8 @@ def _rows_for_you(discover_more, silo_collections):
         return None
 
     def one(user):
+        if silo.is_rate_limited():
+            return {"error": "Silo rate-limited"}
         result = silo_collections.sync_user(user, rotating_only=True)
         if result != "failed" and not (
             isinstance(result, dict) and result.get("error")

@@ -173,7 +173,7 @@ class SiloBridgeEndpointTests(TestCase):
         synced = sorted(call.args[0].id for call in mock_sync.call_args_list)
         self.assertEqual(synced, sorted(ids))
         for call in mock_sync.call_args_list:
-            self.assertEqual(call.kwargs, {"lists": False})
+            self.assertEqual(call.kwargs, {"lists": False, "include_started": False})
 
 
 @override_settings(SILO_BRIDGE_SECRET=SECRET, SILO_URL="https://silo.example")

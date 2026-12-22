@@ -126,6 +126,12 @@ class FakeSilo:
         if collection is None:
             return 404, {"detail": "not found"}
         content_id = match.group(2)
+        if content_id == "order":
+            if method == "GET":
+                return 200, {"ordered_ids": list(collection["items"])}
+            if method == "PUT":
+                collection["items"] = list(payload["ordered_ids"])
+                return 204, None
         if method == "PATCH":
             collection.update(payload)
             return 200, {}
@@ -230,7 +236,7 @@ class RowLifetimeTests:
 
 
 class RowPaceTests:
-    """(Run as part of SiloCollectionsTests.) Hourly around the user's own watching hours, less often otherwise."""
+    """(Run as part of SiloCollectionsTests.) Faster around the user's watching hours, slower otherwise."""
 
     def test_pace_follows_the_users_hours(self):
         from app.models import Episode, Movie
@@ -247,7 +253,8 @@ class RowPaceTests:
                 "integrations.silo_collections.timezone.localtime", return_value=evening
             ):
                 self.assertEqual(
-                    silo_collections.sync_every(self.user, {self.user.id}), 1
+                    silo_collections.sync_every(self.user, {self.user.id}),
+                    silo_collections.PACE_PRIME,
                 )
             with patch(
                 "integrations.silo_collections.timezone.localtime", return_value=morning

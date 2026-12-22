@@ -66,10 +66,10 @@
     {% if user.silo_profile_id %}
       {# Live playback in Silo; empty when nothing is playing #}
       <div data-home-refresh hx-get="{% url 'silo_now_playing' %}"
-           hx-trigger="load, every 15s [!document.hidden], homerefresh"
+           hx-trigger="load, every 30s [!document.hidden], homerefresh"
            hx-swap="innerHTML"></div>
       <div data-home-cache="continue" hx-get="{% url 'silo_continue' %}"
-           hx-trigger="load, every 60s [!document.hidden], homerefresh"
+           hx-trigger="load, every 300s [!document.hidden], homerefresh"
            hx-swap="innerHTML">{% include "app/components/home_skeleton.html" %}</div>
       <div data-home-cache="new-episodes" hx-get="{% url 'home_new_episodes' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML">{% include "app/components/home_skeleton.html" %}</div>
       <div data-home-cache="new-seasons" hx-get="{% url 'home_new_seasons' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"></div>

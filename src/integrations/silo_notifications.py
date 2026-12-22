@@ -12,7 +12,7 @@ from integrations import silo
 
 logger = logging.getLogger(__name__)
 
-COUNT_SECONDS = 2 * 60
+COUNT_SECONDS = 280
 
 TYPES = {
     "request_fulfilled": _("Dit ønske er klar"),
@@ -73,6 +73,7 @@ def unread_count(user):
 
 
 NOTES_SECONDS = 60
+_FETCH_FAILED = object()
 
 
 def _notes_key(user_id):
@@ -87,7 +88,9 @@ def notifications(user):
     rows = cache.get(_notes_key(user.id))
     if rows is None:
         rows = _fetch_notifications(user)
-        if rows:
+        if rows is _FETCH_FAILED:
+            return []
+        if rows is not None:
             cache.set(_notes_key(user.id), rows, NOTES_SECONDS)
     return rows
 
@@ -101,7 +104,7 @@ def _fetch_notifications(user):
     except silo.SiloAuthError:
         return None
     except silo.SiloError:
-        return []
+        return _FETCH_FAILED
     rows = []
     requests = {}
     for item in items:

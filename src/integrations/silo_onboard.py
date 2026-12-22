@@ -50,6 +50,7 @@ class SiloAccount:
 
 
 def _call(method, path, token=None, profile_id=None, extra_headers=None, **kwargs):
+    silo.ensure_not_rate_limited()
     headers = {"Accept": "application/json", **(extra_headers or {})}
     if token:
         headers["Authorization"] = f"Bearer {token}"
@@ -62,17 +63,22 @@ def _call(method, path, token=None, profile_id=None, extra_headers=None, **kwarg
         else requests.request
     )
     try:
-        return sender(
-            method,
-            url,
-            headers=headers,
-            timeout=silo.TIMEOUT,
-            **kwargs,
-        )
+        with silo._CONCURRENCY:
+            response = sender(
+                method,
+                url,
+                headers=headers,
+                timeout=silo.TIMEOUT,
+                **kwargs,
+            )
     except requests.RequestException as exc:
         logger.warning("Could not reach Silo at %s: %s", settings.SILO_URL, exc)
         msg = _("Could not reach Silo. Try again later.")
         raise SiloLoginError(msg) from exc
+    if response.status_code == 429:
+        wait = silo.note_rate_limit(response)
+        raise silo.SiloRateLimited(retry_after=wait)
+    return response
 
 
 def _problem(response):
@@ -110,7 +116,7 @@ def sign_out(token):
     """End the Silo session; a failure here does not matter."""
     try:
         _call("POST", "/auth/logout", token=token)
-    except SiloLoginError:
+    except silo.SiloError:
         logger.info("Could not sign out of the Silo session")
 
 
@@ -239,7 +245,7 @@ def jellyfin_info(token):
     """
     try:
         response = _call("GET", "/compat/connect-info", token=token)
-    except SiloLoginError:
+    except silo.SiloError:
         return None
     if not response.ok:
         logger.info("No Jellyfin connect info from Silo (%s)", response.status_code)
@@ -266,10 +272,11 @@ class SiloSession:
         key = session.create_key(session.account.profile_id)
     """
 
-    def __init__(self, username, password):
+    def __init__(self, username, password, *, with_jellyfin=False):
         """Remember the login; signing in happens on entering the block."""
         self.username = username
         self.password = password
+        self.with_jellyfin = with_jellyfin
         self.token = None
         self.user = {}
         self.profiles = []
@@ -277,7 +284,7 @@ class SiloSession:
         self.created_key_ids = []
 
     def __enter__(self):
-        """Sign in and read the account's profiles and Jellyfin details."""
+        """Sign in and read the account's profiles (and Jellyfin details if requested)."""
         self.token, self.user = sign_in(self.username, self.password)
         try:
             self.profiles = list_profiles(self.token)
@@ -288,7 +295,7 @@ class SiloSession:
                 username=username,
                 profile_id=str(primary["id"]),
                 profile_name=primary.get("name") or username,
-                jellyfin=jellyfin_info(self.token),
+                jellyfin=jellyfin_info(self.token) if self.with_jellyfin else None,
             )
         except BaseException:
             sign_out(self.token)
