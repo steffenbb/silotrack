@@ -21,6 +21,7 @@ from app.providers import (
     services,
     tmdb,
 )
+from app.tests.hardcover_mock import mock_hardcover_api
 
 mock_path = Path(__file__).resolve().parent.parent / "mock_data"
 
@@ -702,6 +703,7 @@ class Metadata(TestCase):
 
     def test_hardcover_book(self):
         """Test the metadata method for books from Hardcover."""
+        mock_hardcover_api(self)
         response = hardcover.book("377193")
         self.assertEqual(response["title"], "The Great Gatsby")
         self.assertEqual(response["details"]["author"], "F. Scott Fitzgerald")
@@ -710,6 +712,7 @@ class Metadata(TestCase):
 
     def test_hardcover_book_unknown(self):
         """Test the metadata method for books from Hardcover with minimal data."""
+        mock_hardcover_api(self)
         response = hardcover.book("1265528")
         self.assertEqual(response["title"], "MiNRS")
         self.assertEqual(response["details"]["author"], "Kevin Sylvester")
