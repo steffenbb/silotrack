@@ -1,3 +1,4 @@
+import datetime
 import logging
 import time
 
@@ -177,6 +178,57 @@ def _blocked_error(provider):
     )
 
 
+DAILY_COUNT_KEY = "provider-daily-count-{provider}-{day}"
+
+
+def _daily_cap(provider):
+    """Requests a provider allows per day on our key (0 or missing: no cap)."""
+    return {"hardcover": settings.HARDCOVER_DAILY_CAP}.get(provider, 0)
+
+
+def _count_daily_request(provider):
+    """Count one request against the provider's daily cap; an HTTPError once it is used up.
+
+    The count is per UTC day and shared by the web app and all workers through the
+    cache, so we stop just short of the provider's own daily limit instead of being
+    blocked by it.
+    """
+    cap = _daily_cap(provider)
+    if not cap:
+        return None
+    from django.core.cache import cache
+
+    day = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%d")
+    key = DAILY_COUNT_KEY.format(provider=provider, day=day)
+    cache.add(key, 0, 2 * 24 * 60 * 60)
+    try:
+        used = cache.incr(key)
+    except ValueError:  # expired between add and incr
+        cache.set(key, 1, 2 * 24 * 60 * 60)
+        used = 1
+    if used <= cap:
+        return None
+    if used == cap + 1:
+        logger.warning(
+            "%s daily cap of %s requests reached: pausing until 00:00 UTC",
+            provider,
+            cap,
+        )
+    response = requests.Response()
+    response.status_code = requests.codes.too_many_requests
+    return requests.exceptions.HTTPError(
+        f"{provider} daily cap of {cap} requests reached", response=response
+    )
+
+
+def provider_requests_today(provider):
+    """Requests counted against the provider's daily cap so far today (UTC)."""
+    from django.core.cache import cache
+
+    day = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%d")
+    return cache.get(DAILY_COUNT_KEY.format(provider=provider, day=day)) or 0
+
+
 def _retry_after(response):
     """Seconds a 429 asks to wait (5 when it does not say, or says it as a date)."""
     try:
@@ -213,6 +265,9 @@ def api_request(
     blocked = _blocked_error(provider)
     if blocked is not None:
         raise blocked
+    capped = _count_daily_request(provider)
+    if capped is not None:
+        raise capped
     try:
         request_kwargs = {
             "url": url,

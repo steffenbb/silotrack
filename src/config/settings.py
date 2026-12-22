@@ -621,6 +621,9 @@ if not HARDCOVER_API:
     msg = "HARDCOVER_API is empty."
     raise ImproperlyConfigured(msg)
 HARDCOVER_API = f"Bearer {HARDCOVER_API}"
+# Requests per UTC day on the Hardcover key; stops just short of the free plan's
+# 5,000 so Hardcover never has to block us (0 turns the cap off).
+HARDCOVER_DAILY_CAP = config("HARDCOVER_DAILY_CAP", default=4900, cast=int)
 
 COMICVINE_API = config(
     "COMICVINE_API",
