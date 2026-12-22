@@ -149,7 +149,7 @@ class CalendarUpdateView(drf_views.APIView):
     )
     def post(self, request):
         """Trigger calendar events update."""
-        tasks.reload_calendar.delay(request.user)
+        tasks.reload_calendar.delay(user_id=request.user.id)
         return Response(
             {"detail": "Task queued"},
             status=HTTP.ACCEPTED,

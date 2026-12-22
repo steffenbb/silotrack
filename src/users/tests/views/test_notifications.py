@@ -175,7 +175,7 @@ class NotificationTests(TestCase):
         mock_apprise.return_value = mock_instance
         mock_instance.notify.return_value = True
 
-        response = self.client.get(reverse("test_notification"))
+        response = self.client.post(reverse("test_notification"))
 
         self.assertRedirects(response, reverse("notifications"))
 
@@ -190,7 +190,7 @@ class NotificationTests(TestCase):
         self.user.notification_urls = ""
         self.user.save()
 
-        response = self.client.get(reverse("test_notification"))
+        response = self.client.post(reverse("test_notification"))
 
         self.assertRedirects(response, reverse("notifications"))
 
@@ -208,7 +208,7 @@ class NotificationTests(TestCase):
         mock_apprise.return_value = mock_instance
         mock_instance.notify.return_value = False
 
-        response = self.client.get(reverse("test_notification"))
+        response = self.client.post(reverse("test_notification"))
 
         self.assertRedirects(response, reverse("notifications"))
 

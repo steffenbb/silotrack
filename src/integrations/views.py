@@ -1,5 +1,6 @@
 """Contains views for importing and exporting media data from various sources."""
 
+import base64
 import json
 import logging
 import secrets
@@ -22,6 +23,11 @@ from app import helpers as app_helpers
 from integrations import exports, tasks
 from integrations.imports import anilist, helpers, simkl, trakt
 from integrations.webhooks import emby, jellyfin, plex
+
+
+def _encode_uploaded_file(uploaded_file):
+    """Base64-encode uploaded bytes so Celery JSON serialization can carry them."""
+    return base64.b64encode(uploaded_file.read()).decode("ascii")
 
 logger = logging.getLogger(__name__)
 
@@ -151,7 +157,7 @@ def import_trakt_export(request):
     tasks.import_trakt.delay(
         user_id=request.user.id,
         mode=mode,
-        file=file,
+        file=_encode_uploaded_file(file),
     )
     messages.info(
         request,
@@ -390,7 +396,7 @@ def import_yamtrack(request):
 
     mode = request.POST["mode"]
     tasks.import_yamtrack.delay(
-        file=request.FILES["yamtrack_csv"],
+        file=_encode_uploaded_file(file),
         user_id=request.user.id,
         mode=mode,
     )
@@ -412,7 +418,7 @@ def import_hltb(request):
 
     mode = request.POST["mode"]
     tasks.import_hltb.delay(
-        file=request.FILES["hltb_csv"],
+        file=_encode_uploaded_file(file),
         user_id=request.user.id,
         mode=mode,
     )
@@ -462,7 +468,7 @@ def import_imdb(request):
 
     mode = request.POST["mode"]
     tasks.import_imdb.delay(
-        file=request.FILES["imdb_csv"],
+        file=_encode_uploaded_file(file),
         user_id=request.user.id,
         mode=mode,
     )
@@ -484,7 +490,7 @@ def import_goodreads(request):
 
     mode = request.POST["mode"]
     tasks.import_goodreads.delay(
-        file=request.FILES["goodreads_csv"],
+        file=_encode_uploaded_file(file),
         user_id=request.user.id,
         mode=mode,
     )

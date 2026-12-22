@@ -81,6 +81,9 @@ class Recommendation(models.Model):
                 name="recommendation_once",
             ),
         ]
+        indexes = [
+            models.Index(fields=["to_user", "dismissed_at"]),
+        ]
 
     def __str__(self):
         """Who recommended what to whom."""

@@ -620,6 +620,10 @@ class User(AbstractUser):
                 condition=models.Q(week_start_day__in=WeekStartDayChoices.values),
             ),
         ]
+        indexes = [
+            models.Index(fields=["silo_profile_id"]),
+            models.Index(fields=["silo_username"]),
+        ]
 
     @property
     def ui_language(self):

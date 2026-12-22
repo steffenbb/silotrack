@@ -10,6 +10,7 @@ import tempfile
 from django.conf import settings
 from django.http import StreamingHttpResponse
 from django.utils import timezone
+from drf_spectacular.utils import extend_schema
 from rest_framework import views as drf_views
 from rest_framework.permissions import BasePermission, IsAdminUser
 from rest_framework.response import Response
@@ -57,6 +58,8 @@ def _stream_and_delete(path, workdir):
 
 def _has_backup_token(request):
     """Whether the request carries the dedicated backup key (BACKUP_TOKEN)."""
+    if request is None:
+        return False
     expected = settings.BACKUP_TOKEN
     given = request.headers.get("X-Backup-Token", "")
     return bool(expected) and hmac.compare_digest(given.encode(), expected.encode())
@@ -70,6 +73,7 @@ class BackupTokenOrAdmin(BasePermission):
         return _has_backup_token(request) or IsAdminUser().has_permission(request, view)
 
 
+@extend_schema(exclude=True)
 class BackupView(drf_views.APIView):
     """GET a gzip of the SQLite database (admins only).
 

@@ -22,7 +22,7 @@ def subscribe(request):
         p256dh, auth = keys["p256dh"], keys["auth"]
     except (ValueError, KeyError, TypeError):
         return HttpResponseBadRequest("bad subscription")
-    if not endpoint.startswith("https://") or len(endpoint) > 1000:
+    if not push.is_valid_endpoint(endpoint):
         return HttpResponseBadRequest("bad endpoint")
     PushSubscription.objects.update_or_create(
         endpoint=endpoint,

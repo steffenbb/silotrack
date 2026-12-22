@@ -214,7 +214,9 @@ class Item(CalendarTriggerMixin, models.Model):
             items_to_process = [self]
 
         if delay:
-            events.tasks.reload_calendar.delay(items_to_process=items_to_process)
+            events.tasks.reload_calendar.delay(
+                item_ids=[item.id for item in items_to_process]
+            )
         else:
             events.tasks.reload_calendar(items_to_process=items_to_process)
 
@@ -1127,6 +1129,9 @@ class TV(Media):
                 name="%(app_label)s_%(class)s_unique_item_user",
             ),
         ]
+        indexes = [
+            models.Index(fields=["user", "status"]),
+        ]
 
     @tracker  # postpone field reset until after the save
     def save(self, *args, **kwargs):
@@ -1943,6 +1948,10 @@ class Episode(models.Model):
             "-end_date",
             "-created_at",
         ]
+        indexes = [
+            models.Index(fields=["related_season", "end_date"]),
+            models.Index(fields=["end_date"]),
+        ]
 
     def __str__(self):
         """Return the season and episode number."""
@@ -2058,6 +2067,14 @@ class Movie(Media):
     """Model for movies."""
 
     tracker = FieldTracker()
+
+    class Meta(Media.Meta):
+        """Meta options for the model."""
+
+        indexes = [
+            models.Index(fields=["user", "status"]),
+            models.Index(fields=["user", "end_date"]),
+        ]
 
 
 class Game(Media):
@@ -2179,6 +2196,9 @@ class PersonTitleAlert(models.Model):
 
         constraints = [
             models.UniqueConstraint(fields=["user", "content_id"], name="one_person_alert_per_title"),
+        ]
+        indexes = [
+            models.Index(fields=["user", "dismissed", "created_at"]),
         ]
 
     def __str__(self):

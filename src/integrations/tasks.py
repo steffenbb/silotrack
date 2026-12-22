@@ -1,3 +1,5 @@
+import base64
+import io
 import logging
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -30,6 +32,13 @@ from integrations.imports import (
 
 logger = logging.getLogger(__name__)
 ERROR_TITLE = "\n\n\n Couldn't import the following media: \n\n"
+
+
+def _decode_uploaded_file(file):
+    """Decode a base64-encoded JSON task payload back to a binary file-like object."""
+    if isinstance(file, str):
+        return io.BytesIO(base64.b64decode(file))
+    return file
 
 
 def format_media_type_display(count, media_type):
@@ -93,7 +102,7 @@ def import_media(
                 )
 
         # Only this user's titles changed
-        events.tasks.reload_calendar.delay(user)
+        events.tasks.reload_calendar.delay(user_id=user.id)
 
         return format_import_message(imported_counts, warnings)
 
@@ -114,7 +123,7 @@ def import_trakt(
         mode,
         username,
         redirect_uri=redirect_uri,
-        file=file,
+        file=_decode_uploaded_file(file),
     )
 
 
@@ -145,13 +154,13 @@ def import_kitsu(username, user_id, mode):
 @shared_task(name="Import from Yamtrack")
 def import_yamtrack(file, user_id, mode):
     """Celery task for importing media data from Yamtrack."""
-    return import_media(yamtrack.importer, file, user_id, mode)
+    return import_media(yamtrack.importer, _decode_uploaded_file(file), user_id, mode)
 
 
 @shared_task(name="Import from HowLongToBeat")
 def import_hltb(file, user_id, mode):
     """Celery task for importing media data from HowLongToBeat."""
-    return import_media(hltb.importer, file, user_id, mode)
+    return import_media(hltb.importer, _decode_uploaded_file(file), user_id, mode)
 
 
 @shared_task(name="Import from Steam")
@@ -163,13 +172,13 @@ def import_steam(username, user_id, mode):
 @shared_task(name="Import from IMDB")
 def import_imdb(file, user_id, mode):
     """Celery task for importing media data from IMDB."""
-    return import_media(imdb.importer, file, user_id, mode)
+    return import_media(imdb.importer, _decode_uploaded_file(file), user_id, mode)
 
 
 @shared_task(name="Import from GoodReads")
 def import_goodreads(file, user_id, mode):
     """Celery task for importing media data from GoodReads."""
-    return import_media(goodreads.importer, file, user_id, mode)
+    return import_media(goodreads.importer, _decode_uploaded_file(file), user_id, mode)
 
 
 def _silo_message(user, level, message):
@@ -224,7 +233,7 @@ def silo_import_history(user_id):
             _("Import from Silo finished. %(summary)s")
             % {"summary": summary or _("Nothing to import.")},
         )
-    events.tasks.reload_calendar.delay(user)
+    events.tasks.reload_calendar.delay(user_id=user.id)
     return counts
 
 

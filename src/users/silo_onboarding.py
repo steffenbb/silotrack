@@ -407,11 +407,12 @@ REPORTS_SECONDS = 7 * 24 * 60 * 60
 def queue_preset(silo_username, password, profile_ids=None):
     """Apply the preset in the background (it takes a few seconds a profile)."""
     encrypted = import_helpers.encrypt(password)
+    ids = list(profile_ids) if profile_ids is not None else None
     transaction.on_commit(
         lambda: integration_tasks.silo_apply_preset.delay(
             silo_username,
             encrypted,
-            profile_ids,
+            ids,
         ),
     )
 

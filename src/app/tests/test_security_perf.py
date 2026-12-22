@@ -189,3 +189,194 @@ class SecurityAndPerfHardeningTests(TestCase):
         self.assertEqual(len(store._found), 5000)
         self.assertNotIn((1, "movie:0"), store._found)
         self.assertIn((1, "movie:5009"), store._found)
+
+    def test_web_push_rejects_ssrf_endpoints_and_disables_redirects(self):
+        import base64
+        import socket
+        from unittest.mock import MagicMock
+
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import ec
+
+        from users import push
+        from users.models import PushSubscription
+
+        for bad in (
+            "http://push.example.com/send/1",
+            "https://127.0.0.1/send/1",
+            "https://169.254.169.254/latest/meta-data/",
+            "https://10.0.0.1/push",
+            "https://192.168.1.5/push",
+            "https://[::1]/push",
+            "https://localhost/push",
+            "https://service.local/push",
+            "https://metadata.google.internal/push",
+            "https://redis/push",
+        ):
+            resp = self.client.post(
+                reverse("push_subscribe"),
+                json.dumps({"endpoint": bad, "keys": {"p256dh": "p", "auth": "a"}}),
+                content_type="application/json",
+            )
+            self.assertEqual(resp.status_code, 400, f"Expected 400 for endpoint={bad!r}")
+
+        # DNS resolving to a private IP is also rejected
+        fake_dns = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("10.0.0.8", 443))]
+        with patch("users.push.socket.getaddrinfo", return_value=fake_dns):
+            resp = self.client.post(
+                reverse("push_subscribe"),
+                json.dumps(
+                    {
+                        "endpoint": "https://rebind.example.com/send/1",
+                        "keys": {"p256dh": "p", "auth": "a"},
+                    }
+                ),
+                content_type="application/json",
+            )
+            self.assertEqual(resp.status_code, 400)
+
+        # Send-time check refuses unsafe endpoints without issuing an HTTP request
+        key = ec.generate_private_key(ec.SECP256R1())
+        pub = base64.urlsafe_b64encode(
+            key.public_key().public_bytes(
+                serialization.Encoding.X962,
+                serialization.PublicFormat.UncompressedPoint,
+            )
+        ).rstrip(b"=").decode()
+        auth = base64.urlsafe_b64encode(b"0123456789abcdef").rstrip(b"=").decode()
+
+        unsafe_sub = PushSubscription.objects.create(
+            user=self.user,
+            endpoint="https://127.0.0.1/evil",
+            p256dh=pub,
+            auth=auth,
+        )
+        with patch("users.push.requests.post") as mock_post:
+            self.assertFalse(push.send_one(unsafe_sub, {"title": "Hi"}))
+            mock_post.assert_not_called()
+
+        safe_sub = PushSubscription.objects.create(
+            user=self.user,
+            endpoint="https://push.example.com/send/ok",
+            p256dh=pub,
+            auth=auth,
+        )
+        ok_resp = MagicMock(status_code=201, ok=True)
+        with patch("users.push.requests.post", return_value=ok_resp) as mock_post:
+            self.assertTrue(push.send_one(safe_sub, {"title": "Hi"}))
+            mock_post.assert_called_once()
+            self.assertIs(mock_post.call_args.kwargs.get("allow_redirects"), False)
+
+    def test_apprise_form_rejects_dangerous_schemes_and_private_targets(self):
+        import socket
+
+        from django.test import override_settings
+
+        from users.forms import NotificationSettingsForm
+
+        for bad_url in (
+            "file:///etc/passwd",
+            "dbus://",
+            "gnome://",
+            "syslog://",
+            "json://169.254.169.254/latest/meta-data/",
+            "ntfy://127.0.0.1/topic",
+            "gotify://10.0.0.5/token",
+            "http://172.16.0.1/hook",
+            "http://192.168.1.10/hook",
+            "http://[::1]:8000/hook",
+            "http://[fc00::1]/hook",
+            "http://[fe80::1]/hook",
+            "http://localhost:8000/hook",
+        ):
+            form = NotificationSettingsForm(
+                data={"notification_urls": bad_url},
+                instance=self.user,
+            )
+            self.assertFalse(form.is_valid(), f"Expected invalid form for {bad_url!r}")
+
+        fake_dns = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("169.254.169.254", 0))]
+        with patch("users.forms.socket.getaddrinfo", return_value=fake_dns):
+            form = NotificationSettingsForm(
+                data={"notification_urls": "json://internal.example.com/hook"},
+                instance=self.user,
+            )
+            self.assertFalse(form.is_valid())
+
+        with override_settings(APPRISE_ALLOW_PRIVATE=True):
+            # Disallowed local schemes stay blocked even when private IPs are allowed
+            form_file = NotificationSettingsForm(
+                data={"notification_urls": "file:///etc/passwd"},
+                instance=self.user,
+            )
+            self.assertFalse(form_file.is_valid())
+
+    def test_test_notification_requires_post(self):
+        resp_get = self.client.get(reverse("test_notification"))
+        self.assertEqual(resp_get.status_code, 405)
+
+        self.user.notification_urls = "https://example.com/hook"
+        self.user.save()
+        with patch("apprise.Apprise") as mock_apprise:
+            mock_apprise.return_value.notify.return_value = True
+            resp_post = self.client.post(reverse("test_notification"))
+            self.assertRedirects(resp_post, reverse("notifications"))
+            mock_apprise.return_value.notify.assert_called_once()
+
+    def test_clear_search_cache_restricted_to_staff(self):
+        adv_resp = self.client.get(reverse("advanced"))
+        self.assertNotContains(adv_resp, reverse("clear_search_cache"))
+
+        resp_non_staff = self.client.post(reverse("clear_search_cache"))
+        self.assertEqual(resp_non_staff.status_code, 403)
+
+        self.user.is_staff = True
+        self.user.save()
+        adv_staff = self.client.get(reverse("advanced"))
+        self.assertContains(adv_staff, reverse("clear_search_cache"))
+
+        with patch("users.views.cache.delete_pattern", return_value=3, create=True) as mock_del:
+            resp_staff = self.client.post(reverse("clear_search_cache"))
+            self.assertRedirects(resp_staff, reverse("advanced"))
+            mock_del.assert_called_once_with("search_*")
+
+    def test_celery_json_serialization_and_reload_calendar_with_ids(self):
+        import base64
+
+        from django.conf import settings
+
+        from events import tasks as event_tasks
+        from integrations.tasks import _decode_uploaded_file
+
+        self.assertEqual(settings.CELERY_TASK_SERIALIZER, "json")
+        self.assertEqual(settings.CELERY_ACCEPT_CONTENT, ["json"])
+        self.assertEqual(settings.CELERY_RESULT_SERIALIZER, "json")
+        self.assertEqual(settings.CELERY_WORKER_MAX_TASKS_PER_CHILD, 100)
+        self.assertEqual(settings.CELERY_TASK_SOFT_TIME_LIMIT, 60 * 60 * 5)
+
+        item = Item.objects.create(
+            media_id="55555",
+            source=Sources.TMDB.value,
+            media_type=MediaTypes.MOVIE.value,
+            title="JSON Task Movie",
+        )
+        with patch("events.tasks.fetch_releases", return_value="ok") as mock_fetch:
+            self.assertEqual(event_tasks.reload_calendar(user_id=self.user.id), "ok")
+            self.assertEqual(mock_fetch.call_args.kwargs["user"], self.user)
+
+        with patch("events.tasks.fetch_releases", return_value="ok") as mock_fetch:
+            self.assertEqual(event_tasks.reload_calendar(item_ids=[item.id]), "ok")
+            self.assertEqual(mock_fetch.call_args.kwargs["items_to_process"], [item])
+
+        encoded = base64.b64encode(b"csv,data\n1,2\n").decode("ascii")
+        decoded = _decode_uploaded_file(encoded)
+        self.assertEqual(decoded.read(), b"csv,data\n1,2\n")
+
+    def test_backup_view_handles_none_request_safely(self):
+        from api.views.backup import BackupView, _has_backup_token
+
+        self.assertFalse(_has_backup_token(None))
+        view = BackupView()
+        view.request = None
+        authenticators = view.get_authenticators()
+        self.assertIsInstance(authenticators, list)

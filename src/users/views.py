@@ -5,8 +5,10 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model, update_session_auth_hash
 from django.core.cache import cache
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.db.models import Q
+from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone, translation
@@ -20,7 +22,12 @@ from app.providers import tmdb
 from integrations import silo, silo_sync
 from integrations import tasks as integration_tasks
 from integrations.imports import helpers as import_helpers
-from users.forms import NotificationSettingsForm, PasswordChangeForm, UserUpdateForm
+from users.forms import (
+    NotificationSettingsForm,
+    PasswordChangeForm,
+    UserUpdateForm,
+    validate_apprise_url,
+)
 from users.models import (
     WATCH_PROVIDER_REGION_UNSET,
     DateFormatChoices,
@@ -182,7 +189,7 @@ def include_item(request):
     )
 
 
-@require_GET
+@require_POST
 def test_notification(request):
     """Send a test notification to the user."""
     try:
@@ -200,6 +207,7 @@ def test_notification(request):
             return redirect("notifications")
 
         for url in notification_urls:
+            validate_apprise_url(url)
             apobj.add(url)
 
         # Send test notification
@@ -215,6 +223,8 @@ def test_notification(request):
             messages.success(request, _("Test notification sent successfully!"))
         else:
             messages.error(request, _("Failed to send test notification."))
+    except ValidationError as error:
+        messages.error(request, error.messages[0])
     except Exception:
         logger.exception("Error sending notification")
 
@@ -706,7 +716,9 @@ def update_jellyfin_webhook_events(request):
 
 @require_POST
 def clear_search_cache(request):
-    """Clear all cached search entries."""
+    """Clear all cached search entries (staff only)."""
+    if not request.user.is_staff:
+        return HttpResponseForbidden()
     deleted = cache.delete_pattern("search_*")
 
     messages.success(
