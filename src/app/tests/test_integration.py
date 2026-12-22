@@ -1,4 +1,5 @@
 import os
+import re
 from datetime import date
 from unittest.mock import patch
 
@@ -21,11 +22,11 @@ class IntegrationTest(StaticLiveServerTestCase):
         cls.playwright = sync_playwright().start()
         # use headless=False, slow_mo=200 to see the browser
         cls.browser = cls.playwright.chromium.launch()
-        cls.page = cls.browser.new_page()
 
     def setUp(self):
-        """Set up test data for CustomList model."""
-        self.page.context.clear_cookies()
+        """Set up test data and an isolated browser context."""
+        self.context = self.browser.new_context()
+        self.page = self.context.new_page()
         self.credentials = {"username": "test", "password": "12345"}
         self.user = get_user_model().objects.create_user(**self.credentials)
         self.page.goto(f"{self.live_server_url}/")
@@ -36,8 +37,14 @@ class IntegrationTest(StaticLiveServerTestCase):
             self.credentials["password"],
         )
         self.page.get_by_role("button", name="Sign in").click()
+        expect(self.page).not_to_have_url(re.compile(r"/login"))
         expect(self.page.locator("#global-search")).to_be_visible()
         self.page.wait_for_load_state("networkidle")
+
+    def tearDown(self):
+        """Close the isolated browser context before database teardown."""
+        self.context.close()
+        super().tearDown()
 
     @classmethod
     def tearDownClass(cls):
