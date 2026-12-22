@@ -50,7 +50,7 @@ from .helpers import (
 class ItemIdField(serializers.CharField):
     """Custom field to generate item_id string."""
 
-    def to_representation(self, item):  # noqa: D102
+    def to_representation(self, item):
         return build_item_id(item)
 
 
@@ -62,7 +62,7 @@ class ParentIdField(serializers.CharField):
         kwargs.setdefault("allow_null", True)
         super().__init__(**kwargs)
 
-    def to_representation(self, item):  # noqa: D102
+    def to_representation(self, item):
         return build_parent_id(item)
 
 
@@ -176,7 +176,7 @@ class ItemSerializer(serializers.ModelSerializer):
             return None
         return str(media_id)
 
-    class Meta:  # noqa: D106
+    class Meta:
         model = Item
         exclude = ("id",)
 
@@ -332,7 +332,7 @@ class EventSerializer(UTCModelSerializer):
     item_id = serializers.SerializerMethodField()
     parent_id = serializers.SerializerMethodField()
 
-    class Meta:  # noqa: D106
+    class Meta:
         model = Event
         fields = "__all__"
 
@@ -1061,7 +1061,7 @@ class BaseUpdateMediaSerializer(serializers.Serializer):
 
     def validate_score(self, value):
         """Validate that the score is between 0 and 10 if provided."""
-        if value is not None and not (0 <= value <= 10):  # noqa: PLR2004
+        if value is not None and not (0 <= value <= 10):
             msg = "Score must be between 0 and 10."
             raise serializers.ValidationError(msg)
         return value
@@ -1073,7 +1073,7 @@ class BaseUpdateMediaSerializer(serializers.Serializer):
             raise serializers.ValidationError(msg)
         return value
 
-    def validate(self, data):  # noqa: D102
+    def validate(self, data):
         start_date = data.get("start_date", getattr(self.instance, "start_date", None))
         end_date = data.get("end_date", getattr(self.instance, "end_date", None))
         if start_date and end_date and start_date > end_date:
@@ -1154,7 +1154,7 @@ UPDATE_MEDIA_SERIALIZERS = {
 class UserManualParentField(serializers.PrimaryKeyRelatedField):
     """Primary key of a manual media of the request user, used as parent."""
 
-    def __init__(self, model, media_type, **kwargs):  # noqa: D107
+    def __init__(self, model, media_type, **kwargs):
         self.model = model
         self.media_type = media_type
         super().__init__(**kwargs)

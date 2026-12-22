@@ -181,43 +181,78 @@ TIMED = [
     ("Familiefilmaften", FRIDAY_SATURDAY | WEEKEND_DAY, 18),
     ("Fredagshygge for hele familien", {(EVENING, "fri"), *WEEKEND_DAY}, 18),
     ("Animation for hele familien", WEEKEND_DAY, 14),
-    ("På kanten af sædet", {(EVENING, d) for d in ("mon", "tue", "wed", "thu", "fri", "sat", "sun")}, 8),
+    (
+        "På kanten af sædet",
+        {(EVENING, d) for d in ("mon", "tue", "wed", "thu", "fri", "sat", "sun")},
+        8,
+    ),
     ("Hjernevridere", {(EVENING, d) for d in ("sat", "sun")}, 8),
     ("Efter midnat", {(EVENING, d) for d in ("fri", "sat")}, 10),
     ("Kort og godt", {(NIGHT, d) for d in ("mon", "tue", "wed", "thu", "fri")}, 14),
-    ("Under 90 minutter", {(NIGHT, d) for d in ("mon", "tue", "wed", "thu", "fri")}, 12),
+    (
+        "Under 90 minutter",
+        {(NIGHT, d) for d in ("mon", "tue", "wed", "thu", "fri")},
+        12,
+    ),
     ("Hyggegensyn", {(NIGHT, "sun"), (DAY, "sun")}, 12),
     ("Stille søndag", {(DAY, "sun"), (NIGHT, "sun")}, 16),
     ("Feel-good", {(EVENING, "sun"), (EVENING, "mon")}, 8),
     ("Nyeste afsnit", {(DAY, d) for d in ("mon", "tue", "wed", "thu", "fri")}, 4),
     ("Dokumentarer", {(DAY, d) for d in ("sat", "sun")}, 8),
-    ("Under 100 minutter", {(NIGHT, d) for d in ("mon", "tue", "wed", "thu", "fri")}, 14),
+    (
+        "Under 100 minutter",
+        {(NIGHT, d) for d in ("mon", "tue", "wed", "thu", "fri")},
+        14,
+    ),
     ("Klassikere du mangler", {(EVENING, "sun"), (DAY, "sun")}, 10),
 ]
 # Finer windows now that the rows are ordered every hour (Danish time): extra
 # points on top of TIMED for the hours a row fits best
-MORNING, MIDDAY, AFTERNOON, PRIME, LATE, SMALL_HOURS = "morning", "midday", "afternoon", "prime", "late", "small"
+MORNING, MIDDAY, AFTERNOON, PRIME, LATE, SMALL_HOURS = (
+    "morning",
+    "midday",
+    "afternoon",
+    "prime",
+    "late",
+    "small",
+)
 WEEKDAYS = ("mon", "tue", "wed", "thu", "fri")
 EVERY_DAY = (*WEEKDAYS, "sat", "sun")
 TIMED_HOURS = [
     ("Date night", {(PRIME, "fri"), (PRIME, "sat")}, 8),
     ("Familiefilmaften", {(AFTERNOON, "sat"), (AFTERNOON, "sun"), (PRIME, "fri")}, 6),
     ("Animation for hele familien", {(MORNING, "sat"), (MORNING, "sun")}, 8),
-    ("Efter midnat", {(LATE, d) for d in EVERY_DAY} | {(SMALL_HOURS, d) for d in EVERY_DAY}, 8),
+    (
+        "Efter midnat",
+        {(LATE, d) for d in EVERY_DAY} | {(SMALL_HOURS, d) for d in EVERY_DAY},
+        8,
+    ),
     ("På kanten af sædet", {(LATE, d) for d in EVERY_DAY}, 6),
-    ("Kort og godt", {(MIDDAY, d) for d in WEEKDAYS} | {(MORNING, d) for d in WEEKDAYS}, 6),
+    (
+        "Kort og godt",
+        {(MIDDAY, d) for d in WEEKDAYS} | {(MORNING, d) for d in WEEKDAYS},
+        6,
+    ),
     ("Under 90 minutter", {(PRIME, d) for d in ("mon", "tue", "wed", "thu")}, 6),
     ("Nyeste afsnit", {(AFTERNOON, d) for d in WEEKDAYS}, 4),
     ("Stille søndag", {(MORNING, "sun"), (MIDDAY, "sun")}, 6),
     ("Feel-good", {(PRIME, "sun"), (PRIME, "mon")}, 4),
 ]
 SEASON_BOOST = {12: 12, 10: 10}  # the seasonal rows in December and October
-ROTATE_HOURS = 1  # the order's shuffle turns with Opdag's rows (discover_more.ROTATE_HOURS)
+ROTATE_HOURS = (
+    1  # the order's shuffle turns with Opdag's rows (discover_more.ROTATE_HOURS)
+)
 STARTED_GOOD = 0.08  # a "Til dig" row where this share of titles got started
-STARTED_SHOWN_ENOUGH = 30  # first-screen showings (SiloCollection.shown_recent) before a row is judged
-LEARNED_POINTS = 12  # the most a row moves for how it does (two rows of the same kind are 25 apart)
+STARTED_SHOWN_ENOUGH = (
+    30  # first-screen showings (SiloCollection.shown_recent) before a row is judged
+)
+LEARNED_POINTS = (
+    12  # the most a row moves for how it does (two rows of the same kind are 25 apart)
+)
 FIRST_SCREEN = 10  # titles of a row seen before scrolling (silo_collections.SEEN_FIRST)
-RELEVANCE_POINTS = 10  # the most a row moves for how well its first titles match the user
+RELEVANCE_POINTS = (
+    10  # the most a row moves for how well its first titles match the user
+)
 RELEVANCE_PER_MATCH = 0.5  # points per match point (0..100) over the user's middle row
 OVERLAP_POINTS = 20  # lost by a row whose first titles are all in the row above
 ALIKE_POINTS = 12  # lost by a row whose genres are the same as the row above
@@ -234,7 +269,7 @@ def _signature(row):
 
 
 def _danish_title(title):
-    from integrations import silo_preset  # noqa: PLC0415
+    from integrations import silo_preset
 
     for danish, english in silo_preset.EN_TITLES.items():
         if title == english:
@@ -248,7 +283,7 @@ def part_of_day(now=None):
     # The night window starts at 01:00; before that it is still the evening
     shifted = local - datetime.timedelta(hours=1)
     hour = shifted.hour
-    part = NIGHT if hour < 8 else DAY if hour < 16 else EVENING  # noqa: PLR2004
+    part = NIGHT if hour < 8 else DAY if hour < 16 else EVENING
     return part, ("mon", "tue", "wed", "thu", "fri", "sat", "sun")[shifted.weekday()]
 
 
@@ -261,13 +296,19 @@ def hour_of_day(now=None):
     shifted = local - datetime.timedelta(hours=2)
     hour = local.hour
     part = (
-        LATE if hour < 2 else  # noqa: PLR2004
-        SMALL_HOURS if hour < 6 else  # noqa: PLR2004
-        MORNING if hour < 10 else  # noqa: PLR2004
-        MIDDAY if hour < 14 else  # noqa: PLR2004
-        AFTERNOON if hour < 18 else  # noqa: PLR2004
-        PRIME if hour < 22 else  # noqa: PLR2004
         LATE
+        if hour < 2
+        else SMALL_HOURS
+        if hour < 6
+        else MORNING
+        if hour < 10
+        else MIDDAY
+        if hour < 14
+        else AFTERNOON
+        if hour < 18
+        else PRIME
+        if hour < 22
+        else LATE
     )
     return part, ("mon", "tue", "wed", "thu", "fri", "sat", "sun")[shifted.weekday()]
 
@@ -283,7 +324,18 @@ RETIRED_TYPES = (
     ("format_showcase", "format", ("4k",)),
     ("most_watched", "window", ("week",)),
     ("editorial_spotlight", "subject_type", ("director", "actor")),
-    ("mood_collection", "mood", ("feel_good", "edge_of_seat", "mind_bending", "date_night", "comfort", "after_midnight")),
+    (
+        "mood_collection",
+        "mood",
+        (
+            "feel_good",
+            "edge_of_seat",
+            "mind_bending",
+            "date_night",
+            "comfort",
+            "after_midnight",
+        ),
+    ),
 )
 
 
@@ -293,13 +345,19 @@ def retired(row, sections=None):
     By its title (Danish or English), or for a row the preset added, by its
     type. Silo's built-in rows are never retired by type.
     """
-    from integrations import silo_preset  # noqa: PLC0415
+    from integrations import silo_preset
 
     section = (sections or {}).get(str(row.get("section_id") or row.get("id") or ""))
     section_type, config = _type_and_config(row, sections)
-    if config.get("user_collection_id") or ((section or {}).get("config") or {}).get("user_collection_id"):
+    if config.get("user_collection_id") or ((section or {}).get("config") or {}).get(
+        "user_collection_id"
+    ):
         return False  # SiloTrack's own rows and the user's lists ("Skjulte perler" from Opdag)
-    titles = {row.get("title") or "", row.get("user_title") or "", (section or {}).get("title") or ""}
+    titles = {
+        row.get("title") or "",
+        row.get("user_title") or "",
+        (section or {}).get("title") or "",
+    }
     if {_danish_title(t) for t in titles if t} & set(silo_preset.RETIRED_HOME_ROWS):
         return True
     if section_type in silo_preset.RETIRED_HOME_TYPES:
@@ -344,7 +402,8 @@ def pin(row, links, sections=None):
     collection = str(config.get("user_collection_id") or "")
     link = links.get(collection) if collection else None
     if title == "Fortsæt med at se" or (
-        section_type == "continue_watching" and config.get("continue_type") != "listening"
+        section_type == "continue_watching"
+        and config.get("continue_type") != "listening"
         and title != "Fortsæt med at lytte"
     ):
         return "continue"
@@ -374,19 +433,24 @@ def classify(row, links, sections=None):
     title = _danish_title(row.get("title") or "")
     if title in TITLES:
         return TITLES[title]
-    if section_type == "continue_watching" and config.get("continue_type") == "listening":
+    if (
+        section_type == "continue_watching"
+        and config.get("continue_type") == "listening"
+    ):
         return TAIL, 12
     if section_type in TYPES:
         return TYPES[section_type]
     return THEME, 42
 
 
-def _score(row, kind, base, link, when, month, seed, average=None, hour=None, pooled=None):  # noqa: PLR0913
+def _score(
+    row, kind, base, link, when, month, seed, average=None, hour=None, pooled=None
+):
     title = _danish_title(row.get("title") or "")
     signature = _signature(row)
     rng = None
     if link is not None and average:
-        rng = random.Random(f"{seed}|{signature}")  # noqa: S311 - a shuffle, not a secret
+        rng = random.Random(f"{seed}|{signature}")
     # A row with a start rate to draw from explores through the draw; the rest keep the shuffle
     drawn = rng is not None and started_rate(link, pooled) is not None
     score = base + (0 if drawn else _jitter(seed, signature, kind))
@@ -396,15 +460,21 @@ def _score(row, kind, base, link, when, month, seed, average=None, hour=None, po
     for name, times, points in TIMED_HOURS:
         if title == name and hour in times:
             score += points
-    if (link is not None and link.kind.rpartition(".")[2] == "season") or row.get("section_type") == "seasonal_themed":
+    if (link is not None and link.kind.rpartition(".")[2] == "season") or row.get(
+        "section_type"
+    ) == "seasonal_themed":
         score += SEASON_BOOST.get(month, 0)
     score += learned(link, average, pooled, rng)
     return score
 
 
-LOOK_HALF_AT = 6  # a row this far down the page is looked at half as much as the top row
+LOOK_HALF_AT = (
+    6  # a row this far down the page is looked at half as much as the top row
+)
 LOOK_LEAST = 0.15
-PRIOR_SHOWN = 20  # every row type's rate over all users counts as this many showings of the row
+PRIOR_SHOWN = (
+    20  # every row type's rate over all users counts as this many showings of the row
+)
 POOLED_KEY = "silo-row-rates-pooled"
 POOLED_SECONDS = 60 * 60
 
@@ -421,22 +491,30 @@ def pooled_rates():
 
     A new user's rows, and rows shown little, are judged by these until their own counts say more.
     """
-    from django.core.cache import cache  # noqa: PLC0415
+    from django.core.cache import cache
 
     found = cache.get(POOLED_KEY)
     if found is not None:
         return found
-    from users.models import SiloCollection  # noqa: PLC0415
+    from users.models import SiloCollection
 
     totals = {}
-    for kind, shown, started in SiloCollection.objects.exclude(kind__in=("layout", "list")).filter(
-        shown_recent__gt=0,
-    ).values_list("kind", "shown_recent", "started_recent"):
+    for kind, shown, started in (
+        SiloCollection.objects.exclude(kind__in=("layout", "list"))
+        .filter(
+            shown_recent__gt=0,
+        )
+        .values_list("kind", "shown_recent", "started_recent")
+    ):
         base = kind.rpartition(".")[2]
         for key in (base, ""):
             s, t = totals.get(key, (0.0, 0.0))
             totals[key] = (s + shown, t + min(started, shown))
-    found = {key: started / shown for key, (shown, started) in totals.items() if shown >= STARTED_SHOWN_ENOUGH}
+    found = {
+        key: started / shown
+        for key, (shown, started) in totals.items()
+        if shown >= STARTED_SHOWN_ENOUGH
+    }
     cache.set(POOLED_KEY, found, POOLED_SECONDS)
     return found
 
@@ -453,7 +531,9 @@ def started_rate(link, pooled=None):
         if link.shown_recent < STARTED_SHOWN_ENOUGH:
             return None
         return link.started_recent / link.shown_recent
-    return (link.started_recent + PRIOR_SHOWN * prior) / (link.shown_recent + PRIOR_SHOWN)
+    return (link.started_recent + PRIOR_SHOWN * prior) / (
+        link.shown_recent + PRIOR_SHOWN
+    )
 
 
 def drawn_rate(link, pooled=None, rng=None):
@@ -486,12 +566,19 @@ def learned(link, average=None, pooled=None, rng=None):
     from Silo, some few), at most LEARNED_POINTS either way; with no average
     yet, the plain threshold.
     """
-    rate = started_rate(link, pooled) if rng is None or not average else drawn_rate(link, pooled, rng)
+    rate = (
+        started_rate(link, pooled)
+        if rng is None or not average
+        else drawn_rate(link, pooled, rng)
+    )
     if rate is None:
         return 0
     if not average:
         return 6 if rate >= STARTED_GOOD else -8 if not link.started_count else 0
-    return max(-LEARNED_POINTS, min(LEARNED_POINTS, round((rate / average - 1) * LEARNED_POINTS)))
+    return max(
+        -LEARNED_POINTS,
+        min(LEARNED_POINTS, round((rate / average - 1) * LEARNED_POINTS)),
+    )
 
 
 def _alike(one, other):
@@ -502,11 +589,13 @@ def _alike(one, other):
     overlap = len(a & b) / min(len(a), len(b)) if a and b else 0.0
     ga, gb = one["genres"], other["genres"]
     dot = sum(v * gb.get(k, 0) for k, v in ga.items())
-    norm = math.sqrt(sum(v * v for v in ga.values())) * math.sqrt(sum(v * v for v in gb.values()))
+    norm = math.sqrt(sum(v * v for v in ga.values())) * math.sqrt(
+        sum(v * v for v in gb.values())
+    )
     return overlap, (dot / norm if norm else 0.0)
 
 
-def order(rows, links=None, now=None, seed="", sections=None, facts=None):  # noqa: PLR0913
+def order(rows, links=None, now=None, seed="", sections=None, facts=None):
     """The rows in their new order (the same dicts, positions renumbered).
 
     Rows the user hid or removed go last, in their old order. facts:
@@ -526,8 +615,12 @@ def order(rows, links=None, now=None, seed="", sections=None, facts=None):  # no
     away = [r for r in rows if r.get("hidden") or r.get("removed")]
 
     pooled = pooled_rates() if links else {}
-    rates = [r for r in (started_rate(link, pooled) for link in links.values()) if r is not None]
-    average = sum(rates) / len(rates) if len(rates) >= 3 else None  # noqa: PLR2004
+    rates = [
+        r
+        for r in (started_rate(link, pooled) for link in links.values())
+        if r is not None
+    ]
+    average = sum(rates) / len(rates) if len(rates) >= 3 else None
     scored = []
     for row in visible:
         kind, base = classify(row, links, sections)
@@ -545,7 +638,9 @@ def order(rows, links=None, now=None, seed="", sections=None, facts=None):  # no
         return None if which is None else PINNED.index(which)
 
     top = []
-    for item in sorted((item for item in scored if pinned(item) is not None), key=pinned):
+    for item in sorted(
+        (item for item in scored if pinned(item) is not None), key=pinned
+    ):
         if pinned(item) not in [pinned(t) for t in top]:
             top.append(item)
     rest = [item for item in scored if item not in top]
@@ -558,9 +653,13 @@ def order(rows, links=None, now=None, seed="", sections=None, facts=None):  # no
         above = [FAMILY.get(item[1], item[1]) for item in result[-2:]]
         above_facts = [item[4] for item in result[-2:]]
 
-        def adjusted(item, above=above, above_facts=above_facts, since_personal=since_personal):
+        def adjusted(
+            item, above=above, above_facts=above_facts, since_personal=since_personal
+        ):
             score = item[2]
-            for weight, fact in zip((0.5, 1.0)[2 - len(above_facts):], above_facts, strict=True):
+            for weight, fact in zip(
+                (0.5, 1.0)[2 - len(above_facts) :], above_facts, strict=True
+            ):
                 overlap, alike = _alike(item[4], fact)
                 score -= weight * (OVERLAP_POINTS * overlap + ALIKE_POINTS * alike)
             family = FAMILY.get(item[1], item[1])
@@ -585,7 +684,7 @@ def order(rows, links=None, now=None, seed="", sections=None, facts=None):  # no
 
 
 def _record(user, scope):
-    from users.models import SiloCollection  # noqa: PLC0415
+    from users.models import SiloCollection
 
     return SiloCollection.objects.filter(user=user, kind="layout", key=scope).first()
 
@@ -609,16 +708,22 @@ def moved_by_user(user, scope, rows):
     if common_now != common_last:
         record.error = "manual"
         record.save(update_fields=["error"])
-        logger.info("Silo rows for %s on %s were rearranged by hand; leaving them", user.id, scope)
+        logger.info(
+            "Silo rows for %s on %s were rearranged by hand; leaving them",
+            user.id,
+            scope,
+        )
         return True
     return False
 
 
 def remember(user, scope, rows):
     """Keep the visible order just written, to notice a change by hand later."""
-    from users.models import SiloCollection  # noqa: PLC0415
+    from users.models import SiloCollection
 
-    signatures = [_signature(r) for r in rows if not (r.get("hidden") or r.get("removed"))]
+    signatures = [
+        _signature(r) for r in rows if not (r.get("hidden") or r.get("removed"))
+    ]
     SiloCollection.objects.update_or_create(
         user=user,
         kind="layout",
@@ -629,7 +734,7 @@ def remember(user, scope, rows):
 
 def forget(user):
     """The start screen was reset: arrange the rows again from the next sync."""
-    from users.models import SiloCollection  # noqa: PLC0415
+    from users.models import SiloCollection
 
     SiloCollection.objects.filter(user=user, kind="layout").delete()
 
@@ -658,8 +763,8 @@ def row_facts(user, rows, links, sections=None):
     at most RELEVANCE_POINTS either way. Rows SiloTrack picked for the user
     ("Til dig", "Fordi du så") are about them already and get none.
     """
-    from app import discover  # noqa: PLC0415
-    from integrations import silo_catalog  # noqa: PLC0415
+    from app import discover
+    from integrations import silo_catalog
 
     firsts = {}
     for row in rows:
@@ -670,7 +775,9 @@ def row_facts(user, rows, links, sections=None):
         link = links.get(collection) if collection else None
         if link is None or link.kind in ("layout", "list"):
             continue
-        ids = [str(c) for c in (getattr(link, "members", None) or ())[:FIRST_SCREEN] if c]
+        ids = [
+            str(c) for c in (getattr(link, "members", None) or ())[:FIRST_SCREEN] if c
+        ]
         if ids:
             firsts[collection] = (link, ids)
     if not firsts:
@@ -689,11 +796,13 @@ def row_facts(user, rows, links, sections=None):
         facts[collection] = {"points": 0, "ids": set(ids), "genres": genres}
         scored = [found[cid][0] for cid in ids if cid in found]
         managed = link.kind.rpartition(".")[2]
-        if len(scored) >= 3 and MANAGED.get(managed, (None,))[0] != PERSONAL:  # noqa: PLR2004
+        if len(scored) >= 3 and MANAGED.get(managed, (None,))[0] != PERSONAL:
             means[collection] = sum(scored) / len(scored)
-    if len(means) >= 3:  # noqa: PLR2004
+    if len(means) >= 3:
         middle = sorted(means.values())[len(means) // 2]
         for collection, mean in means.items():
             points = (mean - middle) * RELEVANCE_PER_MATCH
-            facts[collection]["points"] = max(-RELEVANCE_POINTS, min(RELEVANCE_POINTS, points))
+            facts[collection]["points"] = max(
+                -RELEVANCE_POINTS, min(RELEVANCE_POINTS, points)
+            )
     return facts

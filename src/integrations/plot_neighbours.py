@@ -27,13 +27,17 @@ KEEP = 100
 
 def run(plots, out, keep=KEEP):
     started = time.time()
-    con = duckdb.connect(plots, read_only=True, config={"memory_limit": "512MB", "threads": 1})
+    con = duckdb.connect(
+        plots, read_only=True, config={"memory_limit": "512MB", "threads": 1}
+    )
     try:
-        rows = con.execute("SELECT content_id, v FROM plots ORDER BY content_id").fetchall()
+        rows = con.execute(
+            "SELECT content_id, v FROM plots ORDER BY content_id"
+        ).fetchall()
     finally:
         con.close()
     ids = [r[0] for r in rows]
-    if len(ids) < 2:  # noqa: PLR2004
+    if len(ids) < 2:
         return {"titles": len(ids), "seconds": 0}
     vectors = np.asarray([r[1] for r in rows], dtype=np.float32)
     del rows
@@ -55,7 +59,9 @@ def run(plots, out, keep=KEEP):
         os.remove(partial)
     target = duckdb.connect(partial, config={"memory_limit": "512MB", "threads": 1})
     try:
-        target.execute("CREATE TABLE neighbours (content_id VARCHAR, other_id VARCHAR, a FLOAT)")
+        target.execute(
+            "CREATE TABLE neighbours (content_id VARCHAR, other_id VARCHAR, a FLOAT)"
+        )
         names = np.asarray(ids, dtype=object)
         for start in range(0, len(ids), 20_000):
             stop = min(start + 20_000, len(ids))
@@ -65,14 +71,22 @@ def run(plots, out, keep=KEEP):
                 "a": alike[start:stop].ravel(),
             }
             target.register("block", block)
-            target.execute("INSERT INTO neighbours SELECT content_id, other_id, a FROM block")
+            target.execute(
+                "INSERT INTO neighbours SELECT content_id, other_id, a FROM block"
+            )
             target.unregister("block")
     finally:
         target.close()
     os.replace(partial, out)
-    return {"titles": len(ids), "keep": keep, "seconds": round(time.time() - started, 1)}
+    return {
+        "titles": len(ids),
+        "keep": keep,
+        "seconds": round(time.time() - started, 1),
+    }
 
 
 if __name__ == "__main__":
-    found = run(sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else KEEP)  # noqa: PLR2004
+    found = run(
+        sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else KEEP
+    )
     print(json.dumps(found))  # noqa: T201

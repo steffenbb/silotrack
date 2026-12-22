@@ -70,7 +70,11 @@ def is_valid_endpoint(endpoint):
         return True
 
     host = parts.hostname.rstrip(".").lower()
-    if not host or host == "localhost" or host.endswith((".localhost", ".local", ".internal")):
+    if (
+        not host
+        or host == "localhost"
+        or host.endswith((".localhost", ".local", ".internal"))
+    ):
         return False
 
     try:
@@ -187,7 +191,9 @@ def encrypt(payload, p256dh, auth, *, salt=None, server_key=None):
 def send_one(subscription, message):
     """Send one message to one subscription; False if it should be retried later."""
     if not is_valid_endpoint(subscription.endpoint):
-        logger.warning("Refusing push to unsafe endpoint for user %s", subscription.user_id)
+        logger.warning(
+            "Refusing push to unsafe endpoint for user %s", subscription.user_id
+        )
         return False
     body = encrypt(
         json.dumps(message).encode(),
@@ -236,7 +242,7 @@ def notify(user, kind, title, body, url="/"):
         return 0
     if not user.push_subscriptions.exists():
         return 0
-    from users import tasks  # noqa: PLC0415
+    from users import tasks
 
     tasks.send_push.delay(user.id, {"title": title, "body": body, "url": url})
     return 1

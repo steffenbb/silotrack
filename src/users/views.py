@@ -317,9 +317,11 @@ def preferences(request):
         request.session[SILO_ROWS_OFFER_KEY] = request.user.ui_language
         if request.user.silo_rows:
             # SiloTrack's own rows in Silo get their new names right away
-            from integrations import tasks as integration_tasks  # noqa: PLC0415
+            from integrations import tasks as integration_tasks
 
-            integration_tasks.silo_collections_all_one.apply_async((request.user.id,), countdown=5)
+            integration_tasks.silo_collections_all_one.apply_async(
+                (request.user.id,), countdown=5
+            )
     messages.success(request, _("Settings updated."))
 
     return redirect("preferences")
@@ -331,7 +333,7 @@ SILO_ROWS_OFFER_KEY = "silo_rows_language_offer"
 @require_POST
 def silo_rows_language(request):
     """Rename the user's Silo rows into their language: apply the start screen again."""
-    from users import silo_onboarding  # noqa: PLC0415
+    from users import silo_onboarding
 
     request.session.pop(SILO_ROWS_OFFER_KEY, None)
     user = request.user
@@ -633,7 +635,7 @@ def about(request):
 @require_POST
 def delete_import_schedule(request):
     """Delete an import schedule owned by the current user."""
-    import json  # noqa: PLC0415
+    import json
 
     task_name = request.POST.get("task_name")
     deleted = False

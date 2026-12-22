@@ -28,7 +28,10 @@ from django.utils import timezone
 logger = logging.getLogger(__name__)
 
 WIKIDATA = "https://query.wikidata.org/sparql"
-HEADERS = {"User-Agent": "SiloTrack/1.0 (book adaptations)", "Accept": "application/sparql-results+json"}
+HEADERS = {
+    "User-Agent": "SiloTrack/1.0 (book adaptations)",
+    "Accept": "application/sparql-results+json",
+}
 TIMEOUT = 120
 BATCH = 300
 KIND_PROPERTY = {"movie": "P4947", "tv": "P4983"}
@@ -43,7 +46,9 @@ CONF_OPENLIBRARY = 0.97
 CONF_TITLE_AUTHOR = 0.9
 CONF_KEYWORD = 0.82
 CONF_WEAK = 0.6
-LONG_TITLE = 12  # characters: shorter single titles ("It", "Dune") need more than the title
+LONG_TITLE = (
+    12  # characters: shorter single titles ("It", "Dune") need more than the title
+)
 POSTERS_PER_RUN = 400
 WORKS_PAGE = 2000  # the book app's most per page
 WORKS_PAUSE = 0.2  # seconds between pages, as the book app asked
@@ -107,11 +112,16 @@ SPARQL_TRIES = 4
 
 def _sparql(query):
     """The rows of a query; Wikidata cuts long answers off now and then, so a few tries."""
-    import time  # noqa: PLC0415
+    import time
 
     for attempt in range(SPARQL_TRIES):
         try:
-            response = requests.post(WIKIDATA, data={"query": query, "format": "json"}, headers=HEADERS, timeout=TIMEOUT)
+            response = requests.post(
+                WIKIDATA,
+                data={"query": query, "format": "json"},
+                headers=HEADERS,
+                timeout=TIMEOUT,
+            )
             response.raise_for_status()
             return response.json()["results"]["bindings"]
         except (requests.RequestException, ValueError, KeyError) as error:
@@ -131,7 +141,14 @@ def wikidata():
     pairs = []
     for kind, prop in KIND_PROPERTY.items():
         for row in _sparql(PAIRS_SQL % prop):
-            pairs.append((kind, _value(row, "tmdb"), _entity(_value(row, "work")), _entity(_value(row, "author"))))
+            pairs.append(
+                (
+                    kind,
+                    _value(row, "tmdb"),
+                    _entity(_value(row, "work")),
+                    _entity(_value(row, "author")),
+                )
+            )
 
     works = defaultdict(lambda: {"titles": set(), "olw": set(), "year": None})
     work_ids = sorted({p[2] for p in pairs})
@@ -169,7 +186,9 @@ def film_info(keys):
         by_kind[kind].append(tmdb_id)
     for kind, ids in by_kind.items():
         for start in range(0, len(ids), BATCH):
-            chunk = " ".join(f'"{i}"' for i in ids[start : start + BATCH] if i.isdigit())
+            chunk = " ".join(
+                f'"{i}"' for i in ids[start : start + BATCH] if i.isdigit()
+            )
             if not chunk:
                 continue
             labels = defaultdict(dict)
@@ -183,15 +202,18 @@ def film_info(keys):
                 if year and (tmdb_id not in years or year < years[tmdb_id]):
                     years[tmdb_id] = year
             for tmdb_id, names in labels.items():
-                found[(kind, tmdb_id)] = (names.get("da") or names.get("en"), years.get(tmdb_id))
+                found[(kind, tmdb_id)] = (
+                    names.get("da") or names.get("en"),
+                    years.get(tmdb_id),
+                )
     return found
 
 
 def book_works():
     """Every SiloBooks work, or None when the book app does not answer."""
-    from integrations import book_home  # noqa: PLC0415
+    import time
 
-    import time  # noqa: PLC0415
+    from integrations import book_home
 
     found = []
     cursor = None
@@ -200,7 +222,9 @@ def book_works():
             page, next_cursor = book_home.works(cursor, limit=WORKS_PAGE)
             if page is not None:
                 break
-            time.sleep(30 * (attempt + 1))  # a restart over there cuts a request now and then
+            time.sleep(
+                30 * (attempt + 1)
+            )  # a restart over there cuts a request now and then
         if page is None:
             return None
         found.extend(page)
@@ -253,7 +277,7 @@ class WorkIndex:
 
 
 def _catalog_rows(sql, params=None):
-    from integrations import catalog_store  # noqa: PLC0415
+    from integrations import catalog_store
 
     store = catalog_store.get()
     if store is None:
@@ -270,7 +294,9 @@ def in_silo(keys):
         "SELECT tmdb_id, media_type FROM c.titles WHERE tmdb_id IN (SELECT unnest(strs($ids)))",
         {"ids": ids},
     )
-    return {(str(tmdb_id), kind) for tmdb_id, kind in rows if (str(tmdb_id), kind) in keys}
+    return {
+        (str(tmdb_id), kind) for tmdb_id, kind in rows if (str(tmdb_id), kind) in keys
+    }
 
 
 def _silo_titles(keys):
@@ -283,20 +309,26 @@ def _silo_titles(keys):
         "WHERE tmdb_id IN (SELECT unnest(strs($ids)))",
         {"ids": ids},
     )
-    return {(str(t), k): (title, year, image) for t, k, title, year, image in rows if (str(t), k) in keys}
+    return {
+        (str(t), k): (title, year, image)
+        for t, k, title, year, image in rows
+        if (str(t), k) in keys
+    }
 
 
 def keyword_candidates(index):
     """{(tmdb id, kind): (work, confidence)} from Silo titles tagged as based on a book."""
     quoted = ", ".join("'" + k.replace("'", "''") + "'" for k in BOOK_KEYWORDS)
     rows = _catalog_rows(
-        f"SELECT tmdb_id, media_type, title, title_da, year FROM c.titles "  # noqa: S608 - our own words
+        f"SELECT tmdb_id, media_type, title, title_da, year FROM c.titles "
         f"WHERE list_has_any(keywords, [{quoted}])",
     )
     found = {}
     for tmdb_id, kind, title, title_da, year in rows:
         for name in (title, title_da):
-            key = norm(name, full=True)  # the whole title: no author to back a shortened one
+            key = norm(
+                name, full=True
+            )  # the whole title: no author to back a shortened one
             works = index.by_full_title.get(key, [])
             if not works:
                 continue
@@ -311,19 +343,26 @@ def keyword_candidates(index):
 
 
 def _poster(kind, tmdb_id):
-    from app.providers import tmdb  # noqa: PLC0415
+    from app.providers import tmdb
 
     try:
         data = tmdb.movie(tmdb_id) if kind == "movie" else tmdb.tv(tmdb_id)
     except Exception:  # noqa: BLE001 - a row without a poster is still a row
         return "", None, None
     image = data.get("image") or ""
-    return ("" if "none" in image.lower() else image), data.get("title"), _year(data.get("details", {}).get("release_date") or data.get("details", {}).get("first_air_date"))
+    return (
+        ("" if "none" in image.lower() else image),
+        data.get("title"),
+        _year(
+            data.get("details", {}).get("release_date")
+            or data.get("details", {}).get("first_air_date")
+        ),
+    )
 
 
-def rebuild():  # noqa: C901, PLR0912, PLR0915
+def rebuild():
     """Make the adaptation and author tables anew; a summary."""
-    from app.models import Adaptation, BookAuthor  # noqa: PLC0415
+    from app.models import Adaptation, BookAuthor
 
     works = book_works()
     if works is None:
@@ -341,7 +380,11 @@ def rebuild():  # noqa: C901, PLR0912, PLR0915
         info = wd_works.get(work_qid)
         if not info or not tmdb_id or not tmdb_id.isdigit():
             continue
-        names = [n for a in authors_of[work_qid] for n in wd_authors.get(a, {}).get("names", [])]
+        names = [
+            n
+            for a in authors_of[work_qid]
+            for n in wd_authors.get(a, {}).get("names", [])
+        ]
         work, confidence = index.match(info["titles"], info["olw"], names)
         if work is None:
             continue
@@ -358,11 +401,11 @@ def rebuild():  # noqa: C901, PLR0912, PLR0915
 
     screen = {(tmdb_id, kind) for _w, tmdb_id, kind in rows}
     silo = _silo_titles(screen)
-    missing = [(kind, tmdb_id) for tmdb_id, kind in screen if (tmdb_id, kind) not in silo]
+    missing = [
+        (kind, tmdb_id) for tmdb_id, kind in screen if (tmdb_id, kind) not in silo
+    ]
     wd_films = film_info(missing)
-    existing = {
-        (a.work_key, a.tmdb_id, a.kind): a for a in Adaptation.objects.all()
-    }
+    existing = {(a.work_key, a.tmdb_id, a.kind): a for a in Adaptation.objects.all()}
 
     posters_left = POSTERS_PER_RUN
     made = changed = 0
@@ -386,12 +429,16 @@ def rebuild():  # noqa: C901, PLR0912, PLR0915
             "book_title": str(work.get("title") or "")[:500],
             "book_author": str(work.get("author") or "")[:500],
             "book_url": str(work.get("url") or "")[:500],
-            "book_formats": ",".join(f for f in work.get("formats") or [] if f in ("audio", "ebook")),
+            "book_formats": ",".join(
+                f for f in work.get("formats") or [] if f in ("audio", "ebook")
+            ),
             "confidence": confidence,
             "source": source,
         }
         if old is None:
-            Adaptation.objects.create(work_key=work_key, tmdb_id=tmdb_id, kind=kind, **values)
+            Adaptation.objects.create(
+                work_key=work_key, tmdb_id=tmdb_id, kind=kind, **values
+            )
             made += 1
         elif any(getattr(old, field) != value for field, value in values.items()):
             for field, value in values.items():
@@ -407,7 +454,11 @@ def rebuild():  # noqa: C901, PLR0912, PLR0915
         info = wd_authors.get(qid) or {}
         if not info.get("tmdb") or not info["names"]:
             continue
-        values = {"name": info["names"][0][:300], "wikidata": qid, "openlibrary": (info.get("ol") or "")[:40]}
+        values = {
+            "name": info["names"][0][:300],
+            "wikidata": qid,
+            "openlibrary": (info.get("ol") or "")[:40],
+        }
         author = BookAuthor.objects.filter(tmdb_id=info["tmdb"]).first()
         if author is None:
             BookAuthor.objects.create(tmdb_id=info["tmdb"], **values)
@@ -421,7 +472,7 @@ def rebuild():  # noqa: C901, PLR0912, PLR0915
         "works": len(works),
         "wikidata_pairs": len(pairs),
         "rows": len(rows),
-        "shown": sum(1 for r in rows.values() if r[0] >= 0.8),  # noqa: PLR2004
+        "shown": sum(1 for r in rows.values() if r[0] >= 0.8),
         "new": made,
         "changed": changed,
         "removed": gone,
@@ -432,8 +483,10 @@ def rebuild():  # noqa: C901, PLR0912, PLR0915
 
 def for_title(kind, tmdb_id, minimum=0.8):
     """The books a title is based on, surest first."""
-    from app.models import Adaptation  # noqa: PLC0415
+    from app.models import Adaptation
 
     return list(
-        Adaptation.objects.filter(kind=kind, tmdb_id=str(tmdb_id), confidence__gte=minimum).order_by("-confidence")[:3],
+        Adaptation.objects.filter(
+            kind=kind, tmdb_id=str(tmdb_id), confidence__gte=minimum
+        ).order_by("-confidence")[:3],
     )

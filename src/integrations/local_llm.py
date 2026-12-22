@@ -29,7 +29,7 @@ def folder():
 def ready():
     """Whether the model file is here and llama.cpp is installed."""
     try:
-        import llama_cpp  # noqa: F401, PLC0415
+        import llama_cpp  # noqa: F401
     except ImportError:
         return False
     path = folder() / MODEL_FILE
@@ -39,7 +39,7 @@ def ready():
 def download():
     """Fetch the model file once (resumes a broken download); a short summary."""
     try:
-        import llama_cpp  # noqa: F401, PLC0415
+        import llama_cpp  # noqa: F401
     except ImportError:
         return {"skipped": "llama.cpp is not installed"}
     return local_embed.download_files(REPO, FILES, folder())
@@ -58,9 +58,11 @@ def loaded():
         except OSError:
             yield None
             return
-        import llama_cpp  # noqa: PLC0415
+        import llama_cpp
 
-        model = llama_cpp.Llama(str(folder() / MODEL_FILE), n_ctx=CONTEXT, n_threads=THREADS, verbose=False)
+        model = llama_cpp.Llama(
+            str(folder() / MODEL_FILE), n_ctx=CONTEXT, n_threads=THREADS, verbose=False
+        )
         try:
             yield Chat(model)
         finally:
@@ -75,7 +77,10 @@ class Chat:
 
     def __call__(self, system, user, max_tokens=80):
         out = self.model.create_chat_completion(
-            messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+            messages=[
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
             max_tokens=max_tokens,
             temperature=0,
         )

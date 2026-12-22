@@ -61,8 +61,8 @@ def _build_catalog(user, items):
         user=user,
         defaults={"content_ids": [r.content_id for r in rows]},
     )
-    silo_catalog._bump(silo_catalog.VERSION_KEY)  # noqa: SLF001
-    silo_catalog._bump(silo_catalog.VISIBLE_VERSION_KEY.format(user_id=user.id))  # noqa: SLF001
+    silo_catalog._bump(silo_catalog.VERSION_KEY)
+    silo_catalog._bump(silo_catalog.VISIBLE_VERSION_KEY.format(user_id=user.id))
 
 
 class MoodQueryParsingTests(DanishTestCase):
@@ -140,9 +140,12 @@ class SmartDiscoveryIntegrationTests(DanishTestCase):
         translation.activate("da")
         cache.clear()
         silo_catalog.forget_memory()
-        discover._MOOD_PLANS.clear()  # noqa: SLF001
+        discover._MOOD_PLANS.clear()
         for target, value in (
-            ("app.providers.services.get_media_metadata", {"max_progress": 1, "title": "Sample", "image": ""}),
+            (
+                "app.providers.services.get_media_metadata",
+                {"max_progress": 1, "title": "Sample", "image": ""},
+            ),
             ("app.models.Item.fetch_releases", None),
             ("integrations.silo_catalog.ensure", None),
             ("integrations.silo_finish._read", []),
@@ -235,12 +238,18 @@ class SmartDiscoveryIntegrationTests(DanishTestCase):
         _build_catalog(self.user, self.catalog_items)
 
     def test_seed_anchor_and_negative_genre_in_discover_results(self):
-        filters = discover.Filters.from_query({"stemning": "ligesom Severance uden gys"})
+        filters = discover.Filters.from_query(
+            {"stemning": "ligesom Severance uden gys"}
+        )
         self.assertEqual(filters.seed_id, "seed1")
         self.assertEqual(filters.seed_title, "Severance")
         self.assertEqual(filters.exclude_genres, ("horror",))
-        self.assertTrue(any("Ligner Severance" in str(lbl) for lbl in filters.understood_labels))
-        self.assertTrue(any("Uden gys" in str(lbl) for lbl in filters.understood_labels))
+        self.assertTrue(
+            any("Ligner Severance" in str(lbl) for lbl in filters.understood_labels)
+        )
+        self.assertTrue(
+            any("Uden gys" in str(lbl) for lbl in filters.understood_labels)
+        )
 
         cards, total = discover.results(self.user, filters)
         ids = [c.title.content_id for c in cards]
@@ -278,7 +287,11 @@ class SmartDiscoveryIntegrationTests(DanishTestCase):
         with patch("integrations.silo_collections.queue_lists") as queued:
             response = self.client.post(
                 reverse("discover_save_filters"),
-                {"name": "Korte rom-coms", "query": "stemning=rom-com+efter+2015", "in_silo": "1"},
+                {
+                    "name": "Korte rom-coms",
+                    "query": "stemning=rom-com+efter+2015",
+                    "in_silo": "1",
+                },
             )
             self.assertEqual(response.status_code, 302)
             self.assertTrue(queued.called)
@@ -287,7 +300,9 @@ class SmartDiscoveryIntegrationTests(DanishTestCase):
         saved = discover_more.saved_filters(self.user)
         self.assertEqual(len(saved), 1)
         self.assertTrue(saved[0]["in_silo"])
-        self.assertTrue(SiloCollection.objects.filter(user=self.user, kind="smart").exists())
+        self.assertTrue(
+            SiloCollection.objects.filter(user=self.user, kind="smart").exists()
+        )
 
         # 2. Sync to FakeSilo -> creates collection with matching unwatched titles + places home row
         with patch("integrations.silo_collections.signed_in", side_effect=fake_sign_in):
@@ -322,7 +337,9 @@ class SmartDiscoveryIntegrationTests(DanishTestCase):
         with patch("integrations.silo_collections.signed_in", side_effect=fake_sign_in):
             silo_collections.sync_user(self.user, lists_only=True)
         self.assertNotIn(col_id, fake.collections)
-        self.assertFalse(SiloCollection.objects.filter(user=self.user, kind="smart").exists())
+        self.assertFalse(
+            SiloCollection.objects.filter(user=self.user, kind="smart").exists()
+        )
 
 
 class ViewingPhasesTests(DanishTestCase):
@@ -333,7 +350,10 @@ class ViewingPhasesTests(DanishTestCase):
         cache.clear()
         silo_catalog.forget_memory()
         for target, value in (
-            ("app.providers.services.get_media_metadata", {"max_progress": 1, "title": "Sample", "image": ""}),
+            (
+                "app.providers.services.get_media_metadata",
+                {"max_progress": 1, "title": "Sample", "image": ""},
+            ),
             ("app.models.Item.fetch_releases", None),
             ("integrations.silo_catalog.ensure", None),
             ("integrations.silo_finish._read", []),
@@ -348,20 +368,102 @@ class ViewingPhasesTests(DanishTestCase):
 
         self.items = [
             # 90s sci-fi streak (3 watched + 2 unwatched in Silo)
-            {"content_id": "sf1", "tmdb_id": "201", "title": "Solaris Nine", "year": 1993, "genres": ["Science Fiction", "Thriller"]},
-            {"content_id": "sf2", "tmdb_id": "202", "title": "Orbital Drift", "year": 1997, "genres": ["Science Fiction", "Drama"]},
-            {"content_id": "sf3", "tmdb_id": "203", "title": "Neon Horizon", "year": 1999, "genres": ["Science Fiction", "Action"]},
-            {"content_id": "sf4", "tmdb_id": "204", "title": "Cyber Echo", "year": 1995, "genres": ["Science Fiction"]},
-            {"content_id": "sf5", "tmdb_id": "205", "title": "Deep Signal", "year": 1998, "genres": ["Science Fiction", "Mystery"]},
+            {
+                "content_id": "sf1",
+                "tmdb_id": "201",
+                "title": "Solaris Nine",
+                "year": 1993,
+                "genres": ["Science Fiction", "Thriller"],
+            },
+            {
+                "content_id": "sf2",
+                "tmdb_id": "202",
+                "title": "Orbital Drift",
+                "year": 1997,
+                "genres": ["Science Fiction", "Drama"],
+            },
+            {
+                "content_id": "sf3",
+                "tmdb_id": "203",
+                "title": "Neon Horizon",
+                "year": 1999,
+                "genres": ["Science Fiction", "Action"],
+            },
+            {
+                "content_id": "sf4",
+                "tmdb_id": "204",
+                "title": "Cyber Echo",
+                "year": 1995,
+                "genres": ["Science Fiction"],
+            },
+            {
+                "content_id": "sf5",
+                "tmdb_id": "205",
+                "title": "Deep Signal",
+                "year": 1998,
+                "genres": ["Science Fiction", "Mystery"],
+            },
             # Franchise streak (3 films in collection "777" + 1 unwatched sequel)
-            {"content_id": "fr1", "tmdb_id": "301", "title": "Starfall: Dawn", "year": 2015, "genres": ["Adventure"], "collection_id": "777"},
-            {"content_id": "fr2", "tmdb_id": "302", "title": "Starfall: Eclipse", "year": 2017, "genres": ["Adventure"], "collection_id": "777"},
-            {"content_id": "fr3", "tmdb_id": "303", "title": "Starfall: Nova", "year": 2019, "genres": ["Adventure"], "collection_id": "777"},
-            {"content_id": "fr4", "tmdb_id": "304", "title": "Starfall: Reckoning", "year": 2022, "genres": ["Adventure"], "collection_id": "777"},
+            {
+                "content_id": "fr1",
+                "tmdb_id": "301",
+                "title": "Starfall: Dawn",
+                "year": 2015,
+                "genres": ["Adventure"],
+                "collection_id": "777",
+            },
+            {
+                "content_id": "fr2",
+                "tmdb_id": "302",
+                "title": "Starfall: Eclipse",
+                "year": 2017,
+                "genres": ["Adventure"],
+                "collection_id": "777",
+            },
+            {
+                "content_id": "fr3",
+                "tmdb_id": "303",
+                "title": "Starfall: Nova",
+                "year": 2019,
+                "genres": ["Adventure"],
+                "collection_id": "777",
+            },
+            {
+                "content_id": "fr4",
+                "tmdb_id": "304",
+                "title": "Starfall: Reckoning",
+                "year": 2022,
+                "genres": ["Adventure"],
+                "collection_id": "777",
+            },
             # Nordic crime streak
-            {"content_id": "nc1", "tmdb_id": "401", "title": "Vintermord", "year": 2016, "genres": ["Crime", "Drama"], "language": "da", "countries": ["DK"]},
-            {"content_id": "nc2", "tmdb_id": "402", "title": "Nattevagt", "year": 2018, "genres": ["Crime", "Thriller"], "language": "sv", "countries": ["SE"]},
-            {"content_id": "nc3", "tmdb_id": "403", "title": "Fjordens Skygge", "year": 2020, "genres": ["Crime", "Mystery"], "language": "no", "countries": ["NO"]},
+            {
+                "content_id": "nc1",
+                "tmdb_id": "401",
+                "title": "Vintermord",
+                "year": 2016,
+                "genres": ["Crime", "Drama"],
+                "language": "da",
+                "countries": ["DK"],
+            },
+            {
+                "content_id": "nc2",
+                "tmdb_id": "402",
+                "title": "Nattevagt",
+                "year": 2018,
+                "genres": ["Crime", "Thriller"],
+                "language": "sv",
+                "countries": ["SE"],
+            },
+            {
+                "content_id": "nc3",
+                "tmdb_id": "403",
+                "title": "Fjordens Skygge",
+                "year": 2020,
+                "genres": ["Crime", "Mystery"],
+                "language": "no",
+                "countries": ["NO"],
+            },
         ]
         _build_catalog(self.user, self.items)
 
@@ -401,11 +503,23 @@ class ViewingPhasesTests(DanishTestCase):
     def test_franchise_phase_and_yearly_wrapped_timeline(self):
         year = 2025
         # February: Franchise marathon
-        for day, (mid, title) in ((3, ("301", "Starfall: Dawn")), (5, ("302", "Starfall: Eclipse")), (8, ("303", "Starfall: Nova"))):
-            self._watch(mid, title, timezone.make_aware(timezone.datetime(year, 2, day, 20, 0)))
+        for day, (mid, title) in (
+            (3, ("301", "Starfall: Dawn")),
+            (5, ("302", "Starfall: Eclipse")),
+            (8, ("303", "Starfall: Nova")),
+        ):
+            self._watch(
+                mid, title, timezone.make_aware(timezone.datetime(year, 2, day, 20, 0))
+            )
         # October: Nordic crime phase
-        for day, (mid, title) in ((10, ("401", "Vintermord")), (12, ("402", "Nattevagt")), (15, ("403", "Fjordens Skygge"))):
-            self._watch(mid, title, timezone.make_aware(timezone.datetime(year, 10, day, 21, 0)))
+        for day, (mid, title) in (
+            (10, ("401", "Vintermord")),
+            (12, ("402", "Nattevagt")),
+            (15, ("403", "Fjordens Skygge")),
+        ):
+            self._watch(
+                mid, title, timezone.make_aware(timezone.datetime(year, 10, day, 21, 0))
+            )
 
         timeline = phases.yearly_phases(self.user, year)
         self.assertEqual(len(timeline), 2)
@@ -435,7 +549,11 @@ class ViewingPhasesTests(DanishTestCase):
                 {"genres": ["Horror"], "details": {"release_date": "1984-10-31"}},
                 3600,
             )
-            self._watch(mid, f"Haunted {idx}", timezone.make_aware(timezone.datetime(year, 10, day, 22, 0)))
+            self._watch(
+                mid,
+                f"Haunted {idx}",
+                timezone.make_aware(timezone.datetime(year, 10, day, 22, 0)),
+            )
 
         with patch("integrations.silo_catalog.lookup_many", return_value={}):
             found = phases.yearly_phases(self.user, year)

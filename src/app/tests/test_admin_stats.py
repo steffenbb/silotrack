@@ -19,8 +19,8 @@ class GrantAdminsTests(TestCase):
     def test_grants_listed_accounts_only(self):
         """Listed accounts become staff superusers; others are untouched."""
         user_model = get_user_model()
-        boss = user_model.objects.create_user(username="boss", password="x")  # noqa: S106
-        viewer = user_model.objects.create_user(username="viewer", password="x")  # noqa: S106
+        boss = user_model.objects.create_user(username="boss", password="x")
+        viewer = user_model.objects.create_user(username="viewer", password="x")
         out = StringIO()
 
         call_command("grant_admins", stdout=out)
@@ -41,8 +41,8 @@ class WatchDataMixin:
     def setUp(self):
         """Create two users with some watches."""
         user_model = get_user_model()
-        self.admin = user_model.objects.create_superuser(username="boss", password="x")  # noqa: S106
-        self.viewer = user_model.objects.create_user(username="viewer", password="x")  # noqa: S106
+        self.admin = user_model.objects.create_superuser(username="boss", password="x")
+        self.viewer = user_model.objects.create_user(username="viewer", password="x")
 
     def watch_movie(self, user, media_id, title, when):
         """Record a finished movie."""
@@ -168,12 +168,12 @@ class NowWatchingViewTests(TestCase):
     def setUp(self):
         """Create an admin and two connected users."""
         user_model = get_user_model()
-        self.admin = user_model.objects.create_superuser(username="boss", password="x")  # noqa: S106
-        self.watcher = user_model.objects.create_user(username="watcher", password="x")  # noqa: S106
+        self.admin = user_model.objects.create_superuser(username="boss", password="x")
+        self.watcher = user_model.objects.create_user(username="watcher", password="x")
         self.watcher.silo_profile_id = "p1"
         self.watcher.silo_profile_name = "Watcher"
         self.watcher.save()
-        self.idle = user_model.objects.create_user(username="idle", password="x")  # noqa: S106
+        self.idle = user_model.objects.create_user(username="idle", password="x")
         self.idle.silo_profile_id = "p2"
         self.idle.silo_last_error = "Silo no longer accepts your API key."
         self.idle.save()
@@ -264,7 +264,7 @@ class LatestTrackedTests(WatchDataMixin, TestCase):
 
     def test_limit(self, _metadata):
         """At most LATEST_TRACKED_LIMIT entries are shown."""
-        from app import views  # noqa: PLC0415
+        from app import views
 
         for n in range(views.LATEST_TRACKED_LIMIT + 5):
             self.watch_movie(self.viewer, str(1000 + n), f"Film {n}", timezone.now())
@@ -281,12 +281,12 @@ class HealthViewTests(TestCase):
     def setUp(self):
         """Create an admin, a healthy and a failing Silo user."""
         user_model = get_user_model()
-        self.admin = user_model.objects.create_superuser(username="boss", password="x")  # noqa: S106
-        self.ok = user_model.objects.create_user(username="fine", password="x")  # noqa: S106
+        self.admin = user_model.objects.create_superuser(username="boss", password="x")
+        self.ok = user_model.objects.create_user(username="fine", password="x")
         self.ok.silo_profile_id = "p1"
         self.ok.silo_last_sync_at = timezone.now()
         self.ok.save()
-        self.bad = user_model.objects.create_user(username="broken", password="x")  # noqa: S106
+        self.bad = user_model.objects.create_user(username="broken", password="x")
         self.bad.silo_profile_id = "p2"
         self.bad.silo_last_error = "Silo no longer accepts your API key."
         self.bad.save()
@@ -309,7 +309,7 @@ class HealthViewTests(TestCase):
     @patch("app.admin_stats._worker_jobs")
     def test_shows_jobs_failures_and_users_needing_attention(self, mock_jobs):
         """Running jobs show their user; failures and problem users are listed."""
-        from django_celery_results.models import TaskResult  # noqa: PLC0415
+        from django_celery_results.models import TaskResult
 
         mock_jobs.return_value = {
             "running": [
@@ -354,8 +354,8 @@ class UsersViewTests(TestCase):
     def setUp(self):
         """Create an admin and a connected user, and log the admin in."""
         user_model = get_user_model()
-        self.admin = user_model.objects.create_superuser(username="boss", password="x")  # noqa: S106
-        self.viewer = user_model.objects.create_user(username="viewer", password="x")  # noqa: S106
+        self.admin = user_model.objects.create_superuser(username="boss", password="x")
+        self.viewer = user_model.objects.create_user(username="viewer", password="x")
         self.viewer.silo_api_key = "encrypted"
         self.viewer.silo_profile_id = "p1"
         self.viewer.silo_profile_name = "Viewer"
@@ -423,29 +423,65 @@ class UsersViewTests(TestCase):
         self.assertEqual(response["Location"], back)
         response = self.client.post(
             "/admin/brugere/konti/",
-            {"user_id": self.viewer.id, "action": "activate", "next": "https://evil.example/"},
+            {
+                "user_id": self.viewer.id,
+                "action": "activate",
+                "next": "https://evil.example/",
+            },
         )
         self.assertEqual(response["Location"], "/admin/brugere/konti/")
 
     def test_silo_people_are_shown_with_their_group(self):
         """Silo's group, activity and status show; Silo-only people are listed."""
-        from datetime import UTC, datetime  # noqa: PLC0415
-        from unittest.mock import patch  # noqa: PLC0415
+        from datetime import UTC, datetime
+        from unittest.mock import patch
 
         viewer = {
-            "account_id": "7", "name": "Viewer", "email": "", "status": "suspended",
-            "last_activity": datetime(2026, 12, 1, tzinfo=UTC), "profiles": [],
-            "profile_id": "p1", "profile": "Viewer", "group": "Familie", "group_id": "3",
+            "account_id": "7",
+            "name": "Viewer",
+            "email": "",
+            "status": "suspended",
+            "last_activity": datetime(2026, 12, 1, tzinfo=UTC),
+            "profiles": [],
+            "profile_id": "p1",
+            "profile": "Viewer",
+            "group": "Familie",
+            "group_id": "3",
         }
         stranger = {
-            "account_id": "9", "name": "Stranger", "email": "s@x.dk", "status": "active",
+            "account_id": "9",
+            "name": "Stranger",
+            "email": "s@x.dk",
+            "status": "active",
             "last_activity": None,
-            "profiles": [{"profile_id": "p9", "profile": "S", "group": "Venner", "group_id": "4"}],
+            "profiles": [
+                {"profile_id": "p9", "profile": "S", "group": "Venner", "group_id": "4"}
+            ],
         }
         overview = {
             "by_profile": {"p1": viewer},
-            "people": [{**viewer, "profiles": [{"profile_id": "p1", "profile": "Viewer", "group": "Familie", "group_id": "3"}]}, stranger],
-            "invitations": [{"email": "new@x.dk", "created_at": None, "expires_at": None, "invited_by": "boss"}],
+            "people": [
+                {
+                    **viewer,
+                    "profiles": [
+                        {
+                            "profile_id": "p1",
+                            "profile": "Viewer",
+                            "group": "Familie",
+                            "group_id": "3",
+                        }
+                    ],
+                },
+                stranger,
+            ],
+            "invitations": [
+                {
+                    "email": "new@x.dk",
+                    "created_at": None,
+                    "expires_at": None,
+                    "invited_by": "boss",
+                }
+            ],
         }
         with patch("integrations.silo_org.people_overview", return_value=overview):
             page = self.client.get("/admin/brugere/konti/").content.decode()
@@ -458,7 +494,7 @@ class UsersViewTests(TestCase):
 
     def test_page_works_without_silo(self):
         """No saved Silo login: the page shows SiloTrack's own data only."""
-        from unittest.mock import patch  # noqa: PLC0415
+        from unittest.mock import patch
 
         with patch("integrations.silo_org.people_overview", return_value=None):
             page = self.client.get("/admin/brugere/konti/")

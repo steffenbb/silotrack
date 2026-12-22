@@ -7,7 +7,6 @@ with an average runtime, so hours are shown as an estimate ("ca.").
 
 import re
 from collections import Counter
-from datetime import date
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
@@ -21,14 +20,26 @@ MOVIE_MINUTES = 110
 EPISODE_MINUTES = 45
 CACHE_SECONDS = 6 * 60 * 60
 MONTHS = [
-    pgettext_lazy("month", "jan"), pgettext_lazy("month", "feb"), pgettext_lazy("month", "mar"),
-    pgettext_lazy("month", "apr"), pgettext_lazy("month", "maj"), pgettext_lazy("month", "jun"),
-    pgettext_lazy("month", "jul"), pgettext_lazy("month", "aug"), pgettext_lazy("month", "sep"),
-    pgettext_lazy("month", "okt"), pgettext_lazy("month", "nov"), pgettext_lazy("month", "dec"),
+    pgettext_lazy("month", "jan"),
+    pgettext_lazy("month", "feb"),
+    pgettext_lazy("month", "mar"),
+    pgettext_lazy("month", "apr"),
+    pgettext_lazy("month", "maj"),
+    pgettext_lazy("month", "jun"),
+    pgettext_lazy("month", "jul"),
+    pgettext_lazy("month", "aug"),
+    pgettext_lazy("month", "sep"),
+    pgettext_lazy("month", "okt"),
+    pgettext_lazy("month", "nov"),
+    pgettext_lazy("month", "dec"),
 ]
 WEEKDAYS = [
-    pgettext_lazy("weekday", "mandag"), pgettext_lazy("weekday", "tirsdag"), pgettext_lazy("weekday", "onsdag"),
-    pgettext_lazy("weekday", "torsdag"), pgettext_lazy("weekday", "fredag"), pgettext_lazy("weekday", "lørdag"),
+    pgettext_lazy("weekday", "mandag"),
+    pgettext_lazy("weekday", "tirsdag"),
+    pgettext_lazy("weekday", "onsdag"),
+    pgettext_lazy("weekday", "torsdag"),
+    pgettext_lazy("weekday", "fredag"),
+    pgettext_lazy("weekday", "lørdag"),
     pgettext_lazy("weekday", "søndag"),
 ]
 DANISH_HINTS = ("denmark", "danmark", "danish", "dansk")
@@ -77,7 +88,12 @@ def _is_danish(metadata):
 
 def years_with_history(user):
     """Years the user has watched something in, newest first."""
-    years = {d.year for d in Movie.objects.filter(user=user, end_date__isnull=False).dates("end_date", "year")}
+    years = {
+        d.year
+        for d in Movie.objects.filter(user=user, end_date__isnull=False).dates(
+            "end_date", "year"
+        )
+    }
     years |= {
         d.year
         for d in Episode.objects.filter(
@@ -88,7 +104,7 @@ def years_with_history(user):
     return sorted(years, reverse=True)
 
 
-def build(user, year):  # noqa: C901, PLR0915
+def build(user, year):
     """Return the user's Wrapped numbers for a year (cached for hours)."""
     key = f"wrapped-{user.id}-{year}"
     cached = cache.get(key)
@@ -141,7 +157,9 @@ def build(user, year):  # noqa: C901, PLR0915
     meta_by_pair = _metadata_many(meta_pairs)
 
     for movie in movies:
-        metadata = meta_by_pair.get((MediaTypes.MOVIE.value, str(movie.item.media_id)), {})
+        metadata = meta_by_pair.get(
+            (MediaTypes.MOVIE.value, str(movie.item.media_id)), {}
+        )
         runtime = _minutes((metadata.get("details") or {}).get("runtime"))
         if runtime is None:
             estimated = True
@@ -160,13 +178,17 @@ def build(user, year):  # noqa: C901, PLR0915
 
     for tv_id, tv_item in series_items.items():
         metadata = meta_by_pair.get((MediaTypes.TV.value, str(tv_item.media_id)), {})
-        genres.update({genre: series_counts[tv_id] for genre in metadata.get("genres") or []})
+        genres.update(dict.fromkeys(metadata.get("genres") or [], series_counts[tv_id]))
         if metadata:
             titles_counted += 1
             danish += _is_danish(metadata)
 
     top_series = [
-        {"title": series_items[tv_id].title, "image": series_items[tv_id].image, "count": count}
+        {
+            "title": series_items[tv_id].title,
+            "image": series_items[tv_id].image,
+            "count": count,
+        }
         for tv_id, count in series_counts.most_common(5)
     ]
     rated_movies = sorted(
@@ -181,9 +203,13 @@ def build(user, year):  # noqa: C901, PLR0915
             continue
         seen_ids.add(movie.item_id)
         top_movies.append(
-            {"title": movie.item.title, "image": movie.item.image, "score": movie.score},
+            {
+                "title": movie.item.title,
+                "image": movie.item.image,
+                "score": movie.score,
+            },
         )
-        if len(top_movies) == 5:  # noqa: PLR2004
+        if len(top_movies) == 5:
             break
 
     busiest = per_day.most_common(1)
@@ -212,14 +238,22 @@ def build(user, year):  # noqa: C901, PLR0915
         "top_series": top_series,
         "top_movies": top_movies,
         "top_genres": [name for name, _count in genres.most_common(3)],
-        "danish_percent": round(100 * danish / titles_counted) if titles_counted else None,
-        "per_month": [{"label": MONTHS[i], "count": c} for i, c in enumerate(per_month)],
+        "danish_percent": round(100 * danish / titles_counted)
+        if titles_counted
+        else None,
+        "per_month": [
+            {"label": MONTHS[i], "count": c} for i, c in enumerate(per_month)
+        ],
         "month_max": max(per_month) or 1,
         "best_month": MONTHS[per_month.index(max(per_month))] if total else "",
-        "favourite_weekday": WEEKDAYS[per_weekday.index(max(per_weekday))] if total else "",
+        "favourite_weekday": WEEKDAYS[per_weekday.index(max(per_weekday))]
+        if total
+        else "",
         "busiest_day": busiest[0][0] if busiest else None,
         "busiest_count": busiest[0][1] if busiest else 0,
-        "binge_title": series_items[longest_binge[0][0][1]].title if longest_binge else "",
+        "binge_title": series_items[longest_binge[0][0][1]].title
+        if longest_binge
+        else "",
         "binge_count": longest_binge[0][1] if longest_binge else 0,
         "binge_day": longest_binge[0][0][0] if longest_binge else None,
         "watched_days": watched_days,
@@ -236,7 +270,7 @@ def build(user, year):  # noqa: C901, PLR0915
 
 
 def _yearly_phases(user, year, *, movies=None, episodes=None):
-    from app import phases  # noqa: PLC0415
+    from app import phases
 
     return phases.yearly_phases(user, year, movies=movies, episodes=episodes)
 
@@ -281,7 +315,7 @@ def _percentile(user, start, end, total):
         cached_counts = (dict(counts), active_users)
         cache.set(cache_key, cached_counts, PERCENTILE_CACHE_SECONDS)
     counts, active_users = cached_counts
-    if active_users < 3:  # noqa: PLR2004
+    if active_users < 3:
         return None
     below = sum(1 for uid, n in counts.items() if uid != user.id and n < total)
     below += max(0, active_users - len(counts))  # Users who watched nothing
@@ -290,5 +324,5 @@ def _percentile(user, start, end, total):
 
 def default_year():
     """The year Wrapped shows: this year from December, else last year."""
-    today = date.today()
-    return today.year if today.month == 12 else today.year - 1  # noqa: PLR2004
+    today = timezone.localdate()
+    return today.year if today.month == 12 else today.year - 1

@@ -37,10 +37,15 @@ def _drop_rebuilt(path):
     """Empty the tables the server fills again by itself, then make the file small."""
     copy = sqlite3.connect(path)
     try:
-        present = {row[0] for row in copy.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+        present = {
+            row[0]
+            for row in copy.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            )
+        }
         for table in REBUILT_TABLES:
             if table in present:
-                copy.execute(f'DELETE FROM "{table}"')  # noqa: S608 - our own names
+                copy.execute(f'DELETE FROM "{table}"')
         copy.commit()
         copy.execute("VACUUM")
     finally:
@@ -49,7 +54,7 @@ def _drop_rebuilt(path):
 
 def _stream_and_delete(path, workdir):
     try:
-        with open(path, "rb") as backup:  # noqa: PTH123
+        with open(path, "rb") as backup:
             while chunk := backup.read(CHUNK):
                 yield chunk
     finally:
@@ -68,7 +73,7 @@ def _has_backup_token(request):
 class BackupTokenOrAdmin(BasePermission):
     """The nightly backup's own key, or an admin's API token."""
 
-    def has_permission(self, request, view):  # noqa: ARG002
+    def has_permission(self, request, view):
         """Allow the backup key or a staff user."""
         return _has_backup_token(request) or IsAdminUser().has_permission(request, view)
 
@@ -96,11 +101,13 @@ class BackupView(drf_views.APIView):
         core = request.query_params.get("scope") == "core"
         database = settings.DATABASES["default"]
         if "sqlite3" not in database["ENGINE"]:
-            return Response({"detail": "Only SQLite databases are backed up here."}, status=501)
+            return Response(
+                {"detail": "Only SQLite databases are backed up here."}, status=501
+            )
 
         workdir = tempfile.mkdtemp(prefix="th-backup-")
-        copy_path = os.path.join(workdir, "db.sqlite3")  # noqa: PTH118
-        gz_path = os.path.join(workdir, "db.sqlite3.gz")  # noqa: PTH118
+        copy_path = os.path.join(workdir, "db.sqlite3")
+        gz_path = os.path.join(workdir, "db.sqlite3.gz")
         try:
             # VACUUM INTO writes a consistent, compact copy: space freed by
             # deleted rows is left out, so the backup stays small
@@ -111,9 +118,9 @@ class BackupView(drf_views.APIView):
                 source.close()
             if core:
                 _drop_rebuilt(copy_path)
-            with open(copy_path, "rb") as raw, gzip.open(gz_path, "wb", 6) as packed:  # noqa: PTH123
+            with open(copy_path, "rb") as raw, gzip.open(gz_path, "wb", 6) as packed:
                 shutil.copyfileobj(raw, packed, CHUNK)
-            os.remove(copy_path)  # noqa: PTH107
+            os.remove(copy_path)
         except Exception:
             shutil.rmtree(workdir, ignore_errors=True)
             raise
@@ -124,13 +131,13 @@ class BackupView(drf_views.APIView):
             content_type="application/gzip",
         )
         response["Content-Disposition"] = f'attachment; filename="{name}"'
-        response["Content-Length"] = str(os.path.getsize(gz_path))  # noqa: PTH202
+        response["Content-Length"] = str(os.path.getsize(gz_path))
         response["Cache-Control"] = "no-store"
         response["X-Backup-Scope"] = "core" if core else "full"
-        from integrations import silo_health  # noqa: PLC0415
+        from integrations import silo_health
 
         silo_health.record_backup(
-            os.path.getsize(gz_path),  # noqa: PTH202
+            os.path.getsize(gz_path),
             "backup-nøgle" if _has_backup_token(request) else request.user.username,
         )
         return response

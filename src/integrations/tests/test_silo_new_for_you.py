@@ -2,7 +2,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.test import TestCase, override_settings
+from django.test import override_settings
 
 from app.models import Item, MediaTypes, Movie, Status
 from app.tests.danish import DanishTestCase
@@ -43,7 +43,7 @@ class FakeSilo:
         self.catalog = catalog
         self.asked = []
 
-    def __call__(self, method, url, **kwargs):  # noqa: ARG002
+    def __call__(self, method, url, **kwargs):
         """Answer one request."""
         path = url.removeprefix(f"{SILO}/api/v2")
         self.asked.append((path, kwargs.get("params") or {}))
@@ -65,7 +65,9 @@ class NewForYouTests(DanishTestCase):
     def setUp(self):
         """A connected user who hated The Notebook."""
         cache.clear()
-        self.user = get_user_model().objects.create_user(username="viewer", password="x")  # noqa: S106
+        self.user = get_user_model().objects.create_user(
+            username="viewer", password="x"
+        )
         self.user.silo_api_key = helpers.encrypt("sa_key")
         self.user.silo_profile_id = "p1"
         self.user.save()
@@ -76,7 +78,9 @@ class NewForYouTests(DanishTestCase):
             title="The Notebook",
             image="x",
         )
-        Movie.objects.create(user=self.user, item=item, score=2, status=Status.COMPLETED.value)
+        Movie.objects.create(
+            user=self.user, item=item, score=2, status=Status.COMPLETED.value
+        )
 
     def run_with(self, added, history=HISTORY):
         """Build the cards with a fake Silo."""
@@ -90,7 +94,14 @@ class NewForYouTests(DanishTestCase):
             card("doc", "movie", ["Documentary"], "1", rating_tmdb=9),
             card("love", "movie", ["Romance"], "2", rating_tmdb=8),
             card("mindhunter", "series", ["Crime", "Drama"], "3", rating_tmdb=8),
-            card("mystic", "movie", ["Mystery"], "4", rating_tmdb=7, title="I&#x27;m Mystic"),
+            card(
+                "mystic",
+                "movie",
+                ["Mystery"],
+                "4",
+                rating_tmdb=7,
+                title="I&#x27;m Mystic",
+            ),
             card("newep", "episode", ["Crime"], "5"),
         ]
         cards, fake = self.run_with(added)
@@ -106,28 +117,44 @@ class NewForYouTests(DanishTestCase):
 
     def test_the_catalog_is_read_when_the_key_may_not_read_recently_added(self):
         """Newest first, within the window, without watched or unwanted titles."""
-        from datetime import timedelta  # noqa: PLC0415
+        from datetime import timedelta
 
-        from django.utils import timezone  # noqa: PLC0415
+        from django.utils import timezone
 
         new = (timezone.now() - timedelta(days=2)).isoformat()
         old = (timezone.now() - timedelta(days=40)).isoformat()
         catalog = [
             card("mindhunter", "series", ["Crime"], "3", added_at=new),
-            card("seen", "movie", ["Crime"], "6", added_at=new, user_state={"played": True}),
-            card("nope", "movie", ["Crime"], "7", added_at=new, user_state={"not_interested": True}),
+            card(
+                "seen",
+                "movie",
+                ["Crime"],
+                "6",
+                added_at=new,
+                user_state={"played": True},
+            ),
+            card(
+                "nope",
+                "movie",
+                ["Crime"],
+                "7",
+                added_at=new,
+                user_state={"not_interested": True},
+            ),
             card("old", "movie", ["Crime"], "8", added_at=old),
         ]
         fake = FakeSilo(HISTORY, [], catalog)
         with patch("integrations.silo.requests.request", side_effect=fake):
             cards = silo_new_for_you.new_for_you(self.user)
-            cache.delete("silo-new-for-you-%s-14-10" % self.user.id)
+            cache.delete(f"silo-new-for-you-{self.user.id}-14-10")
             silo_new_for_you.new_for_you(self.user)
         self.assertEqual([c["title"] for c in cards], ["Mindhunter"])
-        params = [params for path, params in fake.asked if path == "/catalog"][0]
+        params = next(params for path, params in fake.asked if path == "/catalog")
         self.assertEqual(params["sort"], "-added_at")
         # The refusal is remembered: Silo is not asked again
-        refused = [path for path, _ in fake.asked if path == "/recommendations/recently-added"]
+        refused = [
+            path for path, _ in fake.asked if path == "/recommendations/recently-added"
+        ]
         self.assertEqual(len(refused), 1)
 
     def test_tracked_titles_are_left_out(self):
@@ -145,7 +172,9 @@ class NewForYouTests(DanishTestCase):
 
     def test_silo_errors_mean_no_row(self):
         """A Silo failure hides the row instead of breaking Home."""
-        with patch("integrations.silo.requests.request", return_value=response(500, {})):
+        with patch(
+            "integrations.silo.requests.request", return_value=response(500, {})
+        ):
             self.assertEqual(silo_new_for_you.new_for_you(self.user), [])
 
     def test_home_row(self):

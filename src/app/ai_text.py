@@ -22,7 +22,9 @@ RECAP_SECONDS = 180 * 24 * 60 * 60  # episode summaries do not change
 WHY_KEY = "ai-why-{lang}-{user}-{digest}"
 WHY_SECONDS = 7 * 24 * 60 * 60
 ROW_KEY = "ai-row-2-{lang}-{digest}"
-ROW_SECONDS = 120 * 24 * 60 * 60  # a row's heading means the same for everyone, for long
+ROW_SECONDS = (
+    120 * 24 * 60 * 60
+)  # a row's heading means the same for everyone, for long
 FAILED_SECONDS = 60 * 60  # an answer that failed is not asked again for an hour
 EPISODE_CHARS = 400
 NAME_KEY = "ai-taste-name-3-{lang}-{digest}"
@@ -34,7 +36,8 @@ NAME_NEURONS = 80  # about what one name costs (Mistral Small, ~1500 tokens in)
 NAME_WORDS = (2, 7)
 # Empty words the model reaches for despite being asked not to (they say nothing about a group)
 NAME_FILLER = re.compile(
-    r"^(eventyrlig\w*|spændende|fantastisk\w*|episk\w*|adventurous|exciting|amazing|epic)$", re.IGNORECASE,
+    r"^(eventyrlig\w*|spændende|fantastisk\w*|episk\w*|adventurous|exciting|amazing|epic)$",
+    re.IGNORECASE,
 )
 # Names are written only in background work (the Opdag snapshot, the Silo rows):
 # a page shows one when it is written, and the plain heading until then
@@ -51,7 +54,7 @@ SYSTEM = {
 
 def model():
     """The model for these texts (the one that wrote the best Danish in the comparison)."""
-    from integrations import workers_ai  # noqa: PLC0415
+    from integrations import workers_ai
 
     return workers_ai.TEXT_MODEL
 
@@ -62,17 +65,19 @@ def _language():
 
 
 def _clean(text):
-    text = re.sub(r"<think>.*?</think>", "", text or "", flags=re.S)
+    text = re.sub(r"<think>.*?</think>", "", text or "", flags=re.DOTALL)
     return text.strip().strip('"').strip()
 
 
 def _write(prompt, max_tokens, lang):
-    from integrations import workers_ai  # noqa: PLC0415
+    from integrations import workers_ai
 
     if not workers_ai.can_ask():
         return None
     try:
-        answer, _usage = workers_ai.ask(model(), SYSTEM[lang], prompt, max_tokens=max_tokens, feature="text")
+        answer, _usage = workers_ai.ask(
+            model(), SYSTEM[lang], prompt, max_tokens=max_tokens, feature="text"
+        )
     except workers_ai.Unavailable as error:
         logger.info("Text not written: %s", error)
         return None
@@ -81,10 +86,13 @@ def _write(prompt, max_tokens, lang):
 
 def episodes(tmdb_id, season):
     """[(number, name, overview)] of a season from TMDB (cached by the provider)."""
-    from app.providers import tmdb  # noqa: PLC0415
+    from app.providers import tmdb
 
     data = tmdb.tv_with_seasons(tmdb_id, [season]).get(f"season/{season}") or {}
-    return [(e.get("episode_number"), e.get("name") or "", e.get("overview") or "") for e in data.get("episodes") or []]
+    return [
+        (e.get("episode_number"), e.get("name") or "", e.get("overview") or "")
+        for e in data.get("episodes") or []
+    ]
 
 
 def recap(tmdb_id, season, upto, series_title=""):
@@ -102,7 +110,9 @@ def recap(tmdb_id, season, upto, series_title=""):
     if not shown:
         cache.set(key, "", FAILED_SECONDS)
         return None
-    lines = "\n".join(f"Episode {n} ({name}): {text[:EPISODE_CHARS]}" for n, name, text in shown)
+    lines = "\n".join(
+        f"Episode {n} ({name}): {text[:EPISODE_CHARS]}" for n, name, text in shown
+    )
     if lang == "da":
         prompt = (
             f"Skriv på dansk en kort opsummering (3-5 sætninger) af hvad der er sket i {series_title or 'serien'} "
@@ -129,9 +139,15 @@ def why_sentence(user, title, why):
     if why.get("also"):
         facts.append(f"People who liked {why['also'].title} also liked it.")
     if why.get("points"):
-        facts.append("It has what they usually like: " + ", ".join(str(p) for p in why["points"]) + ".")
+        facts.append(
+            "It has what they usually like: "
+            + ", ".join(str(p) for p in why["points"])
+            + "."
+        )
     if why.get("friends"):
-        facts.append(f"Friends {', '.join(why['friends']['names'])} rated it {why['friends']['avg']} of 10.")
+        facts.append(
+            f"Friends {', '.join(why['friends']['names'])} rated it {why['friends']['avg']} of 10."
+        )
     if not facts:
         return None
     overview = (getattr(title, "overview", "") or "")[:500]
@@ -212,14 +228,18 @@ def background():
 def _valid_name(text, titles):
     """The model's heading cleaned up, or None when it is not a short heading of its own."""
     line = (text or "").strip().splitlines()[0] if (text or "").strip() else ""
-    line = re.sub(r"^(overskrift|heading|titel|title)\s*:\s*", "", line, flags=re.I)
+    line = re.sub(
+        r"^(overskrift|heading|titel|title)\s*:\s*", "", line, flags=re.IGNORECASE
+    )
     line = line.strip().strip("\"'«»“”*").rstrip(".!:").strip()
-    line = " ".join(w for w in line.split() if not NAME_FILLER.match(w))  # "Eventyrlige animationer" -> "Animationer"
+    line = " ".join(
+        w for w in line.split() if not NAME_FILLER.match(w)
+    )  # "Eventyrlige animationer" -> "Animationer"
     words = line.split()
     if not (NAME_WORDS[0] <= len(words) <= NAME_WORDS[1]) or len(line) > NAME_CHARS:
         return None
     lowered = line.lower()
-    if any(len(t.title) > 3 and t.title.lower() in lowered for t in titles):  # noqa: PLR2004
+    if any(len(t.title) > 3 and t.title.lower() in lowered for t in titles):
         return None  # a heading of its own, not a title of the group
     return line[0].upper() + line[1:]
 
@@ -234,15 +254,20 @@ def taste_name(titles, *, row=(), write=None, traits=()):
     traits: what most of the titles share (tag names, from discover_more.group_tags).
     """
     titles = [t for t in titles if t is not None][:NAME_TITLES]
-    if len(titles) < 3:  # noqa: PLR2004
+    if len(titles) < 3:
         return None
     lang = _language()
-    digest = hashlib.sha1("|".join(sorted(t.content_id for t in titles)).encode()).hexdigest()[:16]  # noqa: S324
+    digest = hashlib.sha1(
+        "|".join(sorted(t.content_id for t in titles)).encode(),
+        usedforsecurity=False,
+    ).hexdigest()[:16]
     key = NAME_KEY.format(lang=lang, digest=digest)
     found = cache.get(key)
     if found is not None or not (BACKGROUND.get() if write is None else write):
-        return (found and _valid_name(found, titles)) or None  # cleaned again: names kept from before a rule
-    from integrations import workers_ai  # noqa: PLC0415
+        return (
+            found and _valid_name(found, titles)
+        ) or None  # cleaned again: names kept from before a rule
+    from integrations import workers_ai
 
     if workers_ai.background_left() < NAME_NEURONS:
         return None  # the day's background share is spent: the plain heading, a name another day
@@ -259,9 +284,17 @@ def taste_name(titles, *, row=(), write=None, traits=()):
 
     if lang == "da":
         prompt = (
-            "En bruger har set og kunnet lide disse film og serier, som hører sammen:\n" + lines(liked) + "\n\n"
+            "En bruger har set og kunnet lide disse film og serier, som hører sammen:\n"
+            + lines(liked)
+            + "\n\n"
             + ("Under overskriften foreslår vi:\n" + lines(row) + "\n\n" if row else "")
-            + ("Det de fleste af titlerne har tilfælles: " + ", ".join(traits) + ".\n\n" if traits else "")
+            + (
+                "Det de fleste af titlerne har tilfælles: "
+                + ", ".join(traits)
+                + ".\n\n"
+                if traits
+                else ""
+            )
             + "Giv rækken en kort, præcis overskrift på korrekt, naturligt dansk (2-6 ord) til en "
             "streamingapp, i stil med «Mørke nordiske krimier» eller «Skæve komedier om familier». "
             "Beskriv hvad titlerne har tilfælles: genre, stemning, emne eller sted. Overskriften skal passe "
@@ -271,9 +304,15 @@ def taste_name(titles, *, row=(), write=None, traits=()):
         )
     else:
         prompt = (
-            "A user watched and liked these films and series, which belong together:\n" + lines(liked) + "\n\n"
+            "A user watched and liked these films and series, which belong together:\n"
+            + lines(liked)
+            + "\n\n"
             + ("Under the heading we suggest:\n" + lines(row) + "\n\n" if row else "")
-            + ("What most of the titles share: " + ", ".join(traits) + ".\n\n" if traits else "")
+            + (
+                "What most of the titles share: " + ", ".join(traits) + ".\n\n"
+                if traits
+                else ""
+            )
             + "Give the row a short, precise heading (2-6 words) for a streaming app, like "
             "“Dark Nordic crime” or “Quirky family comedies”. Say what the titles have in common: genre, "
             "mood, subject or place. The heading must fit most of the suggestions, not only some of "

@@ -52,7 +52,9 @@ class MediaDetailsViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "app/media_details.html")
         # Not tracked yet: the Planlagt / huskeliste button is offered
-        self.assertEqual(response.context["plan_button"], {"planned": False, "silo": False})
+        self.assertEqual(
+            response.context["plan_button"], {"planned": False, "silo": False}
+        )
         self.assertContains(response, 'id="title-plan"')
 
         self.assertIn("media", response.context)

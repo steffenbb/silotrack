@@ -26,7 +26,8 @@ def send_releases():
         get_user_model()
         .objects.filter(
             # Apprise links, or the installed app's push notifications
-            ~Q(notification_urls="") | Q(push_subscriptions__isnull=False, push_episodes=True),
+            ~Q(notification_urls="")
+            | Q(push_subscriptions__isnull=False, push_episodes=True),
             release_notifications_enabled=True,
         )
         .distinct()
@@ -415,7 +416,7 @@ def deliver_notifications(user_releases, users, title, *, push=False):
 
 def push_releases(user, releases):
     """Tell the user's installed app about new episodes and releases."""
-    from users import push as web_push  # noqa: PLC0415
+    from users import push as web_push
 
     with translation.override(user.ui_language):
         names = [str(event) for event in releases]
@@ -424,7 +425,7 @@ def push_releases(user, releases):
         else:
             title = _("%(count)s nye udgivelser") % {"count": len(names)}
             body = ", ".join(names[:3])
-            if len(names) > 3:  # noqa: PLR2004
+            if len(names) > 3:
                 body += " " + _("og %(count)s mere") % {"count": len(names) - 3}
     web_push.notify(user, "episodes", title, body, "/")
 

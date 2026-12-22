@@ -155,7 +155,7 @@ class ImportHowLongToBeatSearch(TestCase):
         """The real search signature accepts the preference from the importer."""
         user = get_user_model().objects.create_user(
             username="test",
-            password="12345",  # noqa: S106
+            password="12345",
             show_adult_titles=False,
         )
         mock_search.return_value = {"results": [{"media_id": "1"}]}

@@ -32,21 +32,36 @@ class MoreRowsTests(DanishTestCase):
         seen = discover.context(self.user).seen
         self.assertFalse({(t.media_type, t.tmdb_id) for t in self.titles(ids)} & seen)
         sunday = timezone.make_aware(timezone.datetime(2026, 12, 13, 16, 0))
-        self.assertEqual(silo_rows_more.occasion(self.user, now=sunday)[0], "Søndagshygge")
+        self.assertEqual(
+            silo_rows_more.occasion(self.user, now=sunday)[0], "Søndagshygge"
+        )
         tuesday = timezone.make_aware(timezone.datetime(2026, 12, 8, 16, 0))
-        self.assertEqual(silo_rows_more.occasion(self.user, now=tuesday)[0], "Kort og godt til en hverdagsaften")
+        self.assertEqual(
+            silo_rows_more.occasion(self.user, now=tuesday)[0],
+            "Kort og godt til en hverdagsaften",
+        )
 
     def test_the_hour_decides_the_row_too(self):
         def at(day, hour):
             return timezone.make_aware(timezone.datetime(2026, 12, day, hour, 0))
 
-        self.assertIs(silo_rows_more.occasion_for(at(8, 10)), silo_rows_more.DAYTIME)  # Tuesday morning
+        self.assertIs(
+            silo_rows_more.occasion_for(at(8, 10)), silo_rows_more.DAYTIME
+        )  # Tuesday morning
         self.assertIs(silo_rows_more.occasion_for(at(8, 23)), silo_rows_more.LATE)
         self.assertIs(silo_rows_more.occasion_for(at(9, 2)), silo_rows_more.LATE)
-        self.assertIs(silo_rows_more.occasion_for(at(12, 9)), silo_rows_more.WEEKEND_MORNING)  # Saturday
-        self.assertIs(silo_rows_more.occasion_for(at(12, 19)), silo_rows_more.OCCASIONS[5])
-        self.assertIs(silo_rows_more.occasion_for(at(11, 14)), silo_rows_more.DAYTIME)  # Friday afternoon
-        self.assertIs(silo_rows_more.occasion_for(at(11, 15)), silo_rows_more.OCCASIONS[4])
+        self.assertIs(
+            silo_rows_more.occasion_for(at(12, 9)), silo_rows_more.WEEKEND_MORNING
+        )  # Saturday
+        self.assertIs(
+            silo_rows_more.occasion_for(at(12, 19)), silo_rows_more.OCCASIONS[5]
+        )
+        self.assertIs(
+            silo_rows_more.occasion_for(at(11, 14)), silo_rows_more.DAYTIME
+        )  # Friday afternoon
+        self.assertIs(
+            silo_rows_more.occasion_for(at(11, 15)), silo_rows_more.OCCASIONS[4]
+        )
         # Too few titles for the hour's row: the evening's own row
         name, _ids = silo_rows_more.occasion(self.user, now=at(8, 10))
         self.assertIn(name, ("Et afsnit eller to", "Kort og godt til en hverdagsaften"))
@@ -57,16 +72,22 @@ class MoreRowsTests(DanishTestCase):
             self.assertIn("nervepirrende", where)
             self.assertIn("nervepirrende", order)
             where, order = silo_rows_more._occasion_sql(silo_rows_more.OCCASIONS[4])
-            self.assertNotIn("title_tags", where)  # Friday's rule stays; its tags only come first
+            self.assertNotIn(
+                "title_tags", where
+            )  # Friday's rule stays; its tags only come first
             self.assertIn("hyggelig", order)
             where, _order = silo_rows_more._occasion_sql(silo_rows_more.OCCASIONS[1])
             self.assertIn("NOT IN", where)
-        self.assertEqual(silo_rows_more._occasion_sql(silo_rows_more.LATE)[1], "s.exact DESC")
+        self.assertEqual(
+            silo_rows_more._occasion_sql(silo_rows_more.LATE)[1], "s.exact DESC"
+        )
 
     def test_the_evening_row_leaves_out_what_other_rows_show(self):
         friday = timezone.make_aware(timezone.datetime(2026, 12, 11, 16, 0))
         _name, ids = silo_rows_more.occasion(self.user, now=friday)
-        _name, rest = silo_rows_more.occasion(self.user, now=friday, skip={ids[0]}, media_type="movie")
+        _name, rest = silo_rows_more.occasion(
+            self.user, now=friday, skip={ids[0]}, media_type="movie"
+        )
         self.assertNotIn(ids[0], rest)
         self.assertEqual(rest, ids[1:])
 
@@ -75,11 +96,17 @@ class MoreRowsTests(DanishTestCase):
 
         for tmdb_id, days in (("5", 40), ("10", 2)):  # 10 is still being watched
             item = Item.objects.create(
-                media_id=tmdb_id, source=Sources.TMDB.value, media_type=MediaTypes.TV.value, title=f"Titel {tmdb_id}",
+                media_id=tmdb_id,
+                source=Sources.TMDB.value,
+                media_type=MediaTypes.TV.value,
+                title=f"Titel {tmdb_id}",
             )
-            tv = TV.objects.create(item=item, user=self.user, status=Status.IN_PROGRESS.value)
+            tv = TV.objects.create(
+                item=item, user=self.user, status=Status.IN_PROGRESS.value
+            )
             TV.objects.filter(pk=tv.pk).update(
-                status=Status.IN_PROGRESS.value, created_at=timezone.now() - timezone.timedelta(days=days),
+                status=Status.IN_PROGRESS.value,
+                created_at=timezone.now() - timezone.timedelta(days=days),
             )
         name, ids = silo_rows_more.unfinished(self.user)
         self.assertEqual(name, "Du nåede ikke at se dem færdig")
@@ -99,7 +126,9 @@ class MoreRowsTests(DanishTestCase):
         director = silo_rows_more.person_row(self.user, "d", memo)
         self.assertTrue(director[0].startswith("Mere fra Instruktør"))
         # Someone the user follows has "Nyt fra folk du følger" instead
-        FollowedPerson.objects.create(user=self.user, person_id="700", name="Skuespiller")
+        FollowedPerson.objects.create(
+            user=self.user, person_id="700", name="Skuespiller"
+        )
         self.assertIsNone(silo_rows_more.person_row(self.user, "c"))
 
     def test_a_new_face_each_day_and_no_one_back_within_a_week(self):
@@ -116,14 +145,25 @@ class MoreRowsTests(DanishTestCase):
             patch.object(discover, "scored_titles", return_value=found),
         ):
             for day in range(1, 8):
-                with patch.object(timezone, "localdate", return_value=timezone.datetime(2026, 12, day).date()):
+                with patch.object(
+                    timezone,
+                    "localdate",
+                    return_value=timezone.datetime(2026, 12, day).date(),
+                ):
                     first = silo_rows_more.person_row(self.user, "c")[0]
-                    self.assertEqual(silo_rows_more.person_row(self.user, "c")[0], first)  # the same all day
+                    self.assertEqual(
+                        silo_rows_more.person_row(self.user, "c")[0], first
+                    )  # the same all day
                     shown.append(first)
         self.assertEqual(len(set(shown)), 7)
 
     def test_top_10_in_tmdb_order(self):
-        trending = [("tv", "5"), ("movie", "999"), ("movie", "3"), *[("movie", str(n)) for n in range(11, 30)]]
+        trending = [
+            ("tv", "5"),
+            ("movie", "999"),
+            ("movie", "3"),
+            *[("movie", str(n)) for n in range(11, 30)],
+        ]
         with patch.object(silo_rows_more, "trending", return_value=trending):
             name, ids = silo_rows_more.top10(self.user)
         self.assertEqual(name, "Top 10 i dag")
@@ -134,7 +174,10 @@ class MoreRowsTests(DanishTestCase):
         trending = [("movie", str(n)) for n in range(11, 30)]
         with (
             patch.object(silo_rows_more, "trending", return_value=trending),
-            patch("integrations.trakt.charts_now", return_value=[("movie", "3"), ("movie", "12")]),
+            patch(
+                "integrations.trakt.charts_now",
+                return_value=[("movie", "3"), ("movie", "12")],
+            ),
         ):
             _name, ids = silo_rows_more.top10(self.user)
         # On both lists beats first on one; Trakt's first comes in near the top
@@ -142,11 +185,18 @@ class MoreRowsTests(DanishTestCase):
         self.assertIn("m3", ids[:3])
 
     def test_fused_order(self):
-        self.assertEqual(silo_rows_more.fused(["a", "b", "c"], ["c", "d"]), ["c", "a", "b", "d"])
+        self.assertEqual(
+            silo_rows_more.fused(["a", "b", "c"], ["c", "d"]), ["c", "a", "b", "d"]
+        )
 
     def test_hot_titles_that_fit(self):
-        heat = {f"{'tv' if n % 5 == 0 else 'movie'}:{n}": 1 - n / 100 for n in range(1, 41)} | {"movie:999": 0.9}
-        with patch.object(discover, "hot_keys", return_value=heat), patch.object(silo_rows_more, "HOT_MIN_MATCH", 1):
+        heat = {
+            f"{'tv' if n % 5 == 0 else 'movie'}:{n}": 1 - n / 100 for n in range(1, 41)
+        } | {"movie:999": 0.9}
+        with (
+            patch.object(discover, "hot_keys", return_value=heat),
+            patch.object(silo_rows_more, "HOT_MIN_MATCH", 1),
+        ):
             name, ids = silo_rows_more.hot(self.user)
         self.assertEqual(name, "Hot lige nu til dig")
         self.assertTrue(set(ids) <= {f"m{n}" for n in range(1, 41)})
@@ -160,11 +210,19 @@ class HourWindowTests(DanishTestCase):
         def at(day, hour, minute=0):
             return timezone.make_aware(timezone.datetime(2026, 12, day, hour, minute))
 
-        self.assertEqual(silo_layout.hour_of_day(at(11, 23, 30)), (silo_layout.LATE, "fri"))
+        self.assertEqual(
+            silo_layout.hour_of_day(at(11, 23, 30)), (silo_layout.LATE, "fri")
+        )
         self.assertEqual(silo_layout.hour_of_day(at(12, 1)), (silo_layout.LATE, "fri"))
-        self.assertEqual(silo_layout.hour_of_day(at(12, 3)), (silo_layout.SMALL_HOURS, "sat"))
-        self.assertEqual(silo_layout.hour_of_day(at(12, 8)), (silo_layout.MORNING, "sat"))
-        self.assertEqual(silo_layout.hour_of_day(at(11, 20)), (silo_layout.PRIME, "fri"))
+        self.assertEqual(
+            silo_layout.hour_of_day(at(12, 3)), (silo_layout.SMALL_HOURS, "sat")
+        )
+        self.assertEqual(
+            silo_layout.hour_of_day(at(12, 8)), (silo_layout.MORNING, "sat")
+        )
+        self.assertEqual(
+            silo_layout.hour_of_day(at(11, 20)), (silo_layout.PRIME, "fri")
+        )
 
     def test_date_night_rises_in_prime_time(self):
         row = {"title": "Date night", "position": 5}
@@ -172,8 +230,13 @@ class HourWindowTests(DanishTestCase):
         friday_noon = timezone.make_aware(timezone.datetime(2026, 12, 11, 12, 0))
         other = [{"title": f"Tema {n}", "position": n} for n in range(8)]
         late = silo_layout.order([row, *other], now=friday_prime, seed="s")
-        early = silo_layout.order([dict(row), *[dict(o) for o in other]], now=friday_noon, seed="s")
-        rank = lambda rows: next(i for i, r in enumerate(rows) if r["title"] == "Date night")  # noqa: E731
+        early = silo_layout.order(
+            [dict(row), *[dict(o) for o in other]], now=friday_noon, seed="s"
+        )
+
+        def rank(rows):
+            return next(i for i, r in enumerate(rows) if r["title"] == "Date night")
+
         self.assertLess(rank(late), rank(early))
 
 
@@ -183,11 +246,19 @@ class LearnedOrderTests(DanishTestCase):
     def test_pooled_prior_and_position(self):
         from types import SimpleNamespace
 
-        new_row = SimpleNamespace(kind="gems", shown_recent=0.0, started_recent=0.0, started_count=0)
+        new_row = SimpleNamespace(
+            kind="gems", shown_recent=0.0, started_recent=0.0, started_count=0
+        )
         self.assertIsNone(silo_layout.started_rate(new_row, pooled={}))
-        self.assertAlmostEqual(silo_layout.started_rate(new_row, pooled={"gems": 0.1, "": 0.05}), 0.1)
-        self.assertAlmostEqual(silo_layout.started_rate(new_row, pooled={"": 0.05}), 0.05)
-        busy = SimpleNamespace(kind="movie.gems", shown_recent=80.0, started_recent=16.0, started_count=16)
+        self.assertAlmostEqual(
+            silo_layout.started_rate(new_row, pooled={"gems": 0.1, "": 0.05}), 0.1
+        )
+        self.assertAlmostEqual(
+            silo_layout.started_rate(new_row, pooled={"": 0.05}), 0.05
+        )
+        busy = SimpleNamespace(
+            kind="movie.gems", shown_recent=80.0, started_recent=16.0, started_count=16
+        )
         self.assertGreater(silo_layout.started_rate(busy, pooled={"gems": 0.05}), 0.15)
         self.assertEqual(silo_layout.looked_at(0), 1.0)
         self.assertAlmostEqual(silo_layout.looked_at(6), 0.5)
@@ -197,24 +268,53 @@ class LearnedOrderTests(DanishTestCase):
         from types import SimpleNamespace
 
         def link(shown, started):
-            return SimpleNamespace(shown_count=shown, started_count=started, shown_recent=shown, started_recent=started, kind="theme")
+            return SimpleNamespace(
+                shown_count=shown,
+                started_count=started,
+                shown_recent=shown,
+                started_recent=started,
+                kind="theme",
+            )
 
-        self.assertEqual(silo_layout.learned(link(10, 5), 0.05), 0)  # not shown enough yet
-        self.assertEqual(silo_layout.learned(link(100, 10), 0.05), silo_layout.LEARNED_POINTS)
-        self.assertEqual(silo_layout.learned(link(100, 0), 0.05), -silo_layout.LEARNED_POINTS)
+        self.assertEqual(
+            silo_layout.learned(link(10, 5), 0.05), 0
+        )  # not shown enough yet
+        self.assertEqual(
+            silo_layout.learned(link(100, 10), 0.05), silo_layout.LEARNED_POINTS
+        )
+        self.assertEqual(
+            silo_layout.learned(link(100, 0), 0.05), -silo_layout.LEARNED_POINTS
+        )
         self.assertEqual(silo_layout.learned(link(100, 6), 0.05), 2)
         self.assertEqual(silo_layout.learned(link(100, 5), 0.05), 0)
-        self.assertEqual(silo_layout.learned(link(100, 10), None), 6)  # no average yet: the plain threshold
+        self.assertEqual(
+            silo_layout.learned(link(100, 10), None), 6
+        )  # no average yet: the plain threshold
 
 
 class RetiredSiloRowsTests(DanishTestCase):
     """Silo's own rows that SiloTrack's rows do better leave the start screen."""
 
     def test_silo_rows_doing_what_ours_do(self):
-        self.assertTrue(silo_layout.retired({"section_type": "because_you_watched", "title": "Fordi du så Dune"}))
-        for title in ("Anbefalet til dig", "Dagens bedste match til dig", "Sæsonens udvalg", "Trender i hele verden"):
-            self.assertTrue(silo_layout.retired({"section_type": "x", "title": title}), title)
-        self.assertFalse(silo_layout.retired({"section_type": "continue_watching", "title": "Fortsæt med at se"}))
+        self.assertTrue(
+            silo_layout.retired(
+                {"section_type": "because_you_watched", "title": "Fordi du så Dune"}
+            )
+        )
+        for title in (
+            "Anbefalet til dig",
+            "Dagens bedste match til dig",
+            "Sæsonens udvalg",
+            "Trender i hele verden",
+        ):
+            self.assertTrue(
+                silo_layout.retired({"section_type": "x", "title": title}), title
+            )
+        self.assertFalse(
+            silo_layout.retired(
+                {"section_type": "continue_watching", "title": "Fortsæt med at se"}
+            )
+        )
 
 
 class NewForYouByModelTests(DanishTestCase):
@@ -230,17 +330,23 @@ class NewForYouByModelTests(DanishTestCase):
             patch.object(silo_new_for_you, "MODEL_MIN_HISTORY", 1),
         ):
             found = silo_new_for_you.from_model(self.user, days=100000, limit=50)
-            films = silo_new_for_you.from_model(self.user, days=100000, limit=50, media_type="movie")
+            films = silo_new_for_you.from_model(
+                self.user, days=100000, limit=50, media_type="movie"
+            )
             cards = silo_new_for_you.build(self.user, days=100000, limit=5)
         self.assertTrue(found)
         seen = discover.context(self.user).seen
         self.assertFalse({(t.media_type, t.tmdb_id) for t, _m in found} & seen)
         self.assertTrue(films)
         self.assertTrue(all(t.media_type == "movie" for t, _m in films))
-        self.assertEqual([c["content_id"] for c in cards], [t.content_id for t, _m in found[:5]])
+        self.assertEqual(
+            [c["content_id"] for c in cards], [t.content_id for t, _m in found[:5]]
+        )
         # Nothing new in the last day
         with patch.object(silo_new_for_you, "MODEL_MIN_HISTORY", 1):
-            self.assertEqual(silo_new_for_you.from_model(self.user, days=0, limit=5), [])
+            self.assertEqual(
+                silo_new_for_you.from_model(self.user, days=0, limit=5), []
+            )
 
     def test_too_little_history_falls_back(self):
         from integrations import silo_new_for_you
@@ -266,8 +372,13 @@ class ExtraRowsTests(DanishTestCase):
         # tmdb id n: released n days before 1 June 2026; 33 lies ahead
         return {
             key: {
-                "date": "2026-07-01" if key[1] == "33" else
-                (timezone.datetime(2026, 6, 1) - timezone.timedelta(days=int(key[1]))).date().isoformat(),
+                "date": "2026-07-01"
+                if key[1] == "33"
+                else (
+                    timezone.datetime(2026, 6, 1) - timezone.timedelta(days=int(key[1]))
+                )
+                .date()
+                .isoformat(),
                 "seasons": 1 if int(key[1]) % 10 == 0 else 3,
                 "episodes": 8 if int(key[1]) % 10 == 0 else 30,
                 "status": "Ended",
@@ -289,9 +400,13 @@ class ExtraRowsTests(DanishTestCase):
         self.assertEqual(name, "Danske film")
         titles = self.titles(ids)
         self.assertTrue(titles)
-        self.assertTrue(all(t.language == "da" and t.media_type == "movie" for t in titles))
+        self.assertTrue(
+            all(t.language == "da" and t.media_type == "movie" for t in titles)
+        )
         self.assertNotIn("m33", ids)  # not out yet
-        self.assertEqual([int(t.tmdb_id) for t in titles], sorted(int(t.tmdb_id) for t in titles))  # newest first
+        self.assertEqual(
+            [int(t.tmdb_id) for t in titles], sorted(int(t.tmdb_id) for t in titles)
+        )  # newest first
         self.assertEqual(released_name, "Senest udgivet")
         kinds = {t.media_type for t in self.titles(released)}
         self.assertEqual(kinds, {"movie", "tv"})  # films and series together
@@ -313,7 +428,9 @@ class ExtraRowsTests(DanishTestCase):
                 self.assertFalse({(t.media_type, t.tmdb_id) for t in titles} & seen)
             name, ids = silo_rows_extra.decade(self.user, "movie", 1980)
             self.assertEqual(name, "Film fra 80'erne til dig")
-            self.assertTrue(all(1980 <= (t.year or 0) <= 1989 for t in self.titles(ids)))
+            self.assertTrue(
+                all(1980 <= (t.year or 0) <= 1989 for t in self.titles(ids))
+            )
         name, ids = silo_rows_extra.docs(self.user, "movie")
         self.assertEqual(name, "Dokumentarer til dig")
         self.assertTrue(all("Documentary" in t.genres for t in self.titles(ids)))
@@ -322,19 +439,31 @@ class ExtraRowsTests(DanishTestCase):
         from app.models import Movie
         from integrations import silo_rows_extra
 
-        Movie.objects.filter(user=self.user).update(end_date=timezone.now() - timezone.timedelta(days=800))
+        Movie.objects.filter(user=self.user).update(
+            end_date=timezone.now() - timezone.timedelta(days=800)
+        )
         name, ids = silo_rows_extra.rewatch(self.user)
         self.assertEqual(name, "Se dem igen")
-        self.assertEqual(ids, ["m4", "m1", "m8"][: len(ids)])  # 9 first; 3 stars is left out
+        self.assertEqual(
+            ids, ["m4", "m1", "m8"][: len(ids)]
+        )  # 9 first; 3 stars is left out
         self.assertNotIn("m12", ids)
 
     def test_like_what_went_on_the_list(self):
         from app.models import Item, MediaTypes, Movie, Sources, Status
         from integrations import silo_rows_extra
 
-        item = Item.objects.create(media_id="7", source=Sources.TMDB.value, media_type=MediaTypes.MOVIE.value, title="Titel 7")
+        item = Item.objects.create(
+            media_id="7",
+            source=Sources.TMDB.value,
+            media_type=MediaTypes.MOVIE.value,
+            title="Titel 7",
+        )
         Movie.objects.create(item=item, user=self.user, status=Status.PLANNING.value)
-        with patch("app.taste_model.similar", return_value=[(f"m{n}", 1.0) for n in range(2, 30)]):
+        with patch(
+            "app.taste_model.similar",
+            return_value=[(f"m{n}", 1.0) for n in range(2, 30)],
+        ):
             rows = silo_rows_extra.listed_rows(self.user)
         self.assertEqual(rows[0][0], "Fordi du tilføjede Titel 7 til din liste")
         self.assertNotIn("m7", rows[0][1])
@@ -345,9 +474,13 @@ class ExtraRowsTests(DanishTestCase):
 
         with (
             patch.object(silo_rows_extra, "facts", side_effect=self.dated),
-            patch.object(silo_rows_extra, "_candidates", side_effect=lambda *a, **k: [
-                (t, 1.0) for t in self.titles([f"m{n}" for n in range(5, 41, 5)])
-            ]),
+            patch.object(
+                silo_rows_extra,
+                "_candidates",
+                side_effect=lambda *a, **k: [
+                    (t, 1.0) for t in self.titles([f"m{n}" for n in range(5, 41, 5)])
+                ],
+            ),
         ):
             binge = silo_rows_extra.binge(self.user)[1]
             mini = silo_rows_extra.mini(self.user)[1]

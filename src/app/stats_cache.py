@@ -47,12 +47,12 @@ def _user_id(instance):
         return user_id
     # An episode belongs to a season; use it only if it is already loaded,
     # so saving many episodes costs no extra queries
-    season = instance._state.fields_cache.get("related_season")  # noqa: SLF001
+    season = instance._state.fields_cache.get("related_season")
     return getattr(season, "user_id", None)
 
 
 def _changed(sender, instance, **kwargs):  # noqa: ARG001
-    from app import opdag_snapshot  # noqa: PLC0415
+    from app import opdag_snapshot
 
     user_id = _user_id(instance)
     forget(user_id)
@@ -61,9 +61,13 @@ def _changed(sender, instance, **kwargs):  # noqa: ARG001
 
 def connect():
     """Forget a user's numbers whenever one of their titles changes."""
-    from app.models import Episode, Media  # noqa: PLC0415
+    from app.models import Episode, Media
 
     for model in [Episode, *Media.__subclasses__()]:
         for sub in [model, *model.__subclasses__()]:
-            post_save.connect(_changed, sender=sub, dispatch_uid=f"stats-{sub.__name__}-save")
-            post_delete.connect(_changed, sender=sub, dispatch_uid=f"stats-{sub.__name__}-del")
+            post_save.connect(
+                _changed, sender=sub, dispatch_uid=f"stats-{sub.__name__}-save"
+            )
+            post_delete.connect(
+                _changed, sender=sub, dispatch_uid=f"stats-{sub.__name__}-del"
+            )

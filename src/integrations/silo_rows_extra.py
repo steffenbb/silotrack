@@ -34,7 +34,9 @@ FACTS_SECONDS = 21 * 24 * 60 * 60
 FACTS_MISSING_SECONDS = 2 * 24 * 60 * 60
 FACTS_FETCH = 160  # TMDB look-ups at most in one go (the rest come next sync)
 RELEASED_CANDIDATES = 160
-RELEASED_YEARS = 1  # "Senest udgivet" looks at titles from this year and this many before
+RELEASED_YEARS = (
+    1  # "Senest udgivet" looks at titles from this year and this many before
+)
 DANISH_CANDIDATES = 160
 REWATCH_SCORE = 8  # of 10
 REWATCH_AFTER = (730, 365)  # days since watched: two years, else one
@@ -56,11 +58,29 @@ DECADE_VOTES = {"movie": 300, "tv": 100}
 DOCS_VOTES = 30
 
 KEYWORD_ROWS = {
-    "truestory": ("based on true story", "based on a true story", "biography", "true crime"),
-    "books": ("based on novel or book", "based on young adult novel", "based on short story", "based on memoir or autobiography"),
+    "truestory": (
+        "based on true story",
+        "based on a true story",
+        "biography",
+        "true crime",
+    ),
+    "books": (
+        "based on novel or book",
+        "based on young adult novel",
+        "based on short story",
+        "based on memoir or autobiography",
+    ),
     "awards": (
-        "oscar winner", "academy award winner", "oscar (award)", "academy award", "palme d'or",
-        "golden globe winner", "cannes film festival", "golden lion", "golden bear", "bafta winner",
+        "oscar winner",
+        "academy award winner",
+        "oscar (award)",
+        "academy award",
+        "palme d'or",
+        "golden globe winner",
+        "cannes film festival",
+        "golden lion",
+        "golden bear",
+        "bafta winner",
     ),
 }
 
@@ -69,14 +89,24 @@ def _heading(kind, media_type):
     films, series = media_type == "movie", media_type == "tv"
     return {
         "released": _("Senest udgivet"),
-        "rewatch": _("Film du kan se igen") if films else _("Serier du kan se igen") if series else _("Se dem igen"),
+        "rewatch": _("Film du kan se igen")
+        if films
+        else _("Serier du kan se igen")
+        if series
+        else _("Se dem igen"),
         "truestory": (
-            _("Film baseret på en sand historie") if films
-            else _("Serier baseret på en sand historie") if series
+            _("Film baseret på en sand historie")
+            if films
+            else _("Serier baseret på en sand historie")
+            if series
             else _("Baseret på en sand historie")
         ),
         "books": (
-            _("Film baseret på en bog") if films else _("Serier baseret på en bog") if series else _("Baseret på en bog")
+            _("Film baseret på en bog")
+            if films
+            else _("Serier baseret på en bog")
+            if series
+            else _("Baseret på en bog")
         ),
         "awards": _("Prisvindende film") if films else _("Prisvindere"),
     }[kind]
@@ -91,7 +121,7 @@ def facts(keys):
     A film's date is its release; a series' its first episode. Titles TMDB
     does not answer for are left out.
     """
-    from app.providers import services, tmdb  # noqa: PLC0415
+    from app.providers import services, tmdb
 
     keys = list(dict.fromkeys(keys))
     cache_keys = {key: f"tmdb-facts-1-{key[0]}-{key[1]}" for key in keys}
@@ -107,28 +137,39 @@ def facts(keys):
             value = {}
             try:
                 answer = services.api_request(
-                    "tmdb", "GET", f"{tmdb.base_url}/{key[0]}/{key[1]}", params=tmdb.base_params,
+                    "tmdb",
+                    "GET",
+                    f"{tmdb.base_url}/{key[0]}/{key[1]}",
+                    params=tmdb.base_params,
                 )
                 value = {
-                    "date": answer.get("release_date") or answer.get("first_air_date") or "",
+                    "date": answer.get("release_date")
+                    or answer.get("first_air_date")
+                    or "",
                     "seasons": answer.get("number_of_seasons") or 0,
                     "episodes": answer.get("number_of_episodes") or 0,
                     "status": answer.get("status") or "",
                 }
             except Exception as error:  # noqa: BLE001 - left out until next time
                 logger.info("TMDB facts for %s: %s", key, error)
-            cache.set(cache_keys[key], value, FACTS_SECONDS if value else FACTS_MISSING_SECONDS)
+            cache.set(
+                cache_keys[key],
+                value,
+                FACTS_SECONDS if value else FACTS_MISSING_SECONDS,
+            )
         if value:
             found[key] = value
     return found
 
 
-SKIP_POOL = 6  # rows that leave out other rows' titles pick from this many times the row
+SKIP_POOL = (
+    6  # rows that leave out other rows' titles pick from this many times the row
+)
 
 
 def _candidates(user, where, params, order, limit, seen_too=True):
     """[(Title, match)] from the user's Silo titles (app.discover.scored_titles)."""
-    from app import discover  # noqa: PLC0415
+    from app import discover
 
     ctx = discover.context(user)
     if not seen_too:
@@ -143,7 +184,8 @@ def _by_date(titles, today=None):
     dated = [
         (known[(t.media_type, t.tmdb_id)]["date"], t)
         for t in titles
-        if (t.media_type, t.tmdb_id) in known and known[(t.media_type, t.tmdb_id)]["date"]
+        if (t.media_type, t.tmdb_id) in known
+        and known[(t.media_type, t.tmdb_id)]["date"]
     ]
     dated = [(date, t) for date, t in dated if date <= today]
     dated.sort(key=lambda entry: entry[0], reverse=True)
@@ -154,15 +196,19 @@ def _by_date(titles, today=None):
 
 
 def released(user, media_type=None):
-    """"Senest udgivet": films and series released lately, newest first (seen ones too)."""
+    """ "Senest udgivet": films and series released lately, newest first (seen ones too)."""
     year = timezone.localdate().year
     where = f"coalesce(t.year, 0) >= $since AND {QUALITY_SQL} AND {SKIP_GENRES_SQL}"
     titles = []
     for kind in (media_type,) if media_type else ("movie", "tv"):
         titles += [
-            t for t, _m in _candidates(
-                user, f"{where} AND t.media_type = $kind", {"since": year - RELEASED_YEARS, "kind": kind},
-                "t.year DESC, t.popularity DESC", RELEASED_CANDIDATES,
+            t
+            for t, _m in _candidates(
+                user,
+                f"{where} AND t.media_type = $kind",
+                {"since": year - RELEASED_YEARS, "kind": kind},
+                "t.year DESC, t.popularity DESC",
+                RELEASED_CANDIDATES,
             )
         ]
     ids = [t.content_id for t in _by_date(titles)][:ROW_SIZE]
@@ -170,11 +216,15 @@ def released(user, media_type=None):
 
 
 def danish(user, media_type):
-    """"Danske film" / "Danske serier": Danish titles, newest first."""
+    """ "Danske film" / "Danske serier": Danish titles, newest first."""
     titles = [
-        t for t, _m in _candidates(
-            user, f"t.language = 'da' AND t.media_type = $kind AND coalesce(t.image, '') <> '' AND {SKIP_GENRES_SQL}",
-            {"kind": media_type}, "t.year DESC NULLS LAST, t.popularity DESC", DANISH_CANDIDATES,
+        t
+        for t, _m in _candidates(
+            user,
+            f"t.language = 'da' AND t.media_type = $kind AND coalesce(t.image, '') <> '' AND {SKIP_GENRES_SQL}",
+            {"kind": media_type},
+            "t.year DESC NULLS LAST, t.popularity DESC",
+            DANISH_CANDIDATES,
         )
     ]
     name = _("Danske film") if media_type == "movie" else _("Danske serier")
@@ -182,8 +232,8 @@ def danish(user, media_type):
 
 
 def rewatch(user, media_type=None, now=None):
-    """"Se dem igen": titles the user rated highly and watched a couple of years ago or more."""
-    from app.models import TV, Movie, Status  # noqa: PLC0415
+    """ "Se dem igen": titles the user rated highly and watched a couple of years ago or more."""
+    from app.models import TV, Movie, Status
 
     now = now or timezone.now()
     models = [(Movie, "movie"), (TV, "tv")]
@@ -192,7 +242,10 @@ def rewatch(user, media_type=None, now=None):
         if media_type and kind != media_type:
             continue
         for entry in model.objects.filter(
-            user=user, score__gte=REWATCH_SCORE, status=Status.COMPLETED.value, item__source="tmdb",
+            user=user,
+            score__gte=REWATCH_SCORE,
+            status=Status.COMPLETED.value,
+            item__source="tmdb",
         ).select_related("item"):
             when = entry.end_date or entry.start_date or entry.created_at
             loved.append((float(entry.score), when, (kind, str(entry.item.media_id))))
@@ -205,26 +258,31 @@ def rewatch(user, media_type=None, now=None):
     replay = _replay([t.content_id for t in found.values()])
     # Best rated first; among those the ones people watch again (Trakt's plays
     # per watcher), then the longest since
-    picked.sort(key=lambda entry: (
-        -entry[0],
-        -replay.get(found[entry[2]].content_id, 1.0) if entry[2] in found else 0.0,
-        entry[1],
-    ))
+    picked.sort(
+        key=lambda entry: (
+            -entry[0],
+            -replay.get(found[entry[2]].content_id, 1.0) if entry[2] in found else 0.0,
+            entry[1],
+        )
+    )
     ids = [found[key].content_id for _s, _w, key in picked if key in found]
     return _heading("rewatch", media_type), list(dict.fromkeys(ids))[:ROW_SIZE]
 
 
-REPLAY_STEP = 0.1  # plays per watcher are compared in steps this big (1.3 and 1.34 are alike)
+REPLAY_STEP = (
+    0.1  # plays per watcher are compared in steps this big (1.3 and 1.34 are alike)
+)
 
 
 def _replay(content_ids):
     """{content id: Trakt's plays per watcher, rounded} where Trakt knows enough watchers."""
-    from users.models import SiloTitle  # noqa: PLC0415
+    from users.models import SiloTitle
 
     return {
         cid: round(plays / watchers / REPLAY_STEP) * REPLAY_STEP
         for cid, plays, watchers in SiloTitle.objects.filter(
-            content_id__in=list(content_ids), trakt_watchers__gte=50,
+            content_id__in=list(content_ids),
+            trakt_watchers__gte=50,
         ).values_list("content_id", "trakt_plays", "trakt_watchers")
         if watchers
     }
@@ -232,8 +290,8 @@ def _replay(content_ids):
 
 def listed_rows(user, media_type=None, now=None):
     """[(name, ids)] of "Fordi du tilføjede X til din liste": like titles put on the list lately."""
-    from app import discover, discover_more  # noqa: PLC0415
-    from app.models import TV, Movie, Status  # noqa: PLC0415
+    from app import discover, discover_more
+    from app.models import TV, Movie, Status
 
     planned = []
     for model, kind in ((Movie, "movie"), (TV, "tv")):
@@ -241,13 +299,18 @@ def listed_rows(user, media_type=None, now=None):
             continue
         planned += [
             (entry.created_at, (kind, str(entry.item.media_id)))
-            for entry in model.objects.filter(user=user, status=Status.PLANNING.value, item__source="tmdb")
-            .select_related("item").order_by("-created_at")[:LISTED_SEEDS * 2]
+            for entry in model.objects.filter(
+                user=user, status=Status.PLANNING.value, item__source="tmdb"
+            )
+            .select_related("item")
+            .order_by("-created_at")[: LISTED_SEEDS * 2]
         ]
     planned.sort(key=lambda entry: entry[0], reverse=True)
     seeds = [key for _at, key in planned[: LISTED_SEEDS * 2]]
     # The newest lead, in an order that turns daily
-    rng = random.Random(f"{user.id}-listed-{(now or timezone.now()).date()}-{media_type}")  # noqa: S311
+    rng = random.Random(
+        f"{user.id}-listed-{(now or timezone.now()).date()}-{media_type}"
+    )
     newest = seeds[:LISTED_SEEDS]
     rng.shuffle(newest)
     index = silo_catalog.lookup_many(newest)
@@ -258,46 +321,67 @@ def listed_rows(user, media_type=None, now=None):
         if seed is None:
             continue
         titles = [
-            t for t in discover_more._alike_titles(user, ctx, seed, limit=ROW_SIZE * 2)  # noqa: SLF001
+            t
+            for t in discover_more._alike_titles(user, ctx, seed, limit=ROW_SIZE * 2)
             if (t.media_type, t.tmdb_id) not in ctx.planned
         ][:ROW_SIZE]
         if len(titles) >= MIN_TITLES:
-            rows.append((_("Fordi du tilføjede %(title)s til din liste") % {"title": seed.title}, [t.content_id for t in titles]))
+            rows.append(
+                (
+                    _("Fordi du tilføjede %(title)s til din liste")
+                    % {"title": seed.title},
+                    [t.content_id for t in titles],
+                )
+            )
     return rows
 
 
 def binge(user):
-    """"Serier du kan binge": finished, well liked series of a few seasons, best fit first."""
+    """ "Serier du kan binge": finished, well liked series of a few seasons, best fit first."""
     candidates = _candidates(
-        user, "t.media_type = 'tv' AND coalesce(t.rating, 0) >= 7.8 AND coalesce(t.vote_count, 0) >= 300", {},
-        "s.exact DESC", BINGE_CANDIDATES, seen_too=False,
+        user,
+        "t.media_type = 'tv' AND coalesce(t.rating, 0) >= 7.8 AND coalesce(t.vote_count, 0) >= 300",
+        {},
+        "s.exact DESC",
+        BINGE_CANDIDATES,
+        seen_too=False,
     )
     known = facts([(t.media_type, t.tmdb_id) for t, _m in candidates])
     ids = [
-        t.content_id for t, _m in candidates
+        t.content_id
+        for t, _m in candidates
         if (fact := known.get((t.media_type, t.tmdb_id)))
-        and fact["status"] in ("Ended", "Canceled") and fact["seasons"] >= 2 and fact["episodes"] >= MINI_EPISODES
+        and fact["status"] in ("Ended", "Canceled")
+        and fact["seasons"] >= 2
+        and fact["episodes"] >= MINI_EPISODES
     ]
     return _("Serier du kan binge"), ids[:ROW_SIZE]
 
 
 def mini(user):
-    """"Miniserier til en weekend": finished one-season series, best fit first."""
+    """ "Miniserier til en weekend": finished one-season series, best fit first."""
     candidates = _candidates(
-        user, "t.media_type = 'tv' AND coalesce(t.rating, 0) >= $rating AND coalesce(t.vote_count, 0) >= 60", {"rating": MINI_MIN_RATING},
-        "s.exact DESC", MINI_CANDIDATES, seen_too=False,
+        user,
+        "t.media_type = 'tv' AND coalesce(t.rating, 0) >= $rating AND coalesce(t.vote_count, 0) >= 60",
+        {"rating": MINI_MIN_RATING},
+        "s.exact DESC",
+        MINI_CANDIDATES,
+        seen_too=False,
     )
     known = facts([(t.media_type, t.tmdb_id) for t, _m in candidates])
     ids = [
-        t.content_id for t, _m in candidates
+        t.content_id
+        for t, _m in candidates
         if (fact := known.get((t.media_type, t.tmdb_id)))
-        and fact["status"] == "Ended" and fact["seasons"] == 1 and 2 <= fact["episodes"] <= MINI_EPISODES
+        and fact["status"] == "Ended"
+        and fact["seasons"] == 1
+        and 2 <= fact["episodes"] <= MINI_EPISODES
     ]
     return _("Miniserier til en weekend"), ids[:ROW_SIZE]
 
 
 def keyword_row(user, kind, media_type=None, skip=()):
-    """"Baseret på en sand historie" / "Baseret på en bog" / "Prisvindere": best fit first."""
+    """ "Baseret på en sand historie" / "Baseret på en bog" / "Prisvindere": best fit first."""
     where = "list_has_any(coalesce(t.keywords, []::VARCHAR[]), strs($words)) AND coalesce(t.vote_count, 0) >= 50"
     params = {"words": list(KEYWORD_ROWS[kind])}
     if kind == "awards":
@@ -305,49 +389,77 @@ def keyword_row(user, kind, media_type=None, skip=()):
     elif media_type:
         where += " AND t.media_type = $kind"
         params["kind"] = media_type
-    found = _candidates(user, where, params, "s.exact DESC", ROW_SIZE * SKIP_POOL if skip else ROW_SIZE, seen_too=False)
+    found = _candidates(
+        user,
+        where,
+        params,
+        "s.exact DESC",
+        ROW_SIZE * SKIP_POOL if skip else ROW_SIZE,
+        seen_too=False,
+    )
     if len(found) < KEYWORD_MIN.get(kind, 0):
         return None
     return _heading(kind, media_type), _unskipped(found, skip)
 
 
 def toprated(user, media_type, skip=()):
-    """"Højt bedømte film/serier til dig": widely praised titles the user has not seen, best fit first."""
+    """ "Højt bedømte film/serier til dig": widely praised titles the user has not seen, best fit first."""
     found = _candidates(
-        user, "t.media_type = $kind AND coalesce(t.rating, 0) >= $rating AND coalesce(t.vote_count, 0) >= $votes",
-        {"kind": media_type, "rating": TOPRATED_RATING, "votes": TOPRATED_VOTES[media_type]},
-        "s.exact DESC", ROW_SIZE * SKIP_POOL, seen_too=False,
+        user,
+        "t.media_type = $kind AND coalesce(t.rating, 0) >= $rating AND coalesce(t.vote_count, 0) >= $votes",
+        {
+            "kind": media_type,
+            "rating": TOPRATED_RATING,
+            "votes": TOPRATED_VOTES[media_type],
+        },
+        "s.exact DESC",
+        ROW_SIZE * SKIP_POOL,
+        seen_too=False,
     )
-    name = _("Højt bedømte film til dig") if media_type == "movie" else _("Højt bedømte serier til dig")
+    name = (
+        _("Højt bedømte film til dig")
+        if media_type == "movie"
+        else _("Højt bedømte serier til dig")
+    )
     return name, _unskipped(found, skip)
 
 
 def decade(user, media_type, start, skip=()):
-    """"Film fra 80'erne til dig": the decade's titles of some standing, best fit first."""
+    """ "Film fra 80'erne til dig": the decade's titles of some standing, best fit first."""
     found = _candidates(
         user,
         "t.media_type = $kind AND coalesce(t.year, 0) BETWEEN $start AND $start + 9 "
         f"AND coalesce(t.vote_count, 0) >= $votes AND coalesce(t.rating, 0) >= 6.3 AND {SKIP_GENRES_SQL}",
         {"kind": media_type, "start": start, "votes": DECADE_VOTES[media_type]},
-        "s.exact + 10 * t.quality DESC", ROW_SIZE * SKIP_POOL, seen_too=False,
+        "s.exact + 10 * t.quality DESC",
+        ROW_SIZE * SKIP_POOL,
+        seen_too=False,
     )
     tens = f"{start % 100:02d}"
     name = (
-        _("Film fra %(tens)s'erne til dig") if media_type == "movie" else _("Serier fra %(tens)s'erne til dig")
+        _("Film fra %(tens)s'erne til dig")
+        if media_type == "movie"
+        else _("Serier fra %(tens)s'erne til dig")
     ) % {"tens": tens}
     return name, _unskipped(found, skip)
 
 
 def docs(user, media_type, skip=()):
-    """"Dokumentarer til dig" / "Dokumentarserier til dig": best fit first, with a quality floor."""
+    """ "Dokumentarer til dig" / "Dokumentarserier til dig": best fit first, with a quality floor."""
     found = _candidates(
         user,
         "t.media_type = $kind AND list_contains(coalesce(t.genres, []::VARCHAR[]), 'Documentary') "
         f"AND coalesce(t.vote_count, 0) >= $votes AND {QUALITY_SQL}",
         {"kind": media_type, "votes": DOCS_VOTES},
-        "s.exact + 10 * t.quality DESC", ROW_SIZE * SKIP_POOL, seen_too=False,
+        "s.exact + 10 * t.quality DESC",
+        ROW_SIZE * SKIP_POOL,
+        seen_too=False,
     )
-    name = _("Dokumentarer til dig") if media_type == "movie" else _("Dokumentarserier til dig")
+    name = (
+        _("Dokumentarer til dig")
+        if media_type == "movie"
+        else _("Dokumentarserier til dig")
+    )
     return name, _unskipped(found, skip)
 
 

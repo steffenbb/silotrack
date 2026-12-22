@@ -83,22 +83,31 @@ def person(person_id):
         logger.info("TMDB person %s: %s", person_id, error)
         cache.set(key, {}, 60 * 60)
         return None
-    credits = answer.get("combined_credits") or {}
+    combined_credits = answer.get("combined_credits") or {}
     made, acted = {}, {}
-    for entry in credits.get("crew") or []:
+    for entry in combined_credits.get("crew") or []:
         if entry.get("media_type") not in ("movie", "tv"):
             continue
         if entry.get("job") in MAKER_JOBS or entry.get("department") == "Directing":
             found_credit = made.get((entry["media_type"], entry["id"]))
             if found_credit is None:
-                made[(entry["media_type"], entry["id"])] = _credit(entry, entry.get("job") or "")
-    for entry in credits.get("cast") or []:
+                made[(entry["media_type"], entry["id"])] = _credit(
+                    entry, entry.get("job") or ""
+                )
+    for entry in combined_credits.get("cast") or []:
         if entry.get("media_type") not in ("movie", "tv"):
             continue
         # Talk shows and award shows list everyone as a guest
-        if entry.get("media_type") == "tv" and (entry.get("episode_count") or 0) < 2 and not entry.get("character"):
+        if (
+            entry.get("media_type") == "tv"
+            and (entry.get("episode_count") or 0) < 2
+            and not entry.get("character")
+        ):
             continue
-        acted.setdefault((entry["media_type"], entry["id"]), _credit(entry, entry.get("character") or ""))
+        acted.setdefault(
+            (entry["media_type"], entry["id"]),
+            _credit(entry, entry.get("character") or ""),
+        )
     result = {
         "id": str(answer.get("id") or person_id),
         "name": answer.get("name") or "",
@@ -142,7 +151,11 @@ def title_people(media_type, tmdb_id):
             "image": _image(person_entry.get("profile_path"), PROFILE_SIZE),
         }
     for entry in answer.get("crew") or []:
-        jobs = [entry.get("job")] if entry.get("job") else [j.get("job") for j in entry.get("jobs") or []]
+        jobs = (
+            [entry.get("job")]
+            if entry.get("job")
+            else [j.get("job") for j in entry.get("jobs") or []]
+        )
         job = next((j for j in jobs if j in MAKER_JOBS), None)
         if job is None or str(entry["id"]) in makers:
             continue
@@ -200,7 +213,7 @@ def collection(collection_id):
 def search_people(query):
     """People matching a name, most known first."""
     query = (query or "").strip()
-    if len(query) < 2:  # noqa: PLR2004
+    if len(query) < 2:
         return []
     key = f"tmdb-people-search-{slugify(query)}"
     found = cache.get(key)

@@ -10,7 +10,6 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from django.contrib.auth import get_user_model
-from django.test import TestCase
 from django.urls import reverse
 
 from app.tests.danish import DanishTestCase
@@ -43,7 +42,9 @@ class Device:
         server_public = body[21 : 21 + id_length]
         ciphertext = body[21 + id_length :]
         self.record_size = record_size
-        server_key = ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), server_public)
+        server_key = ec.EllipticCurvePublicKey.from_encoded_point(
+            ec.SECP256R1(), server_public
+        )
         shared = self.key.exchange(ec.ECDH(), server_key)
 
         def expand(prk, info, length):
@@ -64,7 +65,7 @@ class PushTests(DanishTestCase):
 
     def setUp(self):
         """A user with one device."""
-        self.user = get_user_model().objects.create_user(username="anna", password="x")  # noqa: S106
+        self.user = get_user_model().objects.create_user(username="anna", password="x")
         self.device = Device()
         self.subscription = PushSubscription.objects.create(
             user=self.user,
@@ -75,20 +76,26 @@ class PushTests(DanishTestCase):
 
     def test_message_decrypts_on_the_device(self):
         """What the server encrypts, the device reads back."""
-        body = push.encrypt(b'{"title": "Hej"}', self.subscription.p256dh, self.subscription.auth)
+        body = push.encrypt(
+            b'{"title": "Hej"}', self.subscription.p256dh, self.subscription.auth
+        )
         self.assertEqual(self.device.decrypt(body), b'{"title": "Hej"}')
         self.assertEqual(self.device.record_size, 4096)
 
     def test_vapid_signature_verifies(self):
         """The JWT is signed by the key the browser was given."""
-        header = push._vapid_header("https://push.example.com/send/abc")  # noqa: SLF001
+        header = push._vapid_header("https://push.example.com/send/abc")
         token = header.split("t=")[1].split(",")[0]
         key = header.split("k=")[1]
         self.assertEqual(key, push.public_key())
         head, claims, signature = token.split(".")
         raw = unb64(signature)
-        der = encode_dss_signature(int.from_bytes(raw[:32], "big"), int.from_bytes(raw[32:], "big"))
-        public = ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), unb64(key))
+        der = encode_dss_signature(
+            int.from_bytes(raw[:32], "big"), int.from_bytes(raw[32:], "big")
+        )
+        public = ec.EllipticCurvePublicKey.from_encoded_point(
+            ec.SECP256R1(), unb64(key)
+        )
         public.verify(der, f"{head}.{claims}".encode(), ec.ECDSA(hashes.SHA256()))
         self.assertEqual(json.loads(unb64(claims))["aud"], "https://push.example.com")
 
@@ -102,10 +109,14 @@ class PushTests(DanishTestCase):
         """A sent message is readable; a 410 removes the device."""
         post.return_value.status_code = 201
         post.return_value.ok = True
-        self.assertEqual(push.deliver(self.user, {"title": "Hej", "body": "Test", "url": "/"}), 1)
+        self.assertEqual(
+            push.deliver(self.user, {"title": "Hej", "body": "Test", "url": "/"}), 1
+        )
         sent = post.call_args
         self.assertEqual(sent.kwargs["headers"]["Content-Encoding"], "aes128gcm")
-        self.assertEqual(json.loads(self.device.decrypt(sent.kwargs["data"]))["body"], "Test")
+        self.assertEqual(
+            json.loads(self.device.decrypt(sent.kwargs["data"]))["body"], "Test"
+        )
 
         post.return_value.status_code = 410
         post.return_value.ok = False
@@ -125,13 +136,24 @@ class PushTests(DanishTestCase):
     def test_subscribe_and_unsubscribe(self):
         """The browser's subscription is saved for the signed-in user, and removed."""
         self.client.force_login(self.user)
-        body = {"endpoint": "https://fcm.example.com/x", "keys": {"p256dh": "p", "auth": "a"}}
-        response = self.client.post(reverse("push_subscribe"), json.dumps(body), content_type="application/json")
+        body = {
+            "endpoint": "https://fcm.example.com/x",
+            "keys": {"p256dh": "p", "auth": "a"},
+        }
+        response = self.client.post(
+            reverse("push_subscribe"), json.dumps(body), content_type="application/json"
+        )
         self.assertEqual(response.json()["devices"], 2)
-        self.client.post(reverse("push_unsubscribe"), json.dumps({"endpoint": body["endpoint"]}), content_type="application/json")
+        self.client.post(
+            reverse("push_unsubscribe"),
+            json.dumps({"endpoint": body["endpoint"]}),
+            content_type="application/json",
+        )
         self.assertEqual(self.user.push_subscriptions.count(), 1)
 
-        bad = self.client.post(reverse("push_subscribe"), "{}", content_type="application/json")
+        bad = self.client.post(
+            reverse("push_subscribe"), "{}", content_type="application/json"
+        )
         self.assertEqual(bad.status_code, 400)
 
     def test_settings_page_has_the_panel(self):

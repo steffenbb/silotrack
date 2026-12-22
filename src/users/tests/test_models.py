@@ -457,7 +457,7 @@ class HiddenMediaTypesTests(TestCase):
     @override_settings(HIDDEN_MEDIA_TYPES=["manga", "game", "comic", "boardgame"])
     def test_hidden_media_types_are_never_enabled(self):
         """Hidden types drop out of the enabled list and the preferences page."""
-        user = get_user_model().objects.create_user(username="viewer", password="x")  # noqa: S106
+        user = get_user_model().objects.create_user(username="viewer", password="x")
         user.manga_enabled = True
         user.save()
 
@@ -475,7 +475,7 @@ class HiddenMediaTypesTests(TestCase):
     @override_settings(HIDDEN_MEDIA_TYPES=["manga", "game", "comic", "boardgame"])
     def test_books_have_a_sidebar_tab(self):
         """Books are tracked from SiloBooks, so they get their sidebar tab."""
-        user = get_user_model().objects.create_user(username="reader", password="x")  # noqa: S106
+        user = get_user_model().objects.create_user(username="reader", password="x")
         self.assertIn("book", user.get_enabled_media_types())
 
         self.client.force_login(user)

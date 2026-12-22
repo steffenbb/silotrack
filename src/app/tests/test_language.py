@@ -1,8 +1,8 @@
 """The interface language: the user's choice, or else the browser's."""
 
-from django.contrib.auth import get_user_model
 from unittest import mock
 
+from django.contrib.auth import get_user_model
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils import translation
@@ -33,7 +33,7 @@ class UserLanguageTests(TestCase):
     """Logged-in users: an explicit choice wins over the browser."""
 
     def setUp(self):
-        self.user = get_user_model().objects.create_user(username="anna", password="x")  # noqa: S106
+        self.user = get_user_model().objects.create_user(username="anna", password="x")
         self.client.force_login(self.user)
 
     def test_new_users_follow_the_browser(self):
@@ -62,25 +62,36 @@ class UserLanguageTests(TestCase):
 
     def test_visitors_follow_the_browser(self):
         self.client.logout()
-        response = self.client.get(reverse("account_login"), HTTP_ACCEPT_LANGUAGE="en-US")
+        response = self.client.get(
+            reverse("account_login"), HTTP_ACCEPT_LANGUAGE="en-US"
+        )
         self.assertEqual(response.headers.get("Content-Language"), "en")
-        response = self.client.get(reverse("account_login"), HTTP_ACCEPT_LANGUAGE="da-DK")
+        response = self.client.get(
+            reverse("account_login"), HTTP_ACCEPT_LANGUAGE="da-DK"
+        )
         self.assertEqual(response.headers.get("Content-Language"), "da")
 
     def test_mails_and_pushes_use_the_users_language(self):
         self.user.browser_language = "en"
         self.user.save(update_fields=["browser_language"])
         with translation.override(self.user.ui_language):
-            self.assertEqual(translation.gettext("Ny venneanmodning"), "New friend request")
+            self.assertEqual(
+                translation.gettext("Ny venneanmodning"), "New friend request"
+            )
 
 
-@mock.patch("users.views.tmdb.watch_provider_regions", return_value=[("UNSET", "Unset")])
+@mock.patch(
+    "users.views.tmdb.watch_provider_regions", return_value=[("UNSET", "Unset")]
+)
 class SiloRowsOfferTests(TestCase):
     """After a language change, Silo users are offered new row names."""
 
     def setUp(self):
         self.user = get_user_model().objects.create_user(
-            username="anna", password="x", silo_profile_id="p1", language="da",  # noqa: S106
+            username="anna",
+            password="x",
+            silo_profile_id="p1",
+            language="da",
         )
         self.client.force_login(self.user)
 
@@ -92,7 +103,9 @@ class SiloRowsOfferTests(TestCase):
         self.assertContains(page, "Should the rows in Silo be in English too?")
 
         with (
-            mock.patch("users.silo_onboarding.stored_password", return_value=("pw", "anna")),
+            mock.patch(
+                "users.silo_onboarding.stored_password", return_value=("pw", "anna")
+            ),
             mock.patch("users.silo_onboarding.queue_preset") as queued,
         ):
             self.client.post(reverse("silo_rows_language"))

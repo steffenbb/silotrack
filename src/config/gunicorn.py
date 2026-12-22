@@ -28,7 +28,7 @@ def pre_fork(server, worker):  # noqa: ARG001
 
 def post_fork(server, worker):  # noqa: ARG001
     """In the web process a slow catalog query gives up instead of holding every thread."""
-    from integrations import catalog_store  # noqa: PLC0415
+    from integrations import catalog_store
 
     catalog_store.SLOT_WAIT = float(os.environ.get("CATALOG_SLOT_WAIT", "15"))
     catalog_store.QUERY_LIMIT = float(os.environ.get("CATALOG_QUERY_LIMIT", "40"))

@@ -62,26 +62,104 @@ RATING_MIN = 5  # a mean rating needs this many ratings
 
 # Tags that judge the film or keep house; not what it is about
 TAG_STOP = {
-    "bad", "bad acting", "bad movie", "boring", "overrated", "underrated", "predictable", "stupid",
-    "plot holes", "too long", "long", "slow", "seen more than once", "seen", "watched", "own",
-    "owned", "dvd", "netflix", "imdb top 250", "criterion", "national film registry", "good",
-    "great", "great movie", "good movie", "excellent", "masterpiece", "awesome", "must see",
-    "favorite", "favourite", "classic", "worst movie ever", "waste of time", "pointless",
-    "disappointing", "annoying", "weak plot", "bad plot", "bad script", "cliche", "cliché",
-    "clichéd", "cheesy", "silly", "dumb", "terrible", "awful", "ok", "meh", "not funny",
-    "unfunny", "great acting", "good acting", "great soundtrack", "soundtrack", "cinematography",
-    "visually appealing", "beautiful", "beautifully filmed", "entertaining", "interesting",
+    "bad",
+    "bad acting",
+    "bad movie",
+    "boring",
+    "overrated",
+    "underrated",
+    "predictable",
+    "stupid",
+    "plot holes",
+    "too long",
+    "long",
+    "slow",
+    "seen more than once",
+    "seen",
+    "watched",
+    "own",
+    "owned",
+    "dvd",
+    "netflix",
+    "imdb top 250",
+    "criterion",
+    "national film registry",
+    "good",
+    "great",
+    "great movie",
+    "good movie",
+    "excellent",
+    "masterpiece",
+    "awesome",
+    "must see",
+    "favorite",
+    "favourite",
+    "classic",
+    "worst movie ever",
+    "waste of time",
+    "pointless",
+    "disappointing",
+    "annoying",
+    "weak plot",
+    "bad plot",
+    "bad script",
+    "cliche",
+    "cliché",
+    "clichéd",
+    "cheesy",
+    "silly",
+    "dumb",
+    "terrible",
+    "awful",
+    "ok",
+    "meh",
+    "not funny",
+    "unfunny",
+    "great acting",
+    "good acting",
+    "great soundtrack",
+    "soundtrack",
+    "cinematography",
+    "visually appealing",
+    "beautiful",
+    "beautifully filmed",
+    "entertaining",
+    "interesting",
 }
 TAG_STOP_PARTS = (
-    "oscar", "imdb", "netflix", "dvd", "vhs", "betamax", "blu-ray", "bd-r", "clv", "queue", "to see",
-    "seen ", "watched", "owned", "afi ", "golden globe", "bafta", "cannes", "nominee", "award",
-    "best picture", "rating", "r:", "pg-13", "1001 movies", "top 250", "netflix",
+    "oscar",
+    "imdb",
+    "netflix",
+    "dvd",
+    "vhs",
+    "betamax",
+    "blu-ray",
+    "bd-r",
+    "clv",
+    "queue",
+    "to see",
+    "seen ",
+    "watched",
+    "owned",
+    "afi ",
+    "golden globe",
+    "bafta",
+    "cannes",
+    "nominee",
+    "award",
+    "best picture",
+    "rating",
+    "r:",
+    "pg-13",
+    "1001 movies",
+    "top 250",
+    "netflix",
 )
 
 
 def _tag_ok(tag):
     return (
-        2 <= len(tag) <= 40  # noqa: PLR2004
+        2 <= len(tag) <= 40
         and tag not in TAG_STOP
         and not any(part in tag for part in TAG_STOP_PARTS)
         and not tag.isdigit()
@@ -98,7 +176,7 @@ def _load(con, folder):
         CREATE TABLE r AS SELECT userId::INTEGER u, movieId::INTEGER m, rating::FLOAT v, timestamp::BIGINT ts
         FROM read_csv({_quote(os.path.join(folder, "ratings.csv"))}, header = true, auto_detect = false, quote = '"', escape = '"',
                       columns = {{'userId': 'INTEGER', 'movieId': 'INTEGER', 'rating': 'FLOAT', 'timestamp': 'BIGINT'}})
-        """,  # noqa: S608 - our own files
+        """,
     )
     con.execute(
         f"""
@@ -106,7 +184,7 @@ def _load(con, folder):
         FROM read_csv({_quote(os.path.join(folder, "links.csv"))}, header = true, auto_detect = false, quote = '"', escape = '"',
                       columns = {{'movieId': 'INTEGER', 'imdbId': 'VARCHAR', 'tmdbId': 'BIGINT'}})
         WHERE tmdbId IS NOT NULL AND tmdbId > 0
-        """,  # noqa: S608
+        """,
     )
     # A few MovieLens films share a TMDB id; the most rated one stands for it
     con.execute(
@@ -125,7 +203,7 @@ def _load(con, folder):
                       columns = {{'userId': 'INTEGER', 'movieId': 'INTEGER', 'tag': 'VARCHAR', 'timestamp': 'BIGINT'}})
         WHERE tag IS NOT NULL
         GROUP BY 1, 2 HAVING count(DISTINCT userId) >= {TAG_MIN_USERS}
-        """,  # noqa: S608
+        """,
     )
 
 
@@ -146,7 +224,7 @@ def _next(con):
         CREATE TABLE steps AS
         WITH s AS (SELECT m, v, ts, {leads} FROM r WINDOW w AS (PARTITION BY u ORDER BY ts, m))
         {steps}
-        """,  # noqa: S608 - constants
+        """,
     )
     con.execute("ALTER TABLE r DROP COLUMN ts")
     con.execute(
@@ -167,7 +245,7 @@ def _next(con):
         SELECT tmdb, list(nxt ORDER BY s DESC) AS nexts, list(s::FLOAT ORDER BY s DESC) AS lifts
         FROM (SELECT * FROM scored QUALIFY row_number() OVER (PARTITION BY tmdb ORDER BY s DESC, nxt) <= {NEXT_KEPT})
         GROUP BY tmdb
-        """,  # noqa: S608 - constants
+        """,
     )
     con.execute("DROP TABLE steps")
 
@@ -180,7 +258,7 @@ def _factors(con):
              um AS (SELECT u, avg(v) mu FROM r GROUP BY u)
         SELECT r.u, r.m, (greatest(-{SPREAD}, least({SPREAD}, r.v - um.mu)) + {WATCHED})::FLOAT AS x
         FROM r JOIN kept USING (m) JOIN um USING (u)
-        """,  # noqa: S608 - constants
+        """,
     ).fetchnumpy()
     _, u_idx = np.unique(rows["u"], return_inverse=True)
     films, i_idx = np.unique(rows["m"], return_inverse=True)
@@ -188,7 +266,9 @@ def _factors(con):
     del rows
     counts = np.bincount(i_idx, minlength=len(films)).astype(np.float32)
     x /= counts[i_idx] ** POP_POWER
-    matrix = sparse.csr_matrix((x, (u_idx, i_idx)), shape=(int(u_idx.max()) + 1, len(films)), dtype=np.float32)
+    matrix = sparse.csr_matrix(
+        (x, (u_idx, i_idx)), shape=(int(u_idx.max()) + 1, len(films)), dtype=np.float32
+    )
     del x, u_idx, i_idx
     k = min(FACTORS, min(matrix.shape) - 1)
     _, values, vt = svds(matrix, k=k, solver="arpack", random_state=0)
@@ -201,7 +281,7 @@ def _ease(con):
         f"""
         WITH top AS (SELECT m FROM films WHERE n >= {MIN_RATINGS} ORDER BY n DESC, m LIMIT {EASE_FILMS})
         SELECT r.u, r.m FROM r JOIN top USING (m) WHERE r.v >= {EASE_LIKED}
-        """,  # noqa: S608 - constants
+        """,
     ).fetchnumpy()
     if not len(rows["m"]):
         return {}
@@ -209,7 +289,8 @@ def _ease(con):
     films, i_idx = np.unique(rows["m"], return_inverse=True)
     del rows
     watched = sparse.csc_matrix(
-        (np.ones(len(i_idx), dtype=np.float32), (u_idx, i_idx)), shape=(int(u_idx.max()) + 1, len(films)),
+        (np.ones(len(i_idx), dtype=np.float32), (u_idx, i_idx)),
+        shape=(int(u_idx.max()) + 1, len(films)),
     )
     del u_idx, i_idx
     # films x films: how many liked both. Made a slice of columns at a time (the
@@ -217,7 +298,9 @@ def _ease(con):
     gram = np.empty((len(films), len(films)), dtype=np.float32)
     left = watched.T.tocsr()
     for low in range(0, len(films), EASE_BLOCK):
-        gram[:, low : low + EASE_BLOCK] = (left @ watched[:, low : low + EASE_BLOCK]).toarray()
+        gram[:, low : low + EASE_BLOCK] = (
+            left @ watched[:, low : low + EASE_BLOCK]
+        ).toarray()
     del watched, left
     gram[np.diag_indices_from(gram)] += EASE_LAMBDA
     weights = np.linalg.inv(gram)
@@ -270,7 +353,9 @@ def build(folder, out):
     # which Silo and the site share; what does not fit goes to disk
     spill = os.path.join(os.path.dirname(os.path.abspath(out)), "movielens-spill")
     os.makedirs(spill, exist_ok=True)
-    con = duckdb.connect(config={"memory_limit": "1536MB", "threads": 2, "temp_directory": spill})
+    con = duckdb.connect(
+        config={"memory_limit": "1536MB", "threads": 2, "temp_directory": spill}
+    )
     con.execute("SET preserve_insertion_order = false")
     _load(con, folder)
     _next(con)
@@ -279,7 +364,11 @@ def build(folder, out):
     tmdb_of = dict(con.execute("SELECT m, tmdb FROM films").fetchall())
     ease = {}
     for m, (others, weights) in _ease(con).items():
-        pairs = [(tmdb_of[o], w) for o, w in zip(others, weights, strict=True) if o in tmdb_of]
+        pairs = [
+            (tmdb_of[o], w)
+            for o, w in zip(others, weights, strict=True)
+            if o in tmdb_of
+        ]
         if m in tmdb_of and pairs:
             ease[tmdb_of[m]] = ([o for o, _w in pairs], [w for _o, w in pairs])
     ids = [tmdb_of[int(m)] for m in films]
@@ -289,38 +378,57 @@ def build(folder, out):
         WITH common AS (SELECT t FROM g GROUP BY t HAVING count(*) >= {TAG_MIN_FILMS})
         SELECT f.tmdb, g.t FROM g JOIN common USING (t) JOIN films f USING (m)
         ORDER BY f.tmdb, g.n DESC, g.t
-        """,  # noqa: S608 - constants
+        """,
     ).fetchall()
     for tmdb, tag in tag_rows:
         kept = tags.setdefault(tmdb, [])
         if len(kept) < TAGS_KEPT and _tag_ok(tag):
             kept.append(tag)
     con.execute(
-        f"CREATE TABLE out_films AS SELECT tmdb, mean * 2 AS rating, n::INTEGER AS votes FROM films WHERE n >= {RATING_MIN}",  # noqa: S608
+        f"CREATE TABLE out_films AS SELECT tmdb, mean * 2 AS rating, n::INTEGER AS votes FROM films WHERE n >= {RATING_MIN}",
     )
     # The factors (unit length) and counts go along: newer films are placed among them
     # by their TMDB and Trakt links (integrations.catalog_store). Written out flat and
     # read back: far quicker than handing DuckDB Python lists of this size
     rows, keep = nearest.shape
     dims = unit.shape[1]
-    _write(folder, "ids.csv", np.column_stack([np.arange(len(ids)), np.array(ids, dtype=np.int64), counts]), "%d")
+    _write(
+        folder,
+        "ids.csv",
+        np.column_stack([np.arange(len(ids)), np.array(ids, dtype=np.int64), counts]),
+        "%d",
+    )
     _write(
         folder,
         "near.csv",
         np.column_stack(
-            [np.repeat(np.arange(rows), keep), np.tile(np.arange(keep), rows), nearest.ravel(), nearness.ravel()],
+            [
+                np.repeat(np.arange(rows), keep),
+                np.tile(np.arange(keep), rows),
+                nearest.ravel(),
+                nearness.ravel(),
+            ],
         ),
         ["%d", "%d", "%d", "%.4f"],
     )
     _write(
         folder,
         "unit.csv",
-        np.column_stack([np.repeat(np.arange(rows), dims), np.tile(np.arange(dims), rows), unit.ravel()]),
+        np.column_stack(
+            [
+                np.repeat(np.arange(rows), dims),
+                np.tile(np.arange(dims), rows),
+                unit.ravel(),
+            ]
+        ),
         ["%d", "%d", "%.5f"],
     )
     with open(os.path.join(folder, "tags_out.csv"), "w", encoding="utf-8") as handle:
         for tmdb, kept in tags.items():
-            handle.writelines(f'{tmdb},{pos},"{tag.replace(chr(34), chr(34) * 2)}"\n' for pos, tag in enumerate(kept))
+            handle.writelines(
+                f'{tmdb},{pos},"{tag.replace(chr(34), chr(34) * 2)}"\n'
+                for pos, tag in enumerate(kept)
+            )
     con.execute(
         f"""
         CREATE TABLE ids AS SELECT * FROM read_csv({_quote(os.path.join(folder, "ids.csv"))}, header = false,
@@ -342,7 +450,7 @@ def build(folder, out):
         FROM read_csv({_quote(os.path.join(folder, "tags_out.csv"))}, header = false, auto_detect = false,
             quote = '"', escape = '"', columns = {{'tmdb': 'VARCHAR', 'pos': 'INTEGER', 'tag': 'VARCHAR'}})
         GROUP BY tmdb;
-        """,  # noqa: S608 - our own files
+        """,
     )
     con.execute(f"ATTACH {_quote(out)} AS o")
     con.execute(
@@ -355,14 +463,23 @@ def build(folder, out):
         """,
     )
     # The most watched films' EASE neighbours, kept beside the factor ones (movielens.USE_EASE picks)
-    con.execute("CREATE TABLE o.ease (tmdb VARCHAR, neighbours VARCHAR[], nearness FLOAT[])")
+    con.execute(
+        "CREATE TABLE o.ease (tmdb VARCHAR, neighbours VARCHAR[], nearness FLOAT[])"
+    )
     if ease:
         con.executemany(
             "INSERT INTO o.ease VALUES (?, ?, ?)",
-            [(tmdb, others, [round(w, 4) for w in weights]) for tmdb, (others, weights) in ease.items()],
+            [
+                (tmdb, others, [round(w, 4) for w in weights])
+                for tmdb, (others, weights) in ease.items()
+            ],
         )
-    con.execute("CREATE TABLE o.factors AS SELECT tmdb, factors, n FROM out_factors ORDER BY tmdb")
-    con.execute("CREATE TABLE o.next AS SELECT tmdb, nexts, lifts FROM out_next ORDER BY tmdb")
+    con.execute(
+        "CREATE TABLE o.factors AS SELECT tmdb, factors, n FROM out_factors ORDER BY tmdb"
+    )
+    con.execute(
+        "CREATE TABLE o.next AS SELECT tmdb, nexts, lifts FROM out_next ORDER BY tmdb"
+    )
     info = {
         "films": con.execute("SELECT count(*) FROM o.films").fetchone()[0],
         "with_neighbours": len(ids),

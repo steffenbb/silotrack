@@ -17,7 +17,7 @@ from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
 
 
-def quick_health(request):
+def quick_health(_request):
     """Answer 200 when the database and cache answer, 503 otherwise."""
     try:
         with connection.cursor() as cursor:
@@ -47,18 +47,25 @@ LONG_JOBS = (
     "Taste model: evaluation",
     "MovieLens: fetch and build",
 )
-JOBS_STALE = timedelta(minutes=45)  # a "started" job older than this was cut off long ago
+JOBS_STALE = timedelta(
+    minutes=45
+)  # a "started" job older than this was cut off long ago
 
 
 def running_jobs():
     """[{"name", "seconds"}] of the long jobs running now, longest first (TaskResult STARTED)."""
-    from django_celery_results.models import TaskResult  # noqa: PLC0415
+    from django_celery_results.models import TaskResult
 
     now = timezone.now()
     rows = TaskResult.objects.filter(
-        status="STARTED", task_name__in=LONG_JOBS, date_created__gte=now - JOBS_STALE,
+        status="STARTED",
+        task_name__in=LONG_JOBS,
+        date_created__gte=now - JOBS_STALE,
     ).values_list("task_name", "date_created")
-    found = [{"name": name, "seconds": int((now - created).total_seconds())} for name, created in rows]
+    found = [
+        {"name": name, "seconds": int((now - created).total_seconds())}
+        for name, created in rows
+    ]
     return sorted(found, key=lambda job: -job["seconds"])
 
 

@@ -14,7 +14,7 @@ def silo_response(status, payload=None):
     """Build a fake requests response."""
     response = MagicMock()
     response.status_code = status
-    response.ok = 200 <= status < 300  # noqa: PLR2004
+    response.ok = 200 <= status < 300
     response.json.return_value = payload or {}
     return response
 
@@ -26,7 +26,7 @@ def fake_silo(profiles, scope_status=None):
     """
     scope_status = scope_status or {}
 
-    def request(method, url, **kwargs):  # noqa: ARG001
+    def request(method, url, **kwargs):
         path = url.removeprefix(f"{SILO_URL}/api/v2")
         if path == "/profiles":
             return silo_response(200, {"items": profiles})
@@ -206,7 +206,7 @@ class SiloConnectionTests(TestCase):
     def test_profile_connected_to_another_account(self, mock_request):
         """One Silo profile can back only one account here."""
         mock_request.side_effect = fake_silo(ONE_PROFILE)
-        other = get_user_model().objects.create_user(username="other", password="x")  # noqa: S106
+        other = get_user_model().objects.create_user(username="other", password="x")
         other.silo_profile_id = "p1"
         other.silo_api_key = "x"
         other.save()
@@ -266,7 +266,7 @@ class SiloSignupTests(TestCase):
     def test_signup_refuses_profile_with_account(self, mock_request):
         """A Silo profile that already has an account cannot sign up again."""
         mock_request.side_effect = fake_silo(ONE_PROFILE)
-        existing = get_user_model().objects.create_user(username="old", password="x")  # noqa: S106
+        existing = get_user_model().objects.create_user(username="old", password="x")
         existing.silo_profile_id = "p1"
         existing.save()
 
@@ -325,7 +325,7 @@ class SiloProgressAndUnmatchedViewTests(TestCase):
 
     def setUp(self):
         """Create a connected, logged-in user."""
-        from django.core.cache import cache  # noqa: PLC0415
+        from django.core.cache import cache
 
         cache.clear()
         self.credentials = {"username": "test", "password": "12345"}
@@ -337,7 +337,7 @@ class SiloProgressAndUnmatchedViewTests(TestCase):
 
     def test_progress_shows_running_import(self):
         """A running import shows 'n of total' with a bar."""
-        from integrations import silo_sync  # noqa: PLC0415
+        from integrations import silo_sync
 
         run = silo_sync.SyncRun.start(self.user, "import", "import", publish=True)
         run.progress(340, 1200, "importing", force=True)
@@ -355,7 +355,7 @@ class SiloProgressAndUnmatchedViewTests(TestCase):
     @patch("integrations.tasks.silo_retry_unmatched.delay")
     def test_unmatched_titles_listed_with_retry(self, mock_retry):
         """Unmatched titles are listed with their reason and can be retried."""
-        from users.models import SiloUnmatched  # noqa: PLC0415
+        from users.models import SiloUnmatched
 
         SiloUnmatched.objects.create(
             user=self.user,

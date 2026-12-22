@@ -16,8 +16,8 @@ show when asked for.
 """
 
 import contextlib
-import datetime
 import contextvars
+import datetime
 import logging
 import math
 import random
@@ -40,7 +40,9 @@ from integrations import tags as _tags
 logger = logging.getLogger(__name__)
 
 CONTEXT_SECONDS = 10 * 60
-RECENT_DAYS = 120  # what they liked lately, for the mix rows are held to (taste_model.mix)
+RECENT_DAYS = (
+    120  # what they liked lately, for the mix rows are held to (taste_model.mix)
+)
 RESULTS_SECONDS = 5 * 60
 TOP_SECONDS = 30 * 60
 PAGE_SIZE = 30
@@ -69,7 +71,12 @@ GENRES = {
     "music": (_("Musik"), {"Music"}, 10402, None),
     "mystery": (_("Mysterie"), {"Mystery"}, 9648, 9648),
     "romance": (_("Romantik"), {"Romance"}, 10749, None),
-    "scifi": (_("Science fiction"), {"Science Fiction", "Sci-Fi & Fantasy"}, 878, 10765),
+    "scifi": (
+        _("Science fiction"),
+        {"Science Fiction", "Sci-Fi & Fantasy"},
+        878,
+        10765,
+    ),
     "thriller": (_("Thriller"), {"Thriller"}, 53, None),
     "war": (_("Krig"), {"War", "War & Politics"}, 10752, 10768),
     "western": (_("Western"), {"Western"}, 37, 37),
@@ -90,12 +97,30 @@ LANGUAGES = {
     "en": _("Engelsk"),
 }
 COUNTRY_NAMES = {
-    "DK": _("Danmark"), "SE": _("Sverige"), "NO": _("Norge"), "FI": _("Finland"),
-    "IS": _("Island"), "US": _("USA"), "GB": _("Storbritannien"), "FR": _("Frankrig"),
-    "DE": _("Tyskland"), "IT": _("Italien"), "ES": _("Spanien"), "JP": _("Japan"),
-    "KR": _("Sydkorea"), "CA": _("Canada"), "AU": _("Australien"), "IE": _("Irland"),
-    "NL": _("Holland"), "BE": _("Belgien"), "IN": _("Indien"), "MX": _("Mexico"),
-    "CN": _("Kina"), "HK": _("Hongkong"), "NZ": _("New Zealand"), "PL": _("Polen"),
+    "DK": _("Danmark"),
+    "SE": _("Sverige"),
+    "NO": _("Norge"),
+    "FI": _("Finland"),
+    "IS": _("Island"),
+    "US": _("USA"),
+    "GB": _("Storbritannien"),
+    "FR": _("Frankrig"),
+    "DE": _("Tyskland"),
+    "IT": _("Italien"),
+    "ES": _("Spanien"),
+    "JP": _("Japan"),
+    "KR": _("Sydkorea"),
+    "CA": _("Canada"),
+    "AU": _("Australien"),
+    "IE": _("Irland"),
+    "NL": _("Holland"),
+    "BE": _("Belgien"),
+    "IN": _("Indien"),
+    "MX": _("Mexico"),
+    "CN": _("Kina"),
+    "HK": _("Hongkong"),
+    "NZ": _("New Zealand"),
+    "PL": _("Polen"),
 }
 LENGTHS = {
     "short": (_("Kort"), 0, 90, 0, 35),
@@ -124,24 +149,35 @@ PRESETS = {
     "let": {
         "label": _("Noget let"),
         "where": _GENRE_IN.format("'comedy', 'animation', 'family', 'romance'")
-        + " AND " + _GENRE_NOT.format("'horror', 'thriller', 'war', 'crime'"),
+        + " AND "
+        + _GENRE_NOT.format("'horror', 'thriller', 'war', 'crime'"),
     },
     "spaending": {
         "label": _("Spænding"),
-        "where": _GENRE_IN.format("'thriller', 'mystery', 'crime'") + " AND " + _GENRE_NOT.format("'family', 'animation'"),
+        "where": _GENRE_IN.format("'thriller', 'mystery', 'crime'")
+        + " AND "
+        + _GENRE_NOT.format("'family', 'animation'"),
     },
     "familie": {
         "label": _("Hele familien"),
-        "where": _GENRE_IN.format("'family', 'animation'") + " AND " + _GENRE_NOT.format("'horror', 'thriller'"),
+        "where": _GENRE_IN.format("'family', 'animation'")
+        + " AND "
+        + _GENRE_NOT.format("'horror', 'thriller'"),
     },
-    "dokumentar": {"label": _("Dokumentar"), "where": _GENRE_IN.format("'documentary'")},
+    "dokumentar": {
+        "label": _("Dokumentar"),
+        "where": _GENRE_IN.format("'documentary'"),
+    },
     "klassikere": {
         "label": _("Klassikere"),
         "heading": _("Klassikere du mangler"),
         "where": "coalesce(t.year, 9999) < 1996 AND t.vote_count >= 800 AND t.rating >= 7.4",
         "order": "s.exact + t.quality * 20 DESC",
     },
-    "nordisk": {"label": _("Nordisk"), "where": "t.language IN ('da', 'sv', 'no', 'nb', 'nn', 'fi', 'is')"},
+    "nordisk": {
+        "label": _("Nordisk"),
+        "where": "t.language IN ('da', 'sv', 'no', 'nb', 'nn', 'fi', 'is')",
+    },
     "verden": {
         "label": _("Fra hele verden"),
         "where": "t.language NOT IN ('', 'en', 'da', 'sv', 'no', 'nb', 'nn', 'fi', 'is')",
@@ -169,7 +205,11 @@ for _key in _tags.CHIPS:
         "where": _tags.TAGS[_key]["fallback"],
         "theme": _key in _tags.THEME_CHIPS,
     }
-MOODS = [key for key, preset in PRESETS.items() if not preset.get("row_only") and not preset.get("theme")]
+MOODS = [
+    key
+    for key, preset in PRESETS.items()
+    if not preset.get("row_only") and not preset.get("theme")
+]
 THEME_PRESETS = [key for key, preset in PRESETS.items() if preset.get("theme")]
 
 
@@ -180,108 +220,316 @@ def preset_where(key):
         return _tags.where(preset["tag"])
     return preset["where"]
 
+
 # Themes: TMDB keywords grouped under a name, for "Fordi du kan lide …" rows.
 # A user's strongest themes come from the taste model's keyword weights.
 THEMES = {
-    "efterforskning": (_("efterforskning"), ("detective", "investigation", "police detective", "private detective", "whodunit")),
+    "efterforskning": (
+        _("efterforskning"),
+        (
+            "detective",
+            "investigation",
+            "police detective",
+            "private detective",
+            "whodunit",
+        ),
+    ),
     "seriemordere": (_("seriemordere"), ("serial killer", "psychopath")),
     "kup": (_("kup og røverier"), ("heist", "bank robbery", "robbery", "thief")),
     "haevn": (_("hævn"), ("revenge", "vigilante")),
     "venskab": (_("venskab"), ("friendship", "best friend", "buddy")),
     "opvaekst": (_("opvækst"), ("coming of age", "teenager", "high school")),
-    "dystopi": (_("dystopier"), ("dystopia", "totalitarian regime", "post-apocalyptic future")),
+    "dystopi": (
+        _("dystopier"),
+        ("dystopia", "totalitarian regime", "post-apocalyptic future"),
+    ),
     "tidsrejser": (_("tidsrejser"), ("time travel", "time loop")),
-    "rummet": (_("rummet"), ("space", "outer space", "spaceship", "astronaut", "space travel")),
-    "rumvaesner": (_("rumvæsner"), ("alien", "alien invasion", "extraterrestrial", "ufo", "first contact", "alien life-form")),
-    "superhelte": (_("superhelte"), ("superhero", "based on comic", "marvel cinematic universe (mcu)")),
+    "rummet": (
+        _("rummet"),
+        ("space", "outer space", "spaceship", "astronaut", "space travel"),
+    ),
+    "rumvaesner": (
+        _("rumvæsner"),
+        (
+            "alien",
+            "alien invasion",
+            "extraterrestrial",
+            "ufo",
+            "first contact",
+            "alien life-form",
+        ),
+    ),
+    "superhelte": (
+        _("superhelte"),
+        ("superhero", "based on comic", "marvel cinematic universe (mcu)"),
+    ),
     "krig": (_("Anden Verdenskrig"), ("world war ii", "nazi", "holocaust")),
     "sande": (_("sande historier"), ("based on true story", "biography", "true crime")),
     "sport": (_("sport"), ("sports", "football (soccer)", "boxing", "basketball")),
     "jul": (_("jul"), ("christmas", "santa claus")),
     "overlevelse": (_("overlevelse"), ("survival", "stranded", "wilderness")),
-    "ai": (_("kunstig intelligens"), ("artificial intelligence (a.i.)", "robot", "android", "artificial intelligence")),
-    "magi": (_("magi og eventyr"), ("magic", "wizard", "witch", "sword and sorcery", "dragon")),
+    "ai": (
+        _("kunstig intelligens"),
+        (
+            "artificial intelligence (a.i.)",
+            "robot",
+            "android",
+            "artificial intelligence",
+        ),
+    ),
+    "magi": (
+        _("magi og eventyr"),
+        ("magic", "wizard", "witch", "sword and sorcery", "dragon"),
+    ),
     "zombier": (_("zombier"), ("zombie", "zombie apocalypse")),
     "vampyrer": (_("vampyrer"), ("vampire",)),
-    "spoegelser": (_("spøgelser"), ("ghost", "haunted house", "possession", "supernatural")),
-    "psykologisk": (_("psykologiske thrillere"), ("psychological thriller", "mind game", "paranoia", "obsession", "unreliable narrator")),
+    "spoegelser": (
+        _("spøgelser"),
+        ("ghost", "haunted house", "possession", "supernatural"),
+    ),
+    "psykologisk": (
+        _("psykologiske thrillere"),
+        (
+            "psychological thriller",
+            "mind game",
+            "paranoia",
+            "obsession",
+            "unreliable narrator",
+        ),
+    ),
     "konspiration": (_("konspirationer"), ("conspiracy", "cover-up", "whistleblower")),
     "spioner": (_("spioner"), ("spy", "secret agent", "cia", "espionage")),
     "kampsport": (_("kampsport"), ("martial arts", "kung fu")),
-    "mafia": (_("mafia og gangstere"), ("mafia", "gangster", "organized crime", "drug cartel", "drug dealer", "mob boss", "yakuza")),
+    "mafia": (
+        _("mafia og gangstere"),
+        (
+            "mafia",
+            "gangster",
+            "organized crime",
+            "drug cartel",
+            "drug dealer",
+            "mob boss",
+            "yakuza",
+        ),
+    ),
     "faengsel": (_("fængsler"), ("prison", "prison escape")),
     "retssal": (_("retssale"), ("courtroom", "lawyer", "trial")),
-    "politik": (_("politik og magt"), ("politics", "politician", "election", "president")),
-    "musik": (_("musik"), ("musician", "band", "music", "singer", "rock and roll", "musical")),
+    "politik": (
+        _("politik og magt"),
+        ("politics", "politician", "election", "president"),
+    ),
+    "musik": (
+        _("musik"),
+        ("musician", "band", "music", "singer", "rock and roll", "musical"),
+    ),
     "roadtrip": (_("road trips"), ("road trip", "road movie")),
-    "romcom": (_("romantiske komedier"), ("romcom", "romantic comedy", "wedding", "falling in love")),
-    "satire": (_("satire og sort humor"), ("satire", "dark comedy", "black comedy", "parody", "mockumentary", "political satire")),
-    "historie": (_("historiske dramaer"), ("period drama", "historical drama", "19th century", "18th century", "historical fiction")),
-    "middelalder": (_("middelalder og vikinger"), ("medieval", "middle ages", "vikings (norsemen)", "knight")),
+    "romcom": (
+        _("romantiske komedier"),
+        ("romcom", "romantic comedy", "wedding", "falling in love"),
+    ),
+    "satire": (
+        _("satire og sort humor"),
+        (
+            "satire",
+            "dark comedy",
+            "black comedy",
+            "parody",
+            "mockumentary",
+            "political satire",
+        ),
+    ),
+    "historie": (
+        _("historiske dramaer"),
+        (
+            "period drama",
+            "historical drama",
+            "19th century",
+            "18th century",
+            "historical fiction",
+        ),
+    ),
+    "middelalder": (
+        _("middelalder og vikinger"),
+        ("medieval", "middle ages", "vikings (norsemen)", "knight"),
+    ),
     "anime": (_("anime"), ("anime", "based on manga")),
     "dinosaurer": (_("dinosaurer"), ("dinosaur",)),
-    "katastrofer": (_("katastrofer"), ("natural disaster", "disaster", "apocalypse", "end of the world")),
-    "boeger": (_("bøger på skærmen"), ("based on novel or book", "based on young adult novel")),
+    "katastrofer": (
+        _("katastrofer"),
+        ("natural disaster", "disaster", "apocalypse", "end of the world"),
+    ),
+    "boeger": (
+        _("bøger på skærmen"),
+        ("based on novel or book", "based on young adult novel"),
+    ),
     "smaaby": (_("livet i en lille by"), ("small town", "village", "countryside")),
-    "familieliv": (_("familieliv"), ("family relationships", "dysfunctional family", "father son relationship", "mother daughter relationship")),
+    "familieliv": (
+        _("familieliv"),
+        (
+            "family relationships",
+            "dysfunctional family",
+            "father son relationship",
+            "mother daughter relationship",
+        ),
+    ),
     "mad": (_("mad"), ("cooking", "chef", "restaurant", "food")),
     # More themes, so rows can follow where someone's viewing is heading
-    "hackere": (_("hackere og cyberkrig"), ("hacker", "computer hacker", "cyberpunk", "cyber attack")),
-    "nordic_noir": (_("nordisk noir"), ("nordic noir", "scandinavian noir", "scandinavia")),
-    "true_crime": (_("true crime"), ("true crime", "cold case", "real crime")),  # "murder investigation" let in fictional thrillers
+    "hackere": (
+        _("hackere og cyberkrig"),
+        ("hacker", "computer hacker", "cyberpunk", "cyber attack"),
+    ),
+    "nordic_noir": (
+        _("nordisk noir"),
+        ("nordic noir", "scandinavian noir", "scandinavia"),
+    ),
+    "true_crime": (
+        _("true crime"),
+        ("true crime", "cold case", "real crime"),
+    ),  # "murder investigation" let in fictional thrillers
     "advokater": (_("advokater og jura"), ("lawyer", "attorney", "legal drama")),
-    "laeger": (_("læger og hospitaler"), ("doctor", "hospital", "medical drama", "surgeon")),
-    "politi": (_("politiets hverdag"), ("police", "police officer", "cop", "police procedural")),
+    "laeger": (
+        _("læger og hospitaler"),
+        ("doctor", "hospital", "medical drama", "surgeon"),
+    ),
+    "politi": (
+        _("politiets hverdag"),
+        ("police", "police officer", "cop", "police procedural"),
+    ),
     "brandmaend": (_("redningsfolk"), ("firefighter", "paramedic", "rescue")),
-    "militaer": (_("soldater og missioner"), ("soldier", "military", "special forces", "navy seal")),
+    "militaer": (
+        _("soldater og missioner"),
+        ("soldier", "military", "special forces", "navy seal"),
+    ),
     "vietnam": (_("Vietnamkrigen"), ("vietnam war",)),
     "koldkrig": (_("den kolde krig"), ("cold war", "kgb", "soviet union")),
     "vesten": (_("det vilde vesten"), ("wild west", "cowboy", "gunslinger", "outlaw")),
-    "rumfart": (_("rumfart og astronauter"), ("astronaut", "nasa", "space mission", "spacecraft")),
+    "rumfart": (
+        _("rumfart og astronauter"),
+        ("astronaut", "nasa", "space mission", "spacecraft"),
+    ),
     "robotter": (_("robotter"), ("robot", "android", "cyborg")),
-    "parallelle": (_("parallelle verdener"), ("parallel world", "alternate reality", "multiverse")),
+    "parallelle": (
+        _("parallelle verdener"),
+        ("parallel world", "alternate reality", "multiverse"),
+    ),
     "monstre": (_("monstre"), ("monster", "creature", "giant monster", "kaiju")),
-    "overnaturligt": (_("det overnaturlige"), ("supernatural", "witch", "demon", "possession")),
+    "overnaturligt": (
+        _("det overnaturlige"),
+        ("supernatural", "witch", "demon", "possession"),
+    ),
     "slashere": (_("slasher-gys"), ("slasher", "masked killer")),
     "kulter": (_("sekter og kulter"), ("cult", "religious cult", "sect")),
-    "isolation": (_("isolation og fangenskab"), ("isolation", "kidnapping", "hostage", "trapped")),
+    "isolation": (
+        _("isolation og fangenskab"),
+        ("isolation", "kidnapping", "hostage", "trapped"),
+    ),
     "flugt": (_("flugt og jagt"), ("escape", "manhunt", "on the run", "fugitive")),
     "bedrag": (_("bedrag og svindel"), ("con artist", "con man", "scam", "fraud")),
-    "narko": (_("narko og karteller"), ("drug cartel", "drug dealer", "drug trafficking", "cocaine")),
+    "narko": (
+        _("narko og karteller"),
+        ("drug cartel", "drug dealer", "drug trafficking", "cocaine"),
+    ),
     "bander": (_("bander"), ("gang", "street gang", "organized crime")),
-    "finans": (_("penge og Wall Street"), ("wall street", "stock market", "banker", "money")),
-    "arbejdsplads": (_("livet på arbejdspladsen"), ("workplace", "office", "boss", "coworker")),
+    "finans": (
+        _("penge og Wall Street"),
+        ("wall street", "stock market", "banker", "money"),
+    ),
+    "arbejdsplads": (
+        _("livet på arbejdspladsen"),
+        ("workplace", "office", "boss", "coworker"),
+    ),
     "kunst": (_("kunst og kunstnere"), ("artist", "painter", "painting", "art")),
     "forfattere": (_("forfattere"), ("writer", "novelist", "author")),
-    "film_om_film": (_("film om film og tv"), ("filmmaking", "hollywood", "movie business", "television producer")),
-    "rock": (_("rockstjerner og bands"), ("rock band", "rock and roll", "musician", "concert")),
+    "film_om_film": (
+        _("film om film og tv"),
+        ("filmmaking", "hollywood", "movie business", "television producer"),
+    ),
+    "rock": (
+        _("rockstjerner og bands"),
+        ("rock band", "rock and roll", "musician", "concert"),
+    ),
     "dans": (_("dans"), ("dance", "dancing", "ballet", "dancer")),
     "fodbold": (_("fodbold"), ("football", "soccer")),
-    "boksning": (_("boksning og kamp"), ("boxing", "boxer", "fight", "mixed martial arts")),
-    "racerbiler": (_("biler og racerløb"), ("car race", "racing", "street racing", "formula one")),
+    "boksning": (
+        _("boksning og kamp"),
+        ("boxing", "boxer", "fight", "mixed martial arts"),
+    ),
+    "racerbiler": (
+        _("biler og racerløb"),
+        ("car race", "racing", "street racing", "formula one"),
+    ),
     "dyr": (_("dyr"), ("dog", "animal", "horse", "cat")),
     "natur": (_("natur og vildmark"), ("nature", "wilderness", "jungle", "mountain")),
     "havet": (_("havet"), ("ocean", "sea", "ship", "submarine", "shark")),
-    "rejser": (_("rejser og eventyr"), ("travel", "journey", "expedition", "treasure hunt")),
+    "rejser": (
+        _("rejser og eventyr"),
+        ("travel", "journey", "expedition", "treasure hunt"),
+    ),
     "skattejagt": (_("skattejagt"), ("treasure", "treasure hunt", "archaeologist")),
-    "kongelige": (_("kongelige og hoffet"), ("royalty", "queen", "king", "monarchy", "royal family")),
-    "antikken": (_("antikken"), ("ancient rome", "ancient greece", "ancient egypt", "gladiator")),
-    "1800tallet": (_("1800-tallet"), ("19th century", "victorian england", "period drama")),
-    "forelskelse": (_("forelskelse"), ("love at first sight", "first love", "falling in love")),
-    "utroskab": (_("utroskab og hemmeligheder"), ("infidelity", "affair", "secret", "betrayal")),
-    "aegteskab": (_("parforhold og skilsmisse"), ("marriage", "divorce", "relationship", "married couple")),
-    "foraeldre": (_("forældre og børn"), ("father son relationship", "mother daughter relationship", "parenting", "single mother")),
+    "kongelige": (
+        _("kongelige og hoffet"),
+        ("royalty", "queen", "king", "monarchy", "royal family"),
+    ),
+    "antikken": (
+        _("antikken"),
+        ("ancient rome", "ancient greece", "ancient egypt", "gladiator"),
+    ),
+    "1800tallet": (
+        _("1800-tallet"),
+        ("19th century", "victorian england", "period drama"),
+    ),
+    "forelskelse": (
+        _("forelskelse"),
+        ("love at first sight", "first love", "falling in love"),
+    ),
+    "utroskab": (
+        _("utroskab og hemmeligheder"),
+        ("infidelity", "affair", "secret", "betrayal"),
+    ),
+    "aegteskab": (
+        _("parforhold og skilsmisse"),
+        ("marriage", "divorce", "relationship", "married couple"),
+    ),
+    "foraeldre": (
+        _("forældre og børn"),
+        (
+            "father son relationship",
+            "mother daughter relationship",
+            "parenting",
+            "single mother",
+        ),
+    ),
     "soeskende": (_("søskende"), ("siblings", "brother", "sister", "twins")),
     "aeldre": (_("livet senere"), ("old age", "retirement", "elderly", "grief")),
-    "mental": (_("psyken"), ("mental illness", "depression", "psychiatrist", "therapy")),
+    "mental": (
+        _("psyken"),
+        ("mental illness", "depression", "psychiatrist", "therapy"),
+    ),
     "afhaengighed": (_("afhængighed"), ("addiction", "alcoholism", "drug addiction")),
     "religion": (_("tro og religion"), ("religion", "priest", "faith", "church")),
-    "skole": (_("skole og universitet"), ("school", "college", "university", "teacher")),
+    "skole": (
+        _("skole og universitet"),
+        ("school", "college", "university", "teacher"),
+    ),
     "sitcom": (_("sitcoms"), ("sitcom", "workplace comedy", "family comedy")),
     "mockumentary": (_("mockumentary"), ("mockumentary", "found footage")),
-    "realityshows": (_("reality og konkurrencer"), ("reality", "competition", "game show", "talent show")),
-    "naturdokumentar": (_("naturdokumentarer"), ("nature documentary", "wildlife", "planet earth")),
-    "tegneserier": (_("baseret på tegneserier"), ("based on comic", "based on graphic novel", "marvel cinematic universe", "dc comics")),
+    "realityshows": (
+        _("reality og konkurrencer"),
+        ("reality", "competition", "game show", "talent show"),
+    ),
+    "naturdokumentar": (
+        _("naturdokumentarer"),
+        ("nature documentary", "wildlife", "planet earth"),
+    ),
+    "tegneserier": (
+        _("baseret på tegneserier"),
+        (
+            "based on comic",
+            "based on graphic novel",
+            "marvel cinematic universe",
+            "dc comics",
+        ),
+    ),
     "spil": (_("baseret på spil"), ("based on video game", "video game")),
     "remake": (_("genindspilninger"), ("remake", "reboot")),
 }
@@ -325,20 +573,38 @@ class Context:
     countries: dict = field(default_factory=dict)
     directors: dict = field(default_factory=dict)  # tmdb id -> (name, weight, count)
     weight_total: float = 0.0
-    taste: dict = field(default_factory=dict)  # term -> weight, the taste model's profile
-    taste_tv: dict = field(default_factory=dict)  # the same from their series, for series ({}: taste)
-    signals: list = field(default_factory=list)  # [(content id, weight)] liked and disliked, strongest
-    plot: dict = field(default_factory=dict)  # {"pos": [centroid], "neg": [centroid]} plot interests
-    rated: dict = field(default_factory=dict)  # the same in MovieLens' ratings (films): rated like you
-    watched: dict = field(default_factory=dict)  # the same on the co-watch map (films and series)
+    taste: dict = field(
+        default_factory=dict
+    )  # term -> weight, the taste model's profile
+    taste_tv: dict = field(
+        default_factory=dict
+    )  # the same from their series, for series ({}: taste)
+    signals: list = field(
+        default_factory=list
+    )  # [(content id, weight)] liked and disliked, strongest
+    plot: dict = field(
+        default_factory=dict
+    )  # {"pos": [centroid], "neg": [centroid]} plot interests
+    rated: dict = field(
+        default_factory=dict
+    )  # the same in MovieLens' ratings (films): rated like you
+    watched: dict = field(
+        default_factory=dict
+    )  # the same on the co-watch map (films and series)
     seeds: list = field(default_factory=list)  # [(content id, weight)] liked most
     user_id: int | None = None
     stamp: str = ""  # changes whenever the Context is worked out again
     table: str = ""  # the scores table's name, when not the user's own (the check)
-    animation_share: float | None = None  # of what they liked, how much is animated (None: too little known)
+    animation_share: float | None = (
+        None  # of what they liked, how much is animated (None: too little known)
+    )
     anime_share: float | None = None  # ... and how much is anime (animated, Japanese)
-    media_share: dict = field(default_factory=dict)  # {"movie": share, "tv": share} of what they liked
-    genres_recent: dict = field(default_factory=dict)  # genre key -> weight liked in the last RECENT_DAYS
+    media_share: dict = field(
+        default_factory=dict
+    )  # {"movie": share, "tv": share} of what they liked
+    genres_recent: dict = field(
+        default_factory=dict
+    )  # genre key -> weight liked in the last RECENT_DAYS
 
 
 def _normalize(weights):
@@ -349,9 +615,11 @@ def _normalize(weights):
 
 
 def _friend_scores(user):
-    from friends import services as friends  # noqa: PLC0415
+    from friends import services as friends
 
-    sharing = [friend for friend in friends.friends_of(user) if friend.share_with_friends]
+    sharing = [
+        friend for friend in friends.friends_of(user) if friend.share_with_friends
+    ]
     if not sharing:
         return {}
     names = {friend.id: friends.display_name(friend) for friend in sharing}
@@ -370,7 +638,7 @@ def _silo_favourites(user):
     """{(type, tmdb id): weight} of the titles the user liked in Silo itself (favourites, positive only)."""
     try:
         liked = {cid: w for cid, w in taste_model.silo_signals(user).items() if w > 0}
-    except Exception:  # noqa: BLE001 - the rest of the taste still works
+    except Exception:
         logger.info("Silo favourites for %s", user.id, exc_info=True)
         return {}
     titles = silo_catalog.get_many(liked)
@@ -383,7 +651,9 @@ def build_context(user, leave_out=frozenset()):
     leave_out: (type, tmdb id) keys to act as if the user had never seen or
     rated (the taste model's check); such a Context is not kept.
     """
-    ctx = Context(user_id=user.id, stamp=uuid.uuid4().hex, leave_out=frozenset(leave_out))
+    ctx = Context(
+        user_id=user.id, stamp=uuid.uuid4().hex, leave_out=frozenset(leave_out)
+    )
     genres, decades, languages, countries = Counter(), Counter(), Counter(), Counter()
     genres_recent = Counter()
     lately = timezone.now() - datetime.timedelta(days=RECENT_DAYS)
@@ -393,20 +663,26 @@ def build_context(user, leave_out=frozenset()):
     rows = [
         ("movie", str(media_id), status, score, ended or created)
         for media_id, status, score, ended, created in Movie.objects.filter(
-            user=user, item__source="tmdb",
+            user=user,
+            item__source="tmdb",
         ).values_list("item__media_id", "status", "score", "end_date", "created_at")
     ] + [
         ("tv", str(media_id), status, score, created)
         for media_id, status, score, created in TV.objects.filter(
-            user=user, item__source="tmdb",
+            user=user,
+            item__source="tmdb",
         ).values_list("item__media_id", "status", "score", "created_at")
     ]
     picks = TastePick.objects.filter(user=user).values_list("media_type", "tmdb_id")
-    rows += [(media_type, str(tmdb_id), "pick", None, None) for media_type, tmdb_id in picks]
+    rows += [
+        (media_type, str(tmdb_id), "pick", None, None) for media_type, tmdb_id in picks
+    ]
     # Silo's favourites (a heart on the TV) count as liked now: they have no date
     silo_liked = _silo_favourites(user)
     seen_rows = {(r[0], r[1]) for r in rows}
-    rows += [(m, t, "silo", None, None) for m, t in silo_liked if (m, t) not in seen_rows]
+    rows += [
+        (m, t, "silo", None, None) for m, t in silo_liked if (m, t) not in seen_rows
+    ]
     index = silo_catalog.lookup_many((m, t) for m, t, *_rest in rows)
     pace = taste_model.series_pace(user)
     for media_type, tmdb_id, status, score, when in rows:
@@ -438,7 +714,7 @@ def build_context(user, leave_out=frozenset()):
             # What they watched lately says more about their taste now (as in the taste model)
             if media_type == "tv":
                 when = (pace.get(tmdb_id) or (0, None, None))[2] or when
-            weight *= taste_model._age_weight(when, rated=score is not None)  # noqa: SLF001
+            weight *= taste_model._age_weight(when, rated=score is not None)
             if weight > 0 and when is not None and when >= lately:
                 for genre in genre_keys(title):
                     genres_recent[genre] += weight
@@ -475,7 +751,9 @@ def build_context(user, leave_out=frozenset()):
     ctx.friends = _friend_scores(user)
     try:
         if leave_out:
-            left_out = {t.content_id for t in silo_catalog.lookup_many(leave_out).values()}
+            left_out = {
+                t.content_id for t in silo_catalog.lookup_many(leave_out).values()
+            }
             found = taste_model.build_taste(user, left_out)
         else:
             found = taste_model.taste(user)
@@ -500,7 +778,7 @@ def build_context(user, leave_out=frozenset()):
 
 def context(user):
     """The user's Context, kept until their titles change (on Opdag: the snapshot, app.opdag_snapshot)."""
-    from app import opdag_snapshot  # noqa: PLC0415
+    from app import opdag_snapshot
 
     if opdag_snapshot.FROZEN.get():
         found = opdag_snapshot.context(user, build_context)
@@ -548,7 +826,9 @@ def friends_score(title, ctx):
     found = ctx.friends.get((title.media_type, title.tmdb_id)) or []
     if not found:
         return None, []
-    return sum(score for _name, score in found) / len(found), [name for name, _s in found]
+    return sum(score for _name, score in found) / len(found), [
+        name for name, _s in found
+    ]
 
 
 # Every title's match for one user, worked out in the catalog file: how well
@@ -802,9 +1082,13 @@ TAG_PICK_FADE = 15
 
 def picked_tags(user):
     """The tags the user picked as kinds of stories they like."""
-    from app.models import TasteTag  # noqa: PLC0415
+    from app.models import TasteTag
 
-    return [tag for tag in TasteTag.objects.filter(user=user).values_list("tag", flat=True) if tag in _tags.TAGS]
+    return [
+        tag
+        for tag in TasteTag.objects.filter(user=user).values_list("tag", flat=True)
+        if tag in _tags.TAGS
+    ]
 
 
 def with_picked_tags(vector, tags, history=0):
@@ -849,27 +1133,49 @@ def scores(ctx):
     if store is None:
         return None, None
     friends = {
-        f"{m}:{t}": sum(s for _n, s in found) / len(found) for (m, t), found in ctx.friends.items() if found
+        f"{m}:{t}": sum(s for _n, s in found) / len(found)
+        for (m, t), found in ctx.friends.items()
+        if found
     }
-    directors = {person: weight for person, (_name, weight, _count) in ctx.directors.items()}
+    directors = {
+        person: weight for person, (_name, weight, _count) in ctx.directors.items()
+    }
     params = {
-        "gk": list(ctx.genres), "gw": list(ctx.genres.values()),
-        "dk": [int(k) for k in ctx.decades], "dw": list(ctx.decades.values()),
-        "lk": list(ctx.languages), "lw": list(ctx.languages.values()),
-        "pk": [str(k) for k in directors], "pw": list(directors.values()),
-        "fk": list(friends), "fw": list(friends.values()),
-        "sk": [cid for cid, _w in ctx.signals], "sw": [w for _cid, w in ctx.signals],
-        "pc": ctx.plot.get("pos") or [], "nc": ctx.plot.get("neg") or [],
-        "rc": ctx.rated.get("pos") or [], "rn": ctx.rated.get("neg") or [],
-        "wc": ctx.watched.get("pos") or [], "wn": ctx.watched.get("neg") or [],
-        "seen": _mkeys(ctx.seen), "planned": _mkeys(ctx.planned),
-        "tk": list(ctx.taste), "tw": list(ctx.taste.values()),
-        "tk_tv": list(_series_taste(ctx)), "tw_tv": list(_series_taste(ctx).values()),
-        "has_genres": bool(ctx.genres), "has_decades": bool(ctx.decades), "has_languages": bool(ctx.languages),
+        "gk": list(ctx.genres),
+        "gw": list(ctx.genres.values()),
+        "dk": [int(k) for k in ctx.decades],
+        "dw": list(ctx.decades.values()),
+        "lk": list(ctx.languages),
+        "lw": list(ctx.languages.values()),
+        "pk": [str(k) for k in directors],
+        "pw": list(directors.values()),
+        "fk": list(friends),
+        "fw": list(friends.values()),
+        "sk": [cid for cid, _w in ctx.signals],
+        "sw": [w for _cid, w in ctx.signals],
+        "pc": ctx.plot.get("pos") or [],
+        "nc": ctx.plot.get("neg") or [],
+        "rc": ctx.rated.get("pos") or [],
+        "rn": ctx.rated.get("neg") or [],
+        "wc": ctx.watched.get("pos") or [],
+        "wn": ctx.watched.get("neg") or [],
+        "seen": _mkeys(ctx.seen),
+        "planned": _mkeys(ctx.planned),
+        "tk": list(ctx.taste),
+        "tw": list(ctx.taste.values()),
+        "tk_tv": list(_series_taste(ctx)),
+        "tw_tv": list(_series_taste(ctx).values()),
+        "has_genres": bool(ctx.genres),
+        "has_decades": bool(ctx.decades),
+        "has_languages": bool(ctx.languages),
         "new_since": (timezone.now() - timedelta(days=NEW_DAYS)).timestamp(),
-        "animation_penalty": animation_penalty(ctx.animation_share, ANIMATION_USUAL, ANIMATION_PENALTY),
+        "animation_penalty": animation_penalty(
+            ctx.animation_share, ANIMATION_USUAL, ANIMATION_PENALTY
+        ),
         "anime_penalty": animation_penalty(ctx.anime_share, ANIME_USUAL, ANIME_PENALTY),
-        **hot_params(getattr(ctx, "leave_out", ())),  # a Context kept from before has none
+        **hot_params(
+            getattr(ctx, "leave_out", ())
+        ),  # a Context kept from before has none
         **taste_model.blend_params(ctx.user_id),
     }
     params["pop_share"] = pop_share(len(ctx.seen), params.pop("w_pop"))
@@ -882,7 +1188,9 @@ def scores(ctx):
     params["near_beta"] = NEAR_BETA
     params["align_q"] = TYPE_ALIGN_Q
     params["kind_lean"] = KIND_LEAN
-    table = store.table(ctx.table or f"scores_{int(ctx.user_id)}", ctx.stamp, _scores_sql(store), params)
+    table = store.table(
+        ctx.table or f"scores_{int(ctx.user_id)}", ctx.stamp, _scores_sql(store), params
+    )
     return store, table
 
 
@@ -910,8 +1218,8 @@ def time_slot(moment=None):
     """("weekend" or "weekday", "day", "evening" or "night") of a local time."""
     local = timezone.localtime(moment or timezone.now())
     hour = local.hour
-    part = "night" if hour < 6 or hour >= 23 else ("evening" if hour >= 17 else "day")  # noqa: PLR2004
-    weekend = local.weekday() >= 5 or (local.weekday() == 4 and part != "day")  # noqa: PLR2004 - Friday night counts
+    part = "night" if hour < 6 or hour >= 23 else ("evening" if hour >= 17 else "day")
+    weekend = local.weekday() >= 5 or (local.weekday() == 4 and part != "day")
     return ("weekend" if weekend else "weekday", part)
 
 
@@ -921,15 +1229,18 @@ def slot_watches(user_id):
     found = cache.get(key)
     if found is not None:
         return found
-    from app.models import Episode  # noqa: PLC0415
+    from app.models import Episode
 
     since = timezone.now() - timedelta(days=SLOT_DAYS)
     found = {}
-    for end in Movie.objects.filter(user_id=user_id, end_date__gte=since).values_list("end_date", flat=True):
+    for end in Movie.objects.filter(user_id=user_id, end_date__gte=since).values_list(
+        "end_date", flat=True
+    ):
         found.setdefault("|".join(time_slot(end)), [0, 0])[0] += 1
     sittings = set()
     for show, end in Episode.objects.filter(
-        related_season__related_tv__user_id=user_id, end_date__gte=since,
+        related_season__related_tv__user_id=user_id,
+        end_date__gte=since,
     ).values_list("related_season__related_tv_id", "end_date"):
         local = timezone.localtime(end)
         slot = "|".join(time_slot(end))
@@ -944,8 +1255,10 @@ def slot_kind_tv(ctx, moment=None):
     """kind_tv for now: the user's mix in this time slot, shrunk to their overall one."""
     base = kind_tv(ctx)
     try:
-        films, series = slot_watches(ctx.user_id).get("|".join(time_slot(moment)), (0, 0))
-    except Exception:  # noqa: BLE001 - the overall mix still works
+        films, series = slot_watches(ctx.user_id).get(
+            "|".join(time_slot(moment)), (0, 0)
+        )
+    except Exception:
         logger.info("Slot mix for %s failed", ctx.user_id, exc_info=True)
         return base
     return round((series + SLOT_PRIOR * base) / (films + series + SLOT_PRIOR), 3)
@@ -965,7 +1278,7 @@ WRESTLING_MAX = 1
 
 
 def is_wrestling(title):
-    import re  # noqa: PLC0415
+    import re
 
     return bool(re.search(WRESTLING, title.title or "", re.IGNORECASE))
 
@@ -977,15 +1290,15 @@ def watches_wrestling(ctx):
         found = False
         store, table = scores(ctx)
         if store is not None:
-            found = bool(store.rows(
-                f"SELECT count(*) FROM {table} s JOIN c.titles t USING (idx) "
-                "WHERE s.seen AND regexp_matches(coalesce(t.title, ''), $pattern, 'i')",
-                {"pattern": WRESTLING},
-            )[0][0])
-        try:
-            ctx._wrestling = found  # noqa: SLF001
-        except AttributeError:
-            pass
+            found = bool(
+                store.rows(
+                    f"SELECT count(*) FROM {table} s JOIN c.titles t USING (idx) "
+                    "WHERE s.seen AND regexp_matches(coalesce(t.title, ''), $pattern, 'i')",
+                    {"pattern": WRESTLING},
+                )[0][0]
+            )
+        with contextlib.suppress(AttributeError):
+            ctx._wrestling = found
     return found
 
 
@@ -1009,14 +1322,20 @@ def few_wrestling(found):
 
 
 # Popularity for users with little history -----------------------------------------
-POP_TOP = 400.0  # TMDB popularity that counts as fully known (most titles sit far below)
+POP_TOP = (
+    400.0  # TMDB popularity that counts as fully known (most titles sit far below)
+)
 # The user's own popularity level (SCORES_SQL "plevel"): this share of what they watched
 # of a kind is at most this well known; above it a title's popularity counts POP_OVER less
 POP_LEVEL_Q = 0.8
 POP_LEVEL_MIN = 15  # titles of a kind watched before the level is the user's own
 POP_OVER = 1.2
-NEAR_BETA = 0.15  # how much a neighbour's popularity damps it (power of 1 + TMDB popularity)
-POP_LIGHT = 0.35  # share of the match that is popularity for a user who has watched nothing
+NEAR_BETA = (
+    0.15  # how much a neighbour's popularity damps it (power of 1 + TMDB popularity)
+)
+POP_LIGHT = (
+    0.35  # share of the match that is popularity for a user who has watched nothing
+)
 TRUST_AT = 150  # titles watched at which the taste is trusted fully (the learned w_pop is left)
 HOT_SECONDS = 60 * 60
 
@@ -1048,25 +1367,31 @@ def hot_parts():
         return found
     on_silotrack, elsewhere = {}, {}
     try:
-        from integrations import silo_home  # noqa: PLC0415
+        from integrations import silo_home
 
         rows = silo_home.popular(limit=40)
         for n, row in enumerate(rows):
-            on_silotrack[f"{row['media_type']}:{row['media_id']}"] = round(1.0 - 0.5 * n / max(1, len(rows)), 3)
-    except Exception:  # noqa: BLE001 - popularity alone still works
+            on_silotrack[f"{row['media_type']}:{row['media_id']}"] = round(
+                1.0 - 0.5 * n / max(1, len(rows)), 3
+            )
+    except Exception:
         logger.info("Popular on SiloTrack for the scores failed", exc_info=True)
     # TMDB trending as the rows job fetched it today (never fetched from here)
     trending = cache.get(f"tmdb-trending-day-{timezone.localdate()}") or []
     for n, (media_type, tmdb_id) in enumerate(trending):
         key = f"{media_type}:{tmdb_id}"
-        elsewhere[key] = max(elsewhere.get(key, 0.0), round(0.8 - 0.4 * n / max(1, len(trending)), 3))
+        elsewhere[key] = max(
+            elsewhere.get(key, 0.0), round(0.8 - 0.4 * n / max(1, len(trending)), 3)
+        )
     # Trakt's trending and most watched this week (read by the Trakt task, never from here)
-    from integrations import trakt  # noqa: PLC0415
+    from integrations import trakt
 
     charts = cache.get(trakt.CHARTS_KEY) or []
     for n, (media_type, tmdb_id) in enumerate(charts):
         key = f"{media_type}:{tmdb_id}"
-        elsewhere[key] = max(elsewhere.get(key, 0.0), round(0.8 - 0.4 * n / max(1, len(charts)), 3))
+        elsewhere[key] = max(
+            elsewhere.get(key, 0.0), round(0.8 - 0.4 * n / max(1, len(charts)), 3)
+        )
     found = (on_silotrack, elsewhere)
     cache.set("discover-hot-2", found, HOT_SECONDS)
     return found
@@ -1125,10 +1450,14 @@ def never_genres(user):
 
 
 def _hidden_params(user, ctx):
-    return {"user_id": user.id, "blocked": _mkeys(ctx.blocked), "never": never_genres(user)}
+    return {
+        "user_id": user.id,
+        "blocked": _mkeys(ctx.blocked),
+        "never": never_genres(user),
+    }
 
 
-def scored_titles(  # noqa: PLR0913
+def scored_titles(
     user,
     ctx,
     where="true",
@@ -1153,7 +1482,11 @@ def scored_titles(  # noqa: PLR0913
     if not fan:
         where = f"({where}) AND {wrestling_sql(ctx)}"
     capped = fan and limit and not offset
-    page = f" LIMIT {int(limit) + (3 if capped else 0)} OFFSET {int(offset)}" if limit else ""
+    page = (
+        f" LIMIT {int(limit) + (3 if capped else 0)} OFFSET {int(offset)}"
+        if limit
+        else ""
+    )
     # Sort only the title numbers, then read the full titles of the page: sorting
     # thousands of titles with their overviews, cast and keywords is slow and
     # can run DuckDB out of memory. ORDER BY with LIMIT keeps only the best
@@ -1168,7 +1501,9 @@ def scored_titles(  # noqa: PLR0913
         f"{with_sql} SELECT {catalog_store.TITLE_COLUMNS}, p.match FROM ({picked}) p "
         "JOIN c.titles t USING (idx) ORDER BY p.rn"
     )
-    found = [(catalog_store._as_title(row[:-1]), row[-1]) for row in store.rows(sql, params)]  # noqa: SLF001
+    found = [
+        (catalog_store._as_title(row[:-1]), row[-1]) for row in store.rows(sql, params)
+    ]
     # A wrestling fan still gets at most WRESTLING_MAX of them in a row
     return few_wrestling(found)[: int(limit)] if capped else found
 
@@ -1204,7 +1539,9 @@ def matches(ctx, content_ids):
 
 def _unscored(title):
     # Before the catalog file has the title: its quality alone, as for a stranger
-    return max(1, min(99, round((0.45 * quality(title) + 0.4 * 0.5 + 0.15 * 0.4) * 100 + 8)))
+    return max(
+        1, min(99, round((0.45 * quality(title) + 0.4 * 0.5 + 0.15 * 0.4) * 100 + 8))
+    )
 
 
 def match(title, ctx):
@@ -1234,7 +1571,9 @@ class Card:
         """Cards cached by an older version get the fields added since."""
         for f in fields(self):
             if f.name not in state:
-                state[f.name] = f.default_factory() if f.default is MISSING else f.default
+                state[f.name] = (
+                    f.default_factory() if f.default is MISSING else f.default
+                )
         self.__dict__.update(state)
 
     @property
@@ -1243,7 +1582,9 @@ class Card:
         if not self.because_done:
             self.because_done = True
             if self.seeds and not self.seen and self.match >= REASON_FROM:
-                self.because_found = taste_model.reason(self.seeds, self.title.content_id)
+                self.because_found = taste_model.reason(
+                    self.seeds, self.title.content_id
+                )
         return self.because_found
 
     @property
@@ -1321,7 +1662,9 @@ class Filters:
     everything: bool = False
     preset: str = ""  # a key of PRESETS
     theme: str = ""  # a key of THEMES
-    mood: str = ""  # a mood search in the user's own words (app.mood_search), filters taken out
+    mood: str = (
+        ""  # a mood search in the user's own words (app.mood_search), filters taken out
+    )
     asked: str = ""  # the mood search as written, when filters were taken out of it
     understood: tuple = ()  # the filters read from it ("decade", "lang", ...)
     extra_genres: tuple = ()  # additional ANDed genres from hybrid subgenres ("rom-com", "sci-fi horror")
@@ -1344,7 +1687,9 @@ class Filters:
         return cls(
             type=query.get("type") if query.get("type") in ("movie", "tv") else "",
             genre=query.get("genre") if query.get("genre") in GENRES else "",
-            decade=int(decade) if decade.isdigit() and 1900 <= int(decade) <= 2100 else None,  # noqa: PLR2004
+            decade=int(decade)
+            if decade.isdigit() and 1900 <= int(decade) <= 2100
+            else None,
             length=query.get("length") if query.get("length") in LENGTHS else "",
             lang=query.get("lang") if query.get("lang") in LANGUAGES else "",
             country=(query.get("country") or "").upper()[:2],
@@ -1367,7 +1712,7 @@ class Filters:
         """
         if not self.mood:
             return self
-        from app import mood_search  # noqa: PLC0415
+        from app import mood_search
 
         found = mood_search.understand(self.mood)
         taken = []
@@ -1376,7 +1721,9 @@ class Filters:
                 setattr(self, name, found[name])
                 taken.append(name)
         if found["extra_genres"]:
-            extras = tuple(g for g in found["extra_genres"] if g in GENRES and g != self.genre)
+            extras = tuple(
+                g for g in found["extra_genres"] if g in GENRES and g != self.genre
+            )
             if extras:
                 self.extra_genres = extras
                 taken.append("extra_genres")
@@ -1405,7 +1752,9 @@ class Filters:
             taken.append("obscurity")
         rest = found["rest"]
         if found["seed_title"]:
-            resolved = mood_search.resolve_seed(found["seed_title"], media_type=self.type)
+            resolved = mood_search.resolve_seed(
+                found["seed_title"], media_type=self.type
+            )
             if resolved is not None:
                 self.seed_id, self.seed_title, _idx = resolved
                 taken.append("seed_title")
@@ -1459,18 +1808,40 @@ class Filters:
             elif name == "min_rating" and self.min_rating is not None:
                 labels.append(f"{_('Mindst')} {self.min_rating:g}")
             elif name == "obscurity":
-                labels.append(_("Skjulte perler") if self.obscurity == "hidden" else _("Populære"))
+                labels.append(
+                    _("Skjulte perler") if self.obscurity == "hidden" else _("Populære")
+                )
         return labels
 
     @property
     def active(self):
         """Whether anything is filtered (the page then shows results only)."""
         return any(
-            (self.type, self.genre, self.decade, self.length, self.lang,
-             self.country, self.friends, self.seen, self.where != "silo",
-             self.sort != "match", self.everything, self.preset, self.theme, self.mood,
-             self.extra_genres, self.exclude_genres, self.exclude_words, self.seed_id,
-             self.year_min, self.year_max, self.max_minutes, self.min_rating, self.obscurity),
+            (
+                self.type,
+                self.genre,
+                self.decade,
+                self.length,
+                self.lang,
+                self.country,
+                self.friends,
+                self.seen,
+                self.where != "silo",
+                self.sort != "match",
+                self.everything,
+                self.preset,
+                self.theme,
+                self.mood,
+                self.extra_genres,
+                self.exclude_genres,
+                self.exclude_words,
+                self.seed_id,
+                self.year_min,
+                self.year_max,
+                self.max_minutes,
+                self.min_rating,
+                self.obscurity,
+            ),
         )
 
     def query(self, **change):
@@ -1491,13 +1862,17 @@ class Filters:
             "tema": self.theme,
             "stemning": self.asked or self.mood,
         }
-        for name in self.understood:  # read from the words again, not fixed in the address
+        for (
+            name
+        ) in self.understood:  # read from the words again, not fixed in the address
             if name in values:
                 values[name] = ""
-        values.update({k: v for k, v in change.items()})
-        from urllib.parse import urlencode  # noqa: PLC0415
+        values.update(change)
+        from urllib.parse import urlencode
 
-        return urlencode({k: v for k, v in values.items() if v not in ("", None, False)})
+        return urlencode(
+            {k: v for k, v in values.items() if v not in ("", None, False)}
+        )
 
     def cache_part(self):
         """These filters as text, for cache keys."""
@@ -1520,10 +1895,12 @@ def _where(filters, *, plan=None):
         parts.append(f"t.idx IN (SELECT idx FROM c.title_genres WHERE key = ${key})")
         params[key] = extra_genre
     if filters.exclude_genres:
-        parts.append("t.idx NOT IN (SELECT idx FROM c.title_genres WHERE key IN (SELECT unnest(strs($excl_genres))))")
+        parts.append(
+            "t.idx NOT IN (SELECT idx FROM c.title_genres WHERE key IN (SELECT unnest(strs($excl_genres))))"
+        )
         params["excl_genres"] = list(filters.exclude_genres)
     if filters.exclude_words:
-        from app import mood_search  # noqa: PLC0415
+        from app import mood_search
 
         excl_sql = mood_search.exclude_words_where(filters.exclude_words, params)
         if excl_sql:
@@ -1544,7 +1921,9 @@ def _where(filters, *, plan=None):
             "THEN t.runtime >= $movie_min AND t.runtime < $movie_max "
             "ELSE t.runtime >= $ep_min AND t.runtime < $ep_max END",
         )
-        params.update(movie_min=movie_min, movie_max=movie_max, ep_min=ep_min, ep_max=ep_max)
+        params.update(
+            movie_min=movie_min, movie_max=movie_max, ep_min=ep_min, ep_max=ep_max
+        )
     if filters.max_minutes is not None:
         parts.append("coalesce(t.runtime, 0) > 0 AND t.runtime <= $max_minutes")
         params["max_minutes"] = filters.max_minutes
@@ -1569,7 +1948,9 @@ def _where(filters, *, plan=None):
         params["seed_id"] = filters.seed_id
     if filters.mood or filters.seed_id:
         if plan is None:
-            plan = mood_plan(filters.mood, seed_id=filters.seed_id, obscurity=filters.obscurity)
+            plan = mood_plan(
+                filters.mood, seed_id=filters.seed_id, obscurity=filters.obscurity
+            )
         parts.append(f"({plan['where']})")
         params.update(plan["params"])
     if filters.theme in THEME_WHERE:
@@ -1582,7 +1963,9 @@ def _where(filters, *, plan=None):
     return " AND ".join(parts), params
 
 
-THEME_SQL = "list_has_any(list_transform(t.keywords, lambda x: lower(x)), strs($theme_words))"
+THEME_SQL = (
+    "list_has_any(list_transform(t.keywords, lambda x: lower(x)), strs($theme_words))"
+)
 
 # Christmas: TMDB puts "christmas" on any film with a Christmas scene (Little
 # Women, Eyes Wide Shut), so one keyword is not enough. A title that says so
@@ -1595,14 +1978,47 @@ CHRISTMAS_TITLE = (
     r"hjerte\w*|gave\w*|[øo]nske\w*|eventyr\w*|fest\w*|ferie\w*)?\b|\bnisse\w*"
 )
 CHRISTMAS_STRONG = (
-    "santa claus", "christmas eve", "christmas tree", "christmas spirit", "christmas music",
-    "christmas carol", "christmas carols", "christmas romance", "christmas movie", "christmas gift",
-    "christmas present", "christmas morning", "christmas lights", "christmas holiday",
-    "christmas special", "christmas comedy", "christmas village", "saving christmas",
-    "father christmas", "mrs. claus", "north pole", "elves", "santa's elves", "reindeer",
-    "advent calendar", "nativity", "grinch", "krampus", "xmas", "nisse", "jul", "julekalender",
+    "santa claus",
+    "christmas eve",
+    "christmas tree",
+    "christmas spirit",
+    "christmas music",
+    "christmas carol",
+    "christmas carols",
+    "christmas romance",
+    "christmas movie",
+    "christmas gift",
+    "christmas present",
+    "christmas morning",
+    "christmas lights",
+    "christmas holiday",
+    "christmas special",
+    "christmas comedy",
+    "christmas village",
+    "saving christmas",
+    "father christmas",
+    "mrs. claus",
+    "north pole",
+    "elves",
+    "santa's elves",
+    "reindeer",
+    "advent calendar",
+    "nativity",
+    "grinch",
+    "krampus",
+    "xmas",
+    "nisse",
+    "jul",
+    "julekalender",
 )
-CHRISTMAS_WEAK = ("christmas", "holiday", "holiday season", "christmas party", "christmas horror", "santa hat")
+CHRISTMAS_WEAK = (
+    "christmas",
+    "holiday",
+    "holiday season",
+    "christmas party",
+    "christmas horror",
+    "santa hat",
+)
 CHRISTMAS_SQL = (
     "((regexp_matches(lower(t.title), $xmas_title) AND NOT regexp_matches(lower(t.title), $xmas_not)) OR ("
     "2 * len(list_intersect(list_transform(t.keywords, lambda x: lower(x)), strs($xmas_strong)))"
@@ -1644,7 +2060,7 @@ THEME_WHERE = {"jul": christmas_where}
 
 
 def _clean_mood(text):
-    from app import mood_search  # noqa: PLC0415
+    from app import mood_search
 
     return mood_search.clean(text)
 
@@ -1655,12 +2071,18 @@ _MOOD_PLANS: OrderedDict = OrderedDict()
 
 def mood_plan(text, *, seed_id="", obscurity=""):
     """app.mood_search.plan(), kept a minute: the count and the page ask for the same search."""
-    import time  # noqa: PLC0415
+    import time
 
-    from app import mood_search  # noqa: PLC0415
+    from app import mood_search
 
     store = catalog_store.get()
-    key = (text, seed_id, obscurity, store.name if store else None, int(time.time() // 60))
+    key = (
+        text,
+        seed_id,
+        obscurity,
+        store.name if store else None,
+        int(time.time() // 60),
+    )
     with _MOOD_PLANS_LOCK:
         found = _MOOD_PLANS.get(key)
         if found is not None:
@@ -1670,7 +2092,7 @@ def mood_plan(text, *, seed_id="", obscurity=""):
     with _MOOD_PLANS_LOCK:
         _MOOD_PLANS[key] = found
         _MOOD_PLANS.move_to_end(key)
-        while len(_MOOD_PLANS) > 200:  # noqa: PLR2004
+        while len(_MOOD_PLANS) > 200:
             _MOOD_PLANS.popitem(last=False)
     return found
 
@@ -1679,7 +2101,9 @@ def order_of(filters, *, plan=None):
     """The ORDER BY of the filters' results."""
     if (filters.mood or filters.seed_id) and filters.sort == "match":
         if plan is None:
-            plan = mood_plan(filters.mood, seed_id=filters.seed_id, obscurity=filters.obscurity)
+            plan = mood_plan(
+                filters.mood, seed_id=filters.seed_id, obscurity=filters.obscurity
+            )
         return plan["order"]
     if filters.obscurity == "hidden" and filters.sort == "match":
         return (
@@ -1691,7 +2115,11 @@ def order_of(filters, *, plan=None):
             "s.exact + 15 * least(1.0, ln(1 + greatest(coalesce(t.vote_count, 0), 0)) / ln(10001)) DESC, "
             "t.popularity DESC"
         )
-    if filters.sort == "match" and filters.preset and PRESETS[filters.preset].get("order"):
+    if (
+        filters.sort == "match"
+        and filters.preset
+        and PRESETS[filters.preset].get("order")
+    ):
         return PRESETS[filters.preset]["order"]
     return ORDERS[filters.sort]
 
@@ -1725,33 +2153,35 @@ def moment(ctx=None, now=None):
     now = timezone.localtime(now) if now else timezone.localtime()
     weekday, hour, month = now.weekday(), now.hour, now.month
     parts, params, labels = [], {}, []
-    if month == 12:  # noqa: PLR2004
+    if month == 12:
         christmas, christmas_params = christmas_where()
         parts.append(f"CASE WHEN {christmas} THEN {MOMENT_LIFT} ELSE 0 END")
         params |= christmas_params
         labels.append("christmas")
-    elif month == 10 and ctx is not None and (ctx.genres or {}).get("horror", 0) > 0:  # noqa: PLR2004
-        parts.append(f"CASE WHEN list_contains(t.genres, 'Horror') THEN {MOMENT_LIFT * 0.75} ELSE 0 END")
+    elif month == 10 and ctx is not None and (ctx.genres or {}).get("horror", 0) > 0:
+        parts.append(
+            f"CASE WHEN list_contains(t.genres, 'Horror') THEN {MOMENT_LIFT * 0.75} ELSE 0 END"
+        )
         labels.append("october")
     light, heavy = _tagged(LIGHT_TAGS), _tagged(HEAVY_TAGS)
-    if hour >= 23 or hour < 4:  # noqa: PLR2004 - late: something gripping, not a three-hour epic
+    if hour >= 23 or hour < 4:
         parts.append(
             f"CASE WHEN {_tagged(('nervepirrende', 'gaadefuld', 'uhygge'))} THEN {MOMENT_LIFT * 0.5} "
             f"WHEN t.media_type = 'movie' AND t.runtime >= 150 THEN {-MOMENT_LIFT * 0.5} ELSE 0 END",
         )
         labels.append("late")
-    elif (weekday == 4 and hour >= 16) or (weekday == 5 and hour < 14):  # noqa: PLR2004 - Friday evening
+    elif (weekday == 4 and hour >= 16) or (weekday == 5 and hour < 14):
         parts.append(
             f"CASE WHEN ({light} OR list_has_any(t.genres, ['Family', 'Comedy'])) "
             f"AND NOT list_contains(t.genres, 'Horror') THEN {MOMENT_LIFT * 0.75} ELSE 0 END",
         )
         labels.append("friday")
-    elif (weekday == 5 and 14 <= hour < 23) or (weekday == 6 and 10 <= hour < 17):  # noqa: PLR2004 - weekend: a film
+    elif (weekday == 5 and 14 <= hour < 23) or (weekday == 6 and 10 <= hour < 17):
         parts.append(
             f"CASE WHEN t.media_type = 'movie' AND coalesce(t.runtime, 0) >= 90 THEN {MOMENT_LIFT * 0.6} ELSE 0 END",
         )
         labels.append("weekend")
-    elif weekday in (6, 0, 1, 2, 3) and 17 <= hour < 23:  # noqa: PLR2004 - a weeknight: lighter and shorter
+    elif weekday in (6, 0, 1, 2, 3) and 17 <= hour < 23:
         parts.append(
             f"CASE WHEN t.media_type = 'movie' AND coalesce(t.runtime, 0) BETWEEN 1 AND 105 THEN {MOMENT_LIFT * 0.6} "
             f"WHEN t.media_type = 'movie' AND t.runtime >= 150 THEN {-MOMENT_LIFT * 0.6} ELSE 0 END"
@@ -1799,7 +2229,9 @@ def results(user, filters):
         offset=(filters.page - 1) * PAGE_SIZE,
         join=join,
     )
-    return cards([t for t, _m in found], ctx, known={t.content_id: m for t, m in found}), total
+    return cards(
+        [t for t, _m in found], ctx, known={t.content_id: m for t, m in found}
+    ), total
 
 
 def surprise(user, filters, skip=()):
@@ -1813,7 +2245,7 @@ def surprise(user, filters, skip=()):
     if not pool:
         return None
     weights = [max(1, m - 40) ** 2 for _t, m in pool]
-    title, found = random.choices(pool, weights=weights, k=1)[0]  # noqa: S311
+    title, found = random.choices(pool, weights=weights, k=1)[0]
     return cards([title], ctx, known={title.content_id: found})[0]
 
 
@@ -1822,13 +2254,15 @@ def surprise(user, filters, skip=()):
 
 def missing(user, filters):
     """(cards, total) of TMDB titles not in the user's Silo, to request."""
-    from app import people  # noqa: PLC0415
-    from app.providers import services, tmdb  # noqa: PLC0415
+    from app import people
+    from app.providers import services, tmdb
 
     ctx = context(user)
     kind = filters.type or "movie"
     params = {
-        "sort_by": "vote_average.desc" if filters.sort == "rating" else "popularity.desc",
+        "sort_by": "vote_average.desc"
+        if filters.sort == "rating"
+        else "popularity.desc",
         "vote_count.gte": 150,
         "page": filters.page,
     }
@@ -1850,7 +2284,9 @@ def missing(user, filters):
     if filters.country:
         params["with_origin_country"] = filters.country
     if filters.sort == "year":
-        params["sort_by"] = "primary_release_date.desc" if kind == "movie" else "first_air_date.desc"
+        params["sort_by"] = (
+            "primary_release_date.desc" if kind == "movie" else "first_air_date.desc"
+        )
     key = f"tmdb-discover-{kind}-{sorted(params.items())}"
     answer = cache.get(key)
     if answer is None:
@@ -1874,7 +2310,7 @@ def missing(user, filters):
             continue
         if not filters.seen and (kind, tmdb_id) in ctx.seen:
             continue
-        credit = people._credit({**entry, "media_type": kind}, "")  # noqa: SLF001
+        credit = people._credit({**entry, "media_type": kind}, "")
         cards.append(credit)
     return cards, int(answer.get("total_results") or 0)
 
@@ -1884,40 +2320,47 @@ def missing(user, filters):
 
 def taste_profile(user):
     """The user's taste for the "Din smag" box, strongest first."""
-    from django.utils.translation import gettext as gettext_now  # noqa: PLC0415
+    from django.utils.translation import gettext as gettext_now
 
     ctx = context(user)
 
     def top(weights, limit, label):
         best = sorted(
-            ((k, v) for k, v in weights.items() if v > 0.15),  # noqa: PLR2004
+            ((k, v) for k, v in weights.items() if v > 0.15),
             key=lambda kv: kv[1],
             reverse=True,
         )[:limit]
-        return [{"key": k, "label": label(k), "strength": round(v * 100)} for k, v in best]
+        return [
+            {"key": k, "label": label(k), "strength": round(v * 100)} for k, v in best
+        ]
 
     directors = sorted(
         (
             (pid, name, weight, count)
             for pid, (name, weight, count) in ctx.directors.items()
-            if count >= 2 and weight > 0  # noqa: PLR2004
+            if count >= 2 and weight > 0
         ),
         key=lambda d: d[2],
         reverse=True,
     )[:6]
     language_labels = {"da": gettext_now("Dansk"), "en": gettext_now("Engelsk")}
     return {
-        "ready": ctx.weight_total >= 3,  # noqa: PLR2004
+        "ready": ctx.weight_total >= 3,
         "genres": top(ctx.genres, 6, lambda k: str(GENRES[k][0])),
         "decades": top(ctx.decades, 4, lambda k: f"{k}'erne"),
         "languages": top(
-            {k: v for k, v in ctx.languages.items() if k in ("da", "en") or k in NORDIC},
+            {
+                k: v
+                for k, v in ctx.languages.items()
+                if k in ("da", "en") or k in NORDIC
+            },
             3,
             lambda k: language_labels.get(k) or str(LANGUAGES["nordic"]),
         ),
         "countries": top(ctx.countries, 4, lambda k: str(COUNTRY_NAMES.get(k, k))),
         "directors": [
-            {"id": pid, "name": name, "count": count} for pid, name, _w, count in directors
+            {"id": pid, "name": name, "count": count}
+            for pid, name, _w, count in directors
         ],
     }
 
@@ -1930,7 +2373,14 @@ def _top_rows(period):
         if period == "year":
             rows = rows.filter(end_date__year=year)
         found += [
-            (media_type, str(row["item__media_id"]), row["item__title"], row["item__image"], float(row["avg"]), row["n"])
+            (
+                media_type,
+                str(row["item__media_id"]),
+                row["item__title"],
+                row["item__image"],
+                float(row["avg"]),
+                row["n"],
+            )
             for row in rows.values("item__media_id", "item__title", "item__image")
             .annotate(avg=Avg("score"), n=Count("user", distinct=True))
             .filter(n__gte=TOP_MIN_VOTES[period])
@@ -1949,7 +2399,7 @@ def _top_rows(period):
 
 def silotrack_top(user, period="all", limit=20):
     """SiloTrack's best rated titles: [{...}] with average and votes."""
-    from app import people  # noqa: PLC0415
+    from app import people
 
     key = f"discover-top-{period}-{timezone.localdate().year}"
     rows = cache.get(key)
@@ -1984,16 +2434,22 @@ def silotrack_top(user, period="all", limit=20):
 
 def friends_favourites(user, limit=20):
     """Titles friends rated well that the user has not seen, best first."""
-    from app import people  # noqa: PLC0415
+    from app import people
 
     ctx = context(user)
     found = []
     for (media_type, tmdb_id), scores in ctx.friends.items():
         good = [(name, score) for name, score in scores if score >= FRIEND_GOOD]
-        if not good or (media_type, tmdb_id) in ctx.seen or (media_type, tmdb_id) in ctx.blocked:
+        if (
+            not good
+            or (media_type, tmdb_id) in ctx.seen
+            or (media_type, tmdb_id) in ctx.blocked
+        ):
             continue
         found.append((media_type, tmdb_id, good))
-    found.sort(key=lambda f: (len(f[2]), sum(s for _n, s in f[2]) / len(f[2])), reverse=True)
+    found.sort(
+        key=lambda f: (len(f[2]), sum(s for _n, s in f[2]) / len(f[2])), reverse=True
+    )
     titles = {
         (m, t): title
         for m, t, title in _item_titles([(m, t) for m, t, _g in found[: limit * 2]])
@@ -2010,7 +2466,9 @@ def friends_favourites(user, limit=20):
                 "media_type": media_type,
                 "tmdb_id": tmdb_id,
                 "title": item[0],
-                "image": (silo_title.image if silo_title and silo_title.image else item[1]),
+                "image": (
+                    silo_title.image if silo_title and silo_title.image else item[1]
+                ),
                 "url": people.title_url(media_type, tmdb_id, item[0]),
                 "avg": round(sum(s for _n, s in good) / len(good), 1),
                 "names": [n for n, _s in good],
@@ -2023,7 +2481,7 @@ def friends_favourites(user, limit=20):
 
 
 def _item_titles(keys):
-    from app.models import Item  # noqa: PLC0415
+    from app.models import Item
 
     by_type = defaultdict(list)
     for media_type, tmdb_id in keys:
@@ -2096,33 +2554,45 @@ def collections_in_progress(user):
 
 def build_collections(user, limit=12):
     """Work out and keep the collections the user is part way through."""
-    from app import people  # noqa: PLC0415
+    from app import people
 
     ctx = context(user)
     index = silo_catalog.lookup_many(k for k in ctx.seen if k[0] == "movie")
     collection_ids = []
     for media_type, tmdb_id in sorted(ctx.seen):
         title = index.get((media_type, tmdb_id))
-        if media_type == "movie" and title and title.collection_id and title.collection_id not in collection_ids:
+        if (
+            media_type == "movie"
+            and title
+            and title.collection_id
+            and title.collection_id not in collection_ids
+        ):
             collection_ids.append(title.collection_id)
     found_collections = []
     today = timezone.localdate().isoformat()
     for collection_id in collection_ids:
         found = people.collection(collection_id)
-        if not found or len(found["parts"]) < 2:  # noqa: PLR2004
+        if not found or len(found["parts"]) < 2:
             continue
         parts = [p for p in found["parts"] if p["year"] and str(p["year"]) <= today[:4]]
         seen = [p for p in parts if ("movie", p["tmdb_id"]) in ctx.seen]
         if not seen or len(seen) == len(parts):
             continue
         upcoming = next(
-            (p for p in parts if ("movie", p["tmdb_id"]) not in ctx.seen and ("movie", p["tmdb_id"]) not in ctx.blocked),
+            (
+                p
+                for p in parts
+                if ("movie", p["tmdb_id"]) not in ctx.seen
+                and ("movie", p["tmdb_id"]) not in ctx.blocked
+            ),
             None,
         )
         if upcoming is None:
             continue
         found_collections.append((found, parts, seen, upcoming))
-    in_silo = silo_catalog.find_many(user, [("movie", f[3]["tmdb_id"]) for f in found_collections])
+    in_silo = silo_catalog.find_many(
+        user, [("movie", f[3]["tmdb_id"]) for f in found_collections]
+    )
     rows = []
     for found, parts, seen, upcoming in found_collections:
         silo_title = in_silo.get(("movie", str(upcoming["tmdb_id"])))
@@ -2136,7 +2606,11 @@ def build_collections(user, limit=12):
                 "next": upcoming,
                 "next_number": parts.index(upcoming) + 1,
                 "silo": silo_title,
-                "image": (silo_title.image if silo_title and silo_title.image else upcoming["image"]),
+                "image": (
+                    silo_title.image
+                    if silo_title and silo_title.image
+                    else upcoming["image"]
+                ),
             },
         )
     # Closest to finished first, those in Silo before the rest
@@ -2148,14 +2622,16 @@ def build_collections(user, limit=12):
 
 def collection_box(user, collection_id, current_tmdb_id=None):
     """A collection with each film's state, for a title page."""
-    from app import people  # noqa: PLC0415
+    from app import people
 
     found = people.collection(collection_id)
-    if not found or len(found["parts"]) < 2:  # noqa: PLR2004
+    if not found or len(found["parts"]) < 2:
         return None
     ctx = context(user)
     parts = []
-    in_silo = silo_catalog.find_many(user, [("movie", p["tmdb_id"]) for p in found["parts"]])
+    in_silo = silo_catalog.find_many(
+        user, [("movie", p["tmdb_id"]) for p in found["parts"]]
+    )
     for number, part in enumerate(found["parts"], start=1):
         key = ("movie", part["tmdb_id"])
         parts.append(
@@ -2191,7 +2667,10 @@ def more_like_this(user, media_type, tmdb_id, recommendations, limit=14):
     ctx = context(user)
     shown = {(media_type, str(tmdb_id))}
     found = []
-    wanted = [((rec.get("media_type") or media_type), str(rec.get("media_id"))) for rec in recommendations or []]
+    wanted = [
+        ((rec.get("media_type") or media_type), str(rec.get("media_id")))
+        for rec in recommendations or []
+    ]
     in_silo = silo_catalog.find_many(user, wanted)
     for key in wanted:
         if key in shown or key in ctx.seen or key in ctx.blocked:
@@ -2214,7 +2693,9 @@ def more_like_this(user, media_type, tmdb_id, recommendations, limit=14):
         with_sql=_alike_sql(),
         join="JOIN alike a ON a.idx = t.idx",  # the 80 alike only, not a lookup per title
     )
-    return cards(found, ctx) + cards([t for t, _m in alike], ctx, known={t.content_id: m for t, m in alike})
+    return cards(found, ctx) + cards(
+        [t for t, _m in alike], ctx, known={t.content_id: m for t, m in alike}
+    )
 
 
 # The 80 titles in the user's Silo most like the one with mkey $mkey: what
@@ -2292,9 +2773,9 @@ def person_titles(user, person):
         [(c["media_type"], c["tmdb_id"]) for c in [*person["made"], *person["acted"]]],
     )
 
-    def rows(credits):
+    def rows(credit_list):
         result = []
-        for credit in credits:
+        for credit in credit_list:
             key = (credit["media_type"], str(credit["tmdb_id"]))
             if key in ctx.blocked:
                 continue
@@ -2316,7 +2797,7 @@ def person_titles(user, person):
     every = {(c["media_type"], c["tmdb_id"]): c for c in made + acted}
     return {
         "made": made,
-        "acted": [c for c in acted if c["vote_count"] >= 10 or c["silo"] or c["seen"]],  # noqa: PLR2004
+        "acted": [c for c in acted if c["vote_count"] >= 10 or c["silo"] or c["seen"]],
         "in_silo": sum(1 for c in every.values() if c["silo"]),
         "seen": sum(1 for c in every.values() if c["seen"]),
         "total": len(every),
@@ -2330,10 +2811,9 @@ def score_bar(value):
 
 def log_votes(votes):
     """Votes as a short number: 1,2k."""
-    if votes >= 1000:  # noqa: PLR2004
+    if votes >= 1000:
         return f"{votes / 1000:.1f}k".replace(".", ",")
     return str(votes)
-
 
 
 # Planlagt ------------------------------------------------------------------------
@@ -2344,15 +2824,17 @@ def plan(user, media_type, tmdb_id):
 
     Titles the user already tracks are left as they are.
     """
-    from app.models import Item  # noqa: PLC0415
-    from app.providers import services  # noqa: PLC0415
+    from app.models import Item
+    from app.providers import services
 
     model = Movie if media_type == "movie" else TV
-    item = Item.objects.filter(source="tmdb", media_type=media_type, media_id=str(tmdb_id)).first()
+    item = Item.objects.filter(
+        source="tmdb", media_type=media_type, media_id=str(tmdb_id)
+    ).first()
     if item is None:
         try:
             metadata = services.get_media_metadata(media_type, str(tmdb_id), "tmdb")
-        except Exception:  # noqa: BLE001
+        except Exception:
             logger.exception("Could not read TMDB for %s %s", media_type, tmdb_id)
             return False
         item, _created = Item.objects.get_or_create(

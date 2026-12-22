@@ -207,15 +207,20 @@ def list_detail(request, list_id):
 
 def _silo_context(user, custom_list):
     """Whether the list can be, and is, shown in Silo (owner with a Silo login)."""
-    from users import silo_onboarding  # noqa: PLC0415
-    from users.models import SiloCollection  # noqa: PLC0415
+    from users import silo_onboarding
+    from users.models import SiloCollection
 
     can = (
         custom_list.owner_id == user.id
         and bool(user.silo_profile_id)
         and silo_onboarding.stored_password(user) is not None
     )
-    shown = can and SiloCollection.objects.filter(user=user, kind="list", key=str(custom_list.id)).exists()
+    shown = (
+        can
+        and SiloCollection.objects.filter(
+            user=user, kind="list", key=str(custom_list.id)
+        ).exists()
+    )
     return {"silo_can_show": can, "silo_shown": shown}
 
 

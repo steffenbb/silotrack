@@ -19,7 +19,7 @@ class BearerAuthentication(BaseAuthentication):
         if not auth:
             return None
         parts = auth.split()
-        if len(parts) != 2 or parts[0] != self.keyword:  # noqa: PLR2004
+        if len(parts) != 2 or parts[0] != self.keyword:
             return None
         token = parts[1]
         try:

@@ -789,7 +789,7 @@ def build_fixture_archive():
     return buffer
 
 
-def fake_metadata(media_type, tmdb_id, title, season_number=None):  # noqa: ARG001
+def fake_metadata(media_type, tmdb_id, title, season_number=None):
     """Stand in for TMDB lookups when importing the sample export."""
     metadata = {"title": title, "image": f"{tmdb_id}.jpg"}
     if media_type == MediaTypes.SEASON.value:

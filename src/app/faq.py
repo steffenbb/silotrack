@@ -24,7 +24,9 @@ def sections(user):
     latest = reverse("latest_tracked")
     app_name = _app_name()
     if not (translation.get_language() or "da").startswith("da"):
-        faq = faq_en.sections(integrations, latest, reverse("wrapped"), app_name=app_name)
+        faq = faq_en.sections(
+            integrations, latest, reverse("wrapped"), app_name=app_name
+        )
     else:
         faq = _danish(integrations, latest, app_name)
     _add_admin(user, faq, app_name)

@@ -73,7 +73,7 @@ def secret(key, default=undefined, **kwargs):
 # See https://docs.djangoproject.com/en/stable/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-_DEFAULT_SECRET_KEY = "ifx7bdUWo5EwC2NQNihjRjOrW00Cdv5Y"
+_DEFAULT_SECRET_KEY = "ifx7bdUWo5EwC2NQNihjRjOrW00Cdv5Y"  # noqa: S105
 SECRET_KEY = config(
     "SECRET",
     default=secret("SECRET_FILE", default=_DEFAULT_SECRET_KEY),
@@ -760,15 +760,21 @@ USER_MESSAGE_RETENTION_DAYS = config(
 CELERY_BEAT_SCHEDULE = {
     "fetch_local_embed": {
         "task": "AI: fetch the local search model",
-        "schedule": crontab(hour=2, minute=41),  # once; after that it finds the files there
+        "schedule": crontab(
+            hour=2, minute=41
+        ),  # once; after that it finds the files there
     },
     "silo_plot_neighbours": {
         "task": "Silo: plot neighbours",
-        "schedule": crontab(hour=3, minute=17),  # nightly: new titles become neighbours of old ones
+        "schedule": crontab(
+            hour=3, minute=17
+        ),  # nightly: new titles become neighbours of old ones
     },
     "danish_plots": {
         "task": "AI: Danish plot texts",
-        "schedule": crontab(minute=27),  # hourly, a few dozen titles; the next catalog build shows them
+        "schedule": crontab(
+            minute=27
+        ),  # hourly, a few dozen titles; the next catalog build shows them
     },
     "silo_cowatch_map": {
         "task": "Silo: co-watch map",
@@ -777,7 +783,9 @@ CELERY_BEAT_SCHEDULE = {
     },
     "opdag_refresh": {
         "task": "Opdag: refresh snapshots",
-        "schedule": crontab(minute=3),  # every hour (app.opdag_snapshot.REFRESH_HOURS); the Silo rows follow
+        "schedule": crontab(
+            minute=3
+        ),  # every hour (app.opdag_snapshot.REFRESH_HOURS); the Silo rows follow
     },
     "silo_sync_recent": {
         "task": "Silo: sync recent history",
@@ -814,7 +822,9 @@ CELERY_BEAT_SCHEDULE = {
     },
     "books_adaptations": {
         "task": "Books: adaptations",
-        "schedule": crontab(hour=4, minute=23),  # nightly: films and series based on the book app's books
+        "schedule": crontab(
+            hour=4, minute=23
+        ),  # nightly: films and series based on the book app's books
     },
     "trakt_related": {
         "task": "Silo: Trakt related titles",
@@ -843,19 +853,27 @@ CELERY_BEAT_SCHEDULE = {
     },
     "silo_plot_vectors": {
         "task": "Silo: plot vectors",
-        "schedule": crontab(minute=27),  # after the hourly TMDB run; seconds once caught up
+        "schedule": crontab(
+            minute=27
+        ),  # after the hourly TMDB run; seconds once caught up
     },
     "silo_tag_check": {
         "task": "Silo: tag check",
-        "schedule": crontab(minute=47),  # up to CHECKS_PER_RUN close calls an hour, within the day's ceiling
+        "schedule": crontab(
+            minute=47
+        ),  # up to CHECKS_PER_RUN close calls an hour, within the day's ceiling
     },
     "silo_tag_check_sprint": {
         "task": "Silo: tag check sprint",
-        "schedule": crontab(minute="*/10"),  # one day at full speed (tags.SPRINT_DAY), then nothing
+        "schedule": crontab(
+            minute="*/10"
+        ),  # one day at full speed (tags.SPRINT_DAY), then nothing
     },
     "silo_tag_picks": {
         "task": "Silo: tag picks",
-        "schedule": crontab(minute="*/10"),  # until every untagged title is through (then a no-op for a week)
+        "schedule": crontab(
+            minute="*/10"
+        ),  # until every untagged title is through (then a no-op for a week)
     },
     "silo_catalog_full": {
         "task": "Silo: catalog full",
@@ -869,7 +887,9 @@ CELERY_BEAT_SCHEDULE = {
     },
     "silo_retry_unmatched_all": {
         "task": "Silo: retry unmatched titles for everyone",
-        "schedule": crontab(hour="*/6", minute=19),  # titles that failed once usually match later
+        "schedule": crontab(
+            hour="*/6", minute=19
+        ),  # titles that failed once usually match later
     },
     "silo_check_keys": {
         "task": "Silo: check keys",

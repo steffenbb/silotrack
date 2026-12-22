@@ -80,17 +80,22 @@ def _decade_from_metadata(metadata):
     details = metadata.get("details") or {}
     for field in ("release_date", "first_air_date", "year"):
         raw = str(details.get(field) or "")
-        if len(raw) >= 4 and raw[:4].isdigit():  # noqa: PLR2004
+        if len(raw) >= 4 and raw[:4].isdigit():
             return discover.decade_of(int(raw[:4]))
     return None
 
 
 def _lang_from_metadata(metadata):
     details = metadata.get("details") or {}
-    raw = str(details.get("languages") or details.get("original_language") or "").lower()
+    raw = str(
+        details.get("languages") or details.get("original_language") or ""
+    ).lower()
     if "danish" in raw or "dansk" in raw or raw == "da":
         return "da"
-    if any(w in raw for w in ("swedish", "svensk", "norwegian", "norsk", "finnish", "icelandic")):
+    if any(
+        w in raw
+        for w in ("swedish", "svensk", "norwegian", "norsk", "finnish", "icelandic")
+    ):
         return "sv"
     if "korean" in raw:
         return "ko"
@@ -101,10 +106,12 @@ def _lang_from_metadata(metadata):
 
 def _watch_events(user, *, start=None, end=None, movies=None, episodes=None):
     """Completed movie watches and per-day TV series sittings, enriched with catalog/TMDB metadata."""
-    from app import wrapped  # noqa: PLC0415
+    from app import wrapped
 
     if movies is None:
-        movies_qs = Movie.objects.filter(user=user, end_date__isnull=False).select_related("item")
+        movies_qs = Movie.objects.filter(
+            user=user, end_date__isnull=False
+        ).select_related("item")
         if start is not None:
             movies_qs = movies_qs.filter(end_date__gte=start)
         if end is not None:
@@ -112,7 +119,8 @@ def _watch_events(user, *, start=None, end=None, movies=None, episodes=None):
         movies = movies_qs.order_by("end_date")
     if episodes is None:
         episodes_qs = Episode.objects.filter(
-            related_season__user=user, end_date__isnull=False,
+            related_season__user=user,
+            end_date__isnull=False,
         ).select_related("item", "related_season__related_tv__item")
         if start is not None:
             episodes_qs = episodes_qs.filter(end_date__gte=start)
@@ -141,7 +149,7 @@ def _watch_events(user, *, start=None, end=None, movies=None, episodes=None):
     catalog_index = {}
     try:
         catalog_index = silo_catalog.lookup_many((m, mid) for m, mid, _t, _d in raw)
-    except Exception:  # noqa: BLE001 - fallback to cached TMDB metadata
+    except Exception:
         logger.debug("Catalog lookup unavailable for viewing phases", exc_info=True)
 
     missing_pairs = [
@@ -149,7 +157,7 @@ def _watch_events(user, *, start=None, end=None, movies=None, episodes=None):
         for m, mid, _t, _d in raw
         if (m, mid) not in catalog_index
     ]
-    meta_by_pair = wrapped._metadata_many(missing_pairs) if missing_pairs else {}  # noqa: SLF001
+    meta_by_pair = wrapped._metadata_many(missing_pairs) if missing_pairs else {}
 
     events = []
     for media_type, media_id, title_text, day in raw:
@@ -215,9 +223,13 @@ def _unique_titles(events):
 
 def _plot_cohesion(events, vectors):
     """Average pairwise cosine similarity of plot vectors for events that have one, or 0.0."""
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
-    vecs = [vectors[e.content_id] for e in events if e.content_id and e.content_id in vectors]
+    vecs = [
+        vectors[e.content_id]
+        for e in events
+        if e.content_id and e.content_id in vectors
+    ]
     if len(vecs) < MIN_TITLES:
         return 0.0
     mat = np.stack(vecs)
@@ -243,17 +255,19 @@ def _franchise_label(events):
         else:
             break
     base = " ".join(prefix).strip(" :-–")
-    if len(base) >= 3:  # noqa: PLR2004
+    if len(base) >= 3:
         return _("%(name)s-maraton") % {"name": base}
     return _("%(name)s-maraton") % {"name": titles[0]}
 
 
 def _phase_query(*, genre="", decade=None, lang="", country=""):
-    return discover.Filters(genre=genre, decade=decade, lang=lang, country=country).query()
+    return discover.Filters(
+        genre=genre, decade=decade, lang=lang, country=country
+    ).query()
 
 
 def _format_label(*, genre="", decade=None, lang="", country=""):
-    """Build a natural Danish/localized label like \"90'er-science fiction\" or \"Nordisk krimi\"."""
+    """Build a natural Danish/localized label like "90'er-science fiction" or "Nordisk krimi"."""
     genre_label = str(discover.GENRES[genre][0]) if genre in discover.GENRES else ""
     if genre == "animation" and (lang == "ja" or country == "JP"):
         return _("Anime")
@@ -265,7 +279,7 @@ def _format_label(*, genre="", decade=None, lang="", country=""):
     elif country in COUNTRY_ADJECTIVES:
         prefix = str(COUNTRY_ADJECTIVES[country])
     if decade and genre_label:
-        short_dec = f"{decade % 100:02d}'er" if decade >= 1920 else f"{decade}'erne"  # noqa: PLR2004
+        short_dec = f"{decade % 100:02d}'er" if decade >= 1920 else f"{decade}'erne"
         base = f"{short_dec}-{genre_label.lower()}"
         return f"{prefix} {base}".strip() if prefix else base
     if prefix and genre_label:
@@ -299,7 +313,9 @@ def _evaluate_window(events, vectors):
         if cnt < MIN_TITLES:
             continue
         share = cnt / n
-        if share < MIN_GENRE_SHARE and not (share >= 0.5 and cohesion >= MIN_PLOT_COHESION):  # noqa: PLR2004
+        if share < MIN_GENRE_SHARE and not (
+            share >= 0.5 and cohesion >= MIN_PLOT_COHESION
+        ):
             continue
         weighted = share * GENERIC_GENRE_WEIGHT.get(g, 1.0)
         if weighted > best_score or (weighted == best_score and cnt > best_count):
@@ -311,7 +327,12 @@ def _evaluate_window(events, vectors):
 
     decades = Counter(e.decade for e in matching if e.decade)
     top_decade, dec_cnt = decades.most_common(1)[0] if decades else (None, 0)
-    use_decade = top_decade if top_decade and dec_cnt / m >= (MIN_MODIFIER_SHARE if best_genre else MIN_DECADE_ONLY_SHARE) else None
+    use_decade = (
+        top_decade
+        if top_decade
+        and dec_cnt / m >= (MIN_MODIFIER_SHARE if best_genre else MIN_DECADE_ONLY_SHARE)
+        else None
+    )
 
     # 3. Language / Nordic / Country modifier
     langs = Counter(e.language for e in matching if e.language)
@@ -319,10 +340,15 @@ def _evaluate_window(events, vectors):
     use_country = ""
     if langs.get("da", 0) / m >= MIN_MODIFIER_SHARE:
         use_lang = "da"
-    elif sum(langs.get(code, 0) for code in ("da", *discover.NORDIC)) / m >= MIN_MODIFIER_SHARE:
+    elif (
+        sum(langs.get(code, 0) for code in ("da", *discover.NORDIC)) / m
+        >= MIN_MODIFIER_SHARE
+    ):
         use_lang = "nordic"
     else:
-        countries = Counter(c for e in matching for c in e.countries[:1] if c and c != "US")
+        countries = Counter(
+            c for e in matching for c in e.countries[:1] if c and c != "US"
+        )
         top_country, c_cnt = countries.most_common(1)[0] if countries else ("", 0)
         if top_country in COUNTRY_ADJECTIVES and c_cnt / m >= MIN_MODIFIER_SHARE:
             use_country = top_country
@@ -331,7 +357,7 @@ def _evaluate_window(events, vectors):
         kind = "genre"
         strength = round(max(best_count / n, cohesion), 3)
         matched_events = matching
-    elif use_decade and len(unique) >= 4:  # noqa: PLR2004
+    elif use_decade and len(unique) >= 4:
         kind = "decade"
         strength = round(dec_cnt / n, 3)
         matched_events = [e for e in unique if e.decade == use_decade]
@@ -342,7 +368,9 @@ def _evaluate_window(events, vectors):
     else:
         return None
 
-    label = _format_label(genre=best_genre, decade=use_decade, lang=use_lang, country=use_country)
+    label = _format_label(
+        genre=best_genre, decade=use_decade, lang=use_lang, country=use_country
+    )
     key = f"{kind}:{best_genre}:{use_decade or ''}:{use_lang or use_country}"
     return {
         "key": key,
@@ -359,7 +387,9 @@ def _evaluate_window(events, vectors):
         "titles": [e.title for e in matched_events[:4]],
         "seed_ids": [e.content_id for e in matched_events if e.content_id],
         "cohesion": strength,
-        "query": _phase_query(genre=best_genre, decade=use_decade, lang=use_lang, country=use_country),
+        "query": _phase_query(
+            genre=best_genre, decade=use_decade, lang=use_lang, country=use_country
+        ),
     }
 
 
@@ -378,23 +408,25 @@ def _extract_burst_phases(burst, vectors):
         if len(unique_col) < MIN_TITLES:
             continue
         col_events = [e for _i, e in pairs]
-        phases.append({
-            "key": f"franchise:{col_id}",
-            "kind": "franchise",
-            "label": _franchise_label(unique_col),
-            "genre": next(iter(unique_col[0].genres), ""),
-            "decade": None,
-            "lang": "",
-            "country": "",
-            "collection_id": col_id,
-            "start_date": col_events[0].day,
-            "end_date": col_events[-1].day,
-            "count": len(unique_col),
-            "titles": [e.title for e in unique_col[:4]],
-            "seed_ids": [e.content_id for e in unique_col if e.content_id],
-            "cohesion": 1.0,
-            "query": _phase_query(genre=next(iter(unique_col[0].genres), "")),
-        })
+        phases.append(
+            {
+                "key": f"franchise:{col_id}",
+                "kind": "franchise",
+                "label": _franchise_label(unique_col),
+                "genre": next(iter(unique_col[0].genres), ""),
+                "decade": None,
+                "lang": "",
+                "country": "",
+                "collection_id": col_id,
+                "start_date": col_events[0].day,
+                "end_date": col_events[-1].day,
+                "count": len(unique_col),
+                "titles": [e.title for e in unique_col[:4]],
+                "seed_ids": [e.content_id for e in unique_col if e.content_id],
+                "cohesion": 1.0,
+                "query": _phase_query(genre=next(iter(unique_col[0].genres), "")),
+            }
+        )
         used_indices.update(i for i, _e in pairs)
 
     # Pass B: Thematic / genre / decade phases on remaining events
@@ -404,14 +436,19 @@ def _extract_burst_phases(burst, vectors):
         best = None
         best_end = i
         j = i
-        while j < len(remaining) and (remaining[j].day - remaining[i].day).days <= MAX_PHASE_DAYS:
-            window = remaining[i:j + 1]
+        while (
+            j < len(remaining)
+            and (remaining[j].day - remaining[i].day).days <= MAX_PHASE_DAYS
+        ):
+            window = remaining[i : j + 1]
             candidate = _evaluate_window(window, vectors)
-            if candidate is not None:
-                # Prefer longer cohesive windows; break ties by cohesion
-                if best is None or (candidate["count"], candidate["cohesion"]) >= (best["count"], best["cohesion"]):
-                    best = candidate
-                    best_end = j
+            if candidate is not None and (
+                best is None
+                or (candidate["count"], candidate["cohesion"])
+                >= (best["count"], best["cohesion"])
+            ):
+                best = candidate
+                best_end = j
             j += 1
         if best is not None:
             phases.append(best)
@@ -430,12 +467,17 @@ def _merge_adjacent(phases):
     merged = [dict(phases[0])]
     for phase in phases[1:]:
         prev = merged[-1]
-        if prev["key"] == phase["key"] and (phase["start_date"] - prev["end_date"]).days <= WINDOW_DAYS:
+        if (
+            prev["key"] == phase["key"]
+            and (phase["start_date"] - prev["end_date"]).days <= WINDOW_DAYS
+        ):
             prev["end_date"] = max(prev["end_date"], phase["end_date"])
             prev["count"] += phase["count"]
             combined_titles = list(dict.fromkeys([*prev["titles"], *phase["titles"]]))
             prev["titles"] = combined_titles[:4]
-            prev["seed_ids"] = list(dict.fromkeys([*prev["seed_ids"], *phase["seed_ids"]]))
+            prev["seed_ids"] = list(
+                dict.fromkeys([*prev["seed_ids"], *phase["seed_ids"]])
+            )
             prev["cohesion"] = max(prev["cohesion"], phase["cohesion"])
         else:
             merged.append(dict(phase))
@@ -455,10 +497,10 @@ def detect_phases(user, *, start=None, end=None, now=None, movies=None, episodes
     cids = [e.content_id for e in events if e.content_id]
     if cids:
         try:
-            from app import taste_model  # noqa: PLC0415
+            from app import taste_model
 
             vectors = taste_model.plot_vectors(cids)
-        except Exception:  # noqa: BLE001 - genre/decade/collection detection still works
+        except Exception:
             logger.debug("Plot vectors unavailable for viewing phases", exc_info=True)
 
     raw_phases = []
@@ -481,11 +523,15 @@ def active_phase(user, *, now=None):
         if cached is not None:
             return cached or None
     lookback = reference - timedelta(days=MAX_PHASE_DAYS + WINDOW_DAYS)
-    found = detect_phases(user, start=lookback, end=reference + timedelta(days=1), now=reference)
+    found = detect_phases(
+        user, start=lookback, end=reference + timedelta(days=1), now=reference
+    )
     active = [p for p in found if p["active"]]
     chosen = active[-1] if active else None
     if now is None:
-        cache.set(stats_cache.key(user, "active-phase-1"), chosen or False, CACHE_SECONDS)
+        cache.set(
+            stats_cache.key(user, "active-phase-1"), chosen or False, CACHE_SECONDS
+        )
     return chosen
 
 
@@ -498,27 +544,33 @@ def phase_cards(user, limit=18, *, now=None):
     titles = []
     if phase["kind"] == "franchise" and phase["collection_id"]:
         in_col = [
-            t for t in silo_catalog.by_collection(user, phase["collection_id"])
-            if (t.media_type, t.tmdb_id) not in ctx.seen and (t.media_type, t.tmdb_id) not in ctx.blocked
+            t
+            for t in silo_catalog.by_collection(user, phase["collection_id"])
+            if (t.media_type, t.tmdb_id) not in ctx.seen
+            and (t.media_type, t.tmdb_id) not in ctx.blocked
         ]
         titles.extend(in_col)
 
-    if len(titles) < limit and (phase["genre"] or phase["decade"] or phase["lang"] or phase["country"]):
+    if len(titles) < limit and (
+        phase["genre"] or phase["decade"] or phase["lang"] or phase["country"]
+    ):
         filters = discover.Filters(
             genre=phase["genre"],
             decade=phase["decade"],
             lang=phase["lang"],
             country=phase["country"],
         )
-        where, params = discover._where(filters)  # noqa: SLF001
+        where, params = discover._where(filters)
         if titles:
             where += " AND t.content_id NOT IN (SELECT unnest(strs($have_ids)))"
             params["have_ids"] = [t.content_id for t in titles]
-        found = discover.scored_titles(user, ctx, where, params, limit=limit - len(titles))
+        found = discover.scored_titles(
+            user, ctx, where, params, limit=limit - len(titles)
+        )
         titles.extend(t for t, _m in found)
 
-    if len(titles) < 4 and phase["seed_ids"]:  # noqa: PLR2004
-        from app import taste_model  # noqa: PLC0415
+    if len(titles) < 4 and phase["seed_ids"]:
+        from app import taste_model
 
         sim_ids = []
         for seed in phase["seed_ids"][:3]:
@@ -554,6 +606,8 @@ def yearly_phases(user, year, limit=6, *, movies=None, episodes=None):
         return []
     # Keep the most substantial phases if a heavy viewer had more than `limit`
     if len(found) > limit:
-        top = sorted(found, key=lambda p: (p["count"], p["cohesion"]), reverse=True)[:limit]
+        top = sorted(found, key=lambda p: (p["count"], p["cohesion"]), reverse=True)[
+            :limit
+        ]
         found = sorted(top, key=lambda p: (p["start_date"], p["end_date"]))
     return found

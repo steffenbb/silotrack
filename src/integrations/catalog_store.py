@@ -26,8 +26,8 @@ import tempfile
 import threading
 import time
 from collections import OrderedDict
-from itertools import zip_longest
 from datetime import UTC, datetime
+from itertools import zip_longest
 from pathlib import Path
 
 from django.conf import settings
@@ -60,7 +60,7 @@ def _sized(name, small, large):
     """A setting from the environment, else by the server's size (large from 6 GB)."""
     if os.environ.get(name):
         return int(os.environ[name])
-    return large if server_mb() >= 6 * 1024 else small  # noqa: PLR2004
+    return large if server_mb() >= 6 * 1024 else small
 
 
 # Per reading process (the web process and each job worker). On a 2 GB server
@@ -72,8 +72,12 @@ def _sized(name, small, large):
 # sixth each ran the whole server out of memory (18 Dec); spill goes to disk
 MEMORY_MB = _sized("CATALOG_MEMORY_MB", 160, min(1024, server_mb() // 8))
 QUERY_SLOTS = _sized("CATALOG_QUERY_SLOTS", 2, 4)
-USER_TABLES = _sized("CATALOG_USER_TABLES", 4, 16)  # users whose scores a process keeps (~19 MB each)
-BUILD_MB = _sized("CATALOG_BUILD_MB", 128, 1536)  # the build process (integrations.catalog_build)
+USER_TABLES = _sized(
+    "CATALOG_USER_TABLES", 4, 16
+)  # users whose scores a process keeps (~19 MB each)
+BUILD_MB = _sized(
+    "CATALOG_BUILD_MB", 128, 1536
+)  # the build process (integrations.catalog_build)
 BUILD_THREADS = _sized("CATALOG_BUILD_THREADS", 1, 2)
 # The web process sets these at start (config/gunicorn.py) so a slow or stuck
 # query cannot hold every web thread; jobs wait as long as it takes
@@ -85,12 +89,16 @@ DANISH_COLUMNS = "title_da, overview_da"
 TITLE_COLUMNS = (
     "content_id, media_type, tmdb_id, title, year, genres, keywords, language, runtime, rating, "
     "content_rating, epoch_ms(added_at), image, backdrop, vote_count, popularity, collection_id, "
-    'collection_name, countries, directors, "cast", overview, ' + DANISH_COLUMNS + ", t.quality"
+    'collection_name, countries, directors, "cast", overview, '
+    + DANISH_COLUMNS
+    + ", t.quality"
 )
 
 
 def _folder():
-    folder = Path(getattr(settings, "CATALOG_DIR", "") or settings.BASE_DIR / "db" / "catalog")
+    folder = Path(
+        getattr(settings, "CATALOG_DIR", "") or settings.BASE_DIR / "db" / "catalog"
+    )
     if _inline():
         folder /= str(os.getpid())  # tests running side by side keep apart
     folder.mkdir(parents=True, exist_ok=True)
@@ -131,19 +139,24 @@ def _inline():
 
 
 def _versions():
-    from integrations import silo_catalog  # noqa: PLC0415
-    from users.models import SiloVisible  # noqa: PLC0415
+    from integrations import silo_catalog
+    from users.models import SiloVisible
 
     user_ids = list(SiloVisible.objects.values_list("user_id", flat=True))
     keys = [silo_catalog.VISIBLE_VERSION_KEY.format(user_id=uid) for uid in user_ids]
     found = cache.get_many([silo_catalog.VERSION_KEY, *keys])
     return {
         "catalog": found.get(silo_catalog.VERSION_KEY) or 0,
-        "visible": {str(uid): found.get(key) or 0 for uid, key in zip(user_ids, keys, strict=True)},
+        "visible": {
+            str(uid): found.get(key) or 0
+            for uid, key in zip(user_ids, keys, strict=True)
+        },
     }
 
 
-WATCHERS_TOP = 100_000  # Trakt watchers that count as fully known, as discover.POP_TOP for TMDB
+WATCHERS_TOP = (
+    100_000  # Trakt watchers that count as fully known, as discover.POP_TOP for TMDB
+)
 
 
 LISTS_TOP = 50_000  # Trakt lists a title is on that count as fully known
@@ -159,7 +172,7 @@ def known(popularity, watchers, lists=0, collectors=0):
     it in their collection (people who own it); TMDB's popularity
     alone when Trakt has no watchers.
     """
-    from app import discover  # noqa: PLC0415
+    from app import discover
 
     popularity = max(0.0, float(popularity or 0))
     if not watchers:
@@ -188,14 +201,16 @@ def interleave(recommends, cowatch, *more):
 
 def _write_next(path):
     """What people watched next (MovieLens), as "movie:a","movie:b",lift lines; whether any."""
-    from integrations import movielens  # noqa: PLC0415
+    from integrations import movielens
 
     found = movielens.watched_next()
     if not found:
         return False
     with open(path, "w", encoding="utf-8") as out:
         for tmdb, nexts in found.items():
-            out.writelines(f"movie:{tmdb},movie:{other},{lift:.4f}\n" for other, lift in nexts)
+            out.writelines(
+                f"movie:{tmdb},movie:{other},{lift:.4f}\n" for other, lift in nexts
+            )
     return True
 
 
@@ -221,15 +236,19 @@ def movielens_links(films, vectors_out=None):
     of the known films it is nearest, so newer films are found from older
     ones too, and the links do not lean towards what MovieLens knows.
     """
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
-    from integrations import movielens  # noqa: PLC0415
-    from users.models import SiloTitle  # noqa: PLC0415
+    from integrations import movielens
+    from users.models import SiloTitle
 
     movies = SiloTitle.objects.filter(media_type="movie")
     in_silo = set(movies.values_list("tmdb_id", flat=True).iterator(chunk_size=5000))
     found = {
-        tmdb: [(near, other) for other, near in zip(film[2], film[3], strict=False) if other in in_silo and near > 0]
+        tmdb: [
+            (near, other)
+            for other, near in zip(film[2], film[3], strict=False)
+            if other in in_silo and near > 0
+        ]
         for tmdb, film in films.items()
         if tmdb in in_silo and film[2]
     }
@@ -239,7 +258,9 @@ def movielens_links(films, vectors_out=None):
         pos = {tmdb: i for i, tmdb in enumerate(ids)}
         allowed = np.array([tmdb in in_silo for tmdb in ids])
         newcomers, rows, trust = [], [], []
-        for tmdb, recommends, cowatch in movies.values_list("tmdb_id", "recommends", "cowatch").iterator(
+        for tmdb, recommends, cowatch in movies.values_list(
+            "tmdb_id", "recommends", "cowatch"
+        ).iterator(
             chunk_size=2000,
         ):
             if tmdb in found:
@@ -264,10 +285,14 @@ def movielens_links(films, vectors_out=None):
             for k, tmdb in enumerate(newcomers[low : low + FOLD_BLOCK]):
                 best = np.argpartition(-near[k], keep)[: keep + 1]
                 best = best[np.argsort(-near[k][best])]
-                found[tmdb] = [(float(near[k][j]), ids[j]) for j in best if near[k][j] > 0][:ML_LINKS]
+                found[tmdb] = [
+                    (float(near[k][j]), ids[j]) for j in best if near[k][j] > 0
+                ][:ML_LINKS]
                 for j in np.argpartition(-block[k], reverse)[:reverse]:
                     if ids[j] in found and allowed[j] and block[k][j] > 0:
-                        found[ids[j]].append((float(block[k][j]) * trust[low + k], tmdb))
+                        found[ids[j]].append(
+                            (float(block[k][j]) * trust[low + k], tmdb)
+                        )
         if vectors_out:
             with open(vectors_out, "w", encoding="utf-8") as out:
                 for tmdb, vector in [
@@ -275,7 +300,9 @@ def movielens_links(films, vectors_out=None):
                     *zip(newcomers, rows, strict=True),
                 ]:
                     # Zeros up to the catalog's width when fewer factors were made (a small set)
-                    numbers = [f"{x:.4f}" for x in vector] + ["0"] * (catalog_build.ML_DIMS - len(vector))
+                    numbers = [f"{x:.4f}" for x in vector] + ["0"] * (
+                        catalog_build.ML_DIMS - len(vector)
+                    )
                     out.write(f'"movie:{tmdb}","[{",".join(numbers)}]"\n')
     return {
         tmdb: [other for _, other in sorted(pairs, key=lambda p: -p[0])[:ML_LINKS]]
@@ -289,39 +316,61 @@ def _person(entry):
 
 def _dump(folder):
     """Write the catalog out for the build: titles in chunks, visible, meta."""
-    from app import discover  # noqa: PLC0415
-    from integrations import silo_catalog  # noqa: PLC0415
-    from users.models import SiloTitle, SiloVisible  # noqa: PLC0415
+    from app import discover
+    from integrations import silo_catalog
+    from users.models import SiloTitle, SiloVisible
 
-    wanted = set(silo_catalog._wanted_first())  # noqa: SLF001
+    wanted = set(silo_catalog._wanted_first())
     handle = None
     count = 0
-    fields = [k for k in catalog_build.TITLE_COLUMNS if k not in catalog_build.ADDED_COLUMNS]
-    from integrations import movielens  # noqa: PLC0415
+    fields = [
+        k for k in catalog_build.TITLE_COLUMNS if k not in catalog_build.ADDED_COLUMNS
+    ]
+    from integrations import movielens
 
     films = movielens.films()
     ml_vectors = folder / "ml_vectors.csv"
     ml_links = movielens_links(films, ml_vectors) if films else {}
     rows = SiloTitle.objects.order_by("content_id").values_list(
-        *fields, "overview_ai", "cowatch", "trakt_lists", "trakt_collectors",
+        *fields,
+        "overview_ai",
+        "cowatch",
+        "trakt_lists",
+        "trakt_collectors",
     )
     try:
         for row in rows.iterator(chunk_size=2000):
             if count % CHUNK == 0:
                 if handle:
                     handle.close()
-                handle = open(folder / f"titles-{count // CHUNK:05d}.ndjson", "w", encoding="utf-8")  # noqa: SIM115
+                handle = open(  # noqa: SIM115
+                    folder / f"titles-{count // CHUNK:05d}.ndjson",
+                    "w",
+                    encoding="utf-8",
+                )
             values = dict(zip(fields, row[:-4], strict=True))
             # TMDB's Danish text, else ours
             values["overview_da"] = values["overview_da"] or row[-4] or ""
             values["idx"] = count
             values["wanted"] = values["content_id"] in wanted
-            values["added_at"] = values["added_at"].isoformat() if values["added_at"] else None
+            values["added_at"] = (
+                values["added_at"].isoformat() if values["added_at"] else None
+            )
             values["directors"] = [_person(p) for p in values["directors"] or ()]
             values["cast"] = [_person(p) for p in values["cast"] or ()]
-            for name in ("genres", "keywords", "countries", "recommends", "trakt_genres"):
+            for name in (
+                "genres",
+                "keywords",
+                "countries",
+                "recommends",
+                "trakt_genres",
+            ):
                 values[name] = [str(v) for v in values[name] or ()]
-            film = films.get(values["tmdb_id"]) if values["media_type"] == "movie" else None
+            film = (
+                films.get(values["tmdb_id"])
+                if values["media_type"] == "movie"
+                else None
+            )
             near = ()
             if values["media_type"] == "movie":
                 near = [f"movie:{n}" for n in ml_links.get(values["tmdb_id"], ())]
@@ -334,21 +383,31 @@ def _dump(folder):
                     "ml_tags": [t for t in tags if t not in names],
                 }
             values["recommends"] = interleave(values["recommends"], row[-3] or (), near)
-            values["popularity"] = known(values["popularity"], values["trakt_watchers"], row[-2], row[-1])
+            values["popularity"] = known(
+                values["popularity"], values["trakt_watchers"], row[-2], row[-1]
+            )
             handle.write(json.dumps(values, ensure_ascii=False) + "\n")
             count += 1
     finally:
         if handle:
             handle.close()
     with open(folder / "visible.ndjson", "w", encoding="utf-8") as out:
-        for user_id, content_ids in SiloVisible.objects.values_list("user_id", "content_ids").iterator(chunk_size=1):
-            out.writelines(json.dumps({"u": user_id, "c": cid}) + "\n" for cid in content_ids or ())
-    from integrations import plots  # noqa: PLC0415
+        for user_id, content_ids in SiloVisible.objects.values_list(
+            "user_id", "content_ids"
+        ).iterator(chunk_size=1):
+            out.writelines(
+                json.dumps({"u": user_id, "c": cid}) + "\n" for cid in content_ids or ()
+            )
+    from integrations import plots
 
     vectors = plots.vectors_file()
     meta = {
         "genres": discover.GENRE_OF_NAME,
-        "genre_pairs": [[name, key] for name, keys in discover.GENRE_KEYS_OF_NAME.items() for key in keys],
+        "genre_pairs": [
+            [name, key]
+            for name, keys in discover.GENRE_KEYS_OF_NAME.items()
+            for key in keys
+        ],
     }
     if ml_vectors.exists():
         meta["ml_vectors"] = str(ml_vectors)
@@ -358,14 +417,14 @@ def _dump(folder):
         meta |= {"plots": str(vectors), "plots_at": vectors.stat().st_mtime}
         if plots.neighbours_file().exists():
             meta["neighbours"] = str(plots.neighbours_file())
-        from integrations import tags  # noqa: PLC0415
+        from integrations import tags
 
         found = tags.ensure_vectors()
         if found:
             meta |= {"tags": str(found), "tag_checks": str(tags.checks_file())}
     if plots.cowatch_file().exists():
         meta["cowatch"] = str(plots.cowatch_file())
-    from integrations import tags  # noqa: PLC0415
+    from integrations import tags
 
     meta["tag_evidence"] = tags.evidence()
     with open(folder / "meta.json", "w", encoding="utf-8") as out:
@@ -394,7 +453,14 @@ def build():
             else:
                 # A process of its own, so its memory is given back at once
                 done = subprocess.run(  # noqa: S603 - our own script
-                    [sys.executable, catalog_build.__file__, source, str(out), str(BUILD_MB), str(BUILD_THREADS)],
+                    [
+                        sys.executable,
+                        catalog_build.__file__,
+                        source,
+                        str(out),
+                        str(BUILD_MB),
+                        str(BUILD_THREADS),
+                    ],
                     capture_output=True,
                     text=True,
                     timeout=BUILD_TIMEOUT,
@@ -433,9 +499,15 @@ def _remove(path):
 
 def _clean(folder, keep):
     """Remove all but the newest two files (a process may still read the one before)."""
-    files = sorted(folder.glob("catalog-*.duckdb"), key=lambda p: p.stat().st_mtime, reverse=True)
+    files = sorted(
+        folder.glob("catalog-*.duckdb"), key=lambda p: p.stat().st_mtime, reverse=True
+    )
     for path in files:
-        if path.name == keep or path == files[0] or (len(files) > 1 and path == files[1]):
+        if (
+            path.name == keep
+            or path == files[0]
+            or (len(files) > 1 and path == files[1])
+        ):
             continue
         path.unlink(missing_ok=True)
     for path in [*folder.glob("catalog-*.part*"), *folder.glob("catalog-*.scratch*")]:
@@ -449,7 +521,7 @@ def _clean(folder, keep):
 
 def _read_through(path):
     """Read a new file once, so it is in the server's memory before anyone asks (8 GB server)."""
-    if server_mb() < 6 * 1024:  # noqa: PLR2004 - on a small server it would push out what is in use
+    if server_mb() < 6 * 1024:
         return
     try:
         with open(path, "rb") as handle:
@@ -482,7 +554,7 @@ def keep_warm():
                     if has_table_in(store, "title_plot"):
                         store.rows("SELECT count(*) FROM c.title_plot")
                     warmed = store.name
-            except Exception:  # noqa: BLE001 - never stop looking
+            except Exception:
                 logger.debug("Catalog warm-up failed", exc_info=True)
 
     threading.Thread(target=loop, name="catalog-warm", daemon=True).start()
@@ -508,7 +580,9 @@ def _clean_orphans(folder):
         if path.is_dir():
             shutil.rmtree(path, ignore_errors=True)
     if freed:
-        logger.info("Removed %d MB left by catalog builds that were cut off", freed // 2**20)
+        logger.info(
+            "Removed %d MB left by catalog builds that were cut off", freed // 2**20
+        )
 
 
 # A routine rebuild (a few new titles, new tags or links) waits until the file is this
@@ -532,12 +606,12 @@ def request_build(urgent=False):
         return
     wait = 0 if urgent else wait_for_gap()
     if cache.add(QUEUED_KEY, "1", wait + BUILD_TIMEOUT):
-        from integrations import tasks  # noqa: PLC0415
+        from integrations import tasks
 
         tasks.silo_catalog_store.apply_async(kwargs={"urgent": urgent}, countdown=wait)
     elif urgent:
         # A routine build is waiting its turn: this one goes now
-        from integrations import tasks  # noqa: PLC0415
+        from integrations import tasks
 
         tasks.silo_catalog_store.apply_async(kwargs={"urgent": True})
 
@@ -562,11 +636,35 @@ def info():
 
 
 def _as_title(row):
-    from integrations.silo_catalog import Title  # noqa: PLC0415
+    from integrations.silo_catalog import Title
 
-    (content_id, media_type, tmdb_id, title, year, genres, keywords, language, runtime, rating,
-     content_rating, added_ms, image, backdrop, vote_count, popularity, collection_id,
-     collection_name, countries, directors, cast, overview, title_da, overview_da, *rest) = row
+    (
+        content_id,
+        media_type,
+        tmdb_id,
+        title,
+        year,
+        genres,
+        keywords,
+        language,
+        runtime,
+        rating,
+        content_rating,
+        added_ms,
+        image,
+        backdrop,
+        vote_count,
+        popularity,
+        collection_id,
+        collection_name,
+        countries,
+        directors,
+        cast,
+        overview,
+        title_da,
+        overview_da,
+        *rest,
+    ) = row
     return Title(
         content_id=content_id,
         media_type=media_type,
@@ -580,7 +678,9 @@ def _as_title(row):
         runtime=runtime,
         rating=rating,
         content_rating=content_rating or "",
-        added_at=datetime.fromtimestamp(added_ms / 1000, tz=UTC) if added_ms is not None else None,
+        added_at=datetime.fromtimestamp(added_ms / 1000, tz=UTC)
+        if added_ms is not None
+        else None,
         image=image or "",
         backdrop=backdrop or "",
         vote_count=vote_count or 0,
@@ -600,7 +700,9 @@ def _params(params):
     if not isinstance(params, dict):
         return params
     return {
-        key: json.dumps(list(value), ensure_ascii=False) if isinstance(value, (list, tuple, set, frozenset)) else value
+        key: json.dumps(list(value), ensure_ascii=False)
+        if isinstance(value, (list, tuple, set, frozenset))
+        else value
         for key, value in params.items()
     }
 
@@ -608,7 +710,7 @@ def _params(params):
 SLOW_QUERY = 1.0  # seconds; slower catalog queries are logged
 
 
-class Busy(Exception):  # noqa: N818
+class Busy(Exception):
     """The catalog could not answer in time (too much going on); try again shortly."""
 
 
@@ -616,7 +718,9 @@ def _log_slow(sql, waited, ran):
     if waited + ran >= SLOW_QUERY:
         logger.info(
             "Slow catalog query: waited %.1fs for a slot, ran %.1fs: %s",
-            waited, ran, " ".join(sql.split())[:160],
+            waited,
+            ran,
+            " ".join(sql.split())[:160],
         )
 
 
@@ -625,7 +729,7 @@ class Store:
 
     def __init__(self, path, pointer):
         """Open the file."""
-        import duckdb  # noqa: PLC0415
+        import duckdb
 
         self.name = pointer["file"]
         self.pointer = pointer
@@ -635,13 +739,23 @@ class Store:
         self.spill = _spill_folder()
         self._db = duckdb.connect(
             ":memory:",
-            config={"memory_limit": f"{MEMORY_MB}MB", "threads": 2, "temp_directory": str(self.spill)},
+            config={
+                "memory_limit": f"{MEMORY_MB}MB",
+                "threads": 2,
+                "temp_directory": str(self.spill),
+            },
         )
-        self._db.execute(f"ATTACH {catalog_build._quote(path)} AS c (READ_ONLY)")  # noqa: SLF001
+        self._db.execute(f"ATTACH {catalog_build._quote(path)} AS c (READ_ONLY)")
         # Lists go in as JSON text: DuckDB takes a Python list item by item,
         # a hundred times slower for the thousands a taste is made of
-        for name, kind in (("strs", "VARCHAR"), ("nums", "DOUBLE"), ("ints", "INTEGER")):
-            self._db.execute(f"""CREATE MACRO {name}(x) AS from_json(x, '["{kind}"]')""")
+        for name, kind in (
+            ("strs", "VARCHAR"),
+            ("nums", "DOUBLE"),
+            ("ints", "INTEGER"),
+        ):
+            self._db.execute(
+                f"""CREATE MACRO {name}(x) AS from_json(x, '["{kind}"]')"""
+            )
         title_cols = {
             row[0]
             for row in self._db.execute(
@@ -660,7 +774,9 @@ class Store:
         self._building = {}  # table name -> lock held while it is made
         self._found = OrderedDict()  # (user id, mkey) -> Title or None
         self._memo = {}  # small things worked out once for this file
-        self.users = {row[0] for row in self.rows("SELECT DISTINCT user_id FROM c.visible")}
+        self.users = {
+            row[0] for row in self.rows("SELECT DISTINCT user_id FROM c.visible")
+        }
 
     def __del__(self):
         """Let go of the spill folder too when a newer file replaced this one."""
@@ -671,7 +787,7 @@ class Store:
         try:
             if getattr(self, "_db", None) is not None:
                 self._db.close()
-        except Exception:  # noqa: BLE001
+        except Exception:
             logger.debug("Closing the catalog", exc_info=True)
         if getattr(self, "spill", None):
             shutil.rmtree(self.spill, ignore_errors=True)
@@ -684,7 +800,7 @@ class Store:
 
     def _run(self, sql, params, fetch):
         """Run a query in one of the slots; out of memory, once more with the store to itself."""
-        import duckdb  # noqa: PLC0415
+        import duckdb
 
         if self.broken:  # another query broke it: get() opens the file afresh
             raise Busy
@@ -718,7 +834,7 @@ class Store:
 
     def _execute(self, sql, params, fetch):
         """Run it, stopped after QUERY_LIMIT seconds when that is set."""
-        import duckdb  # noqa: PLC0415
+        import duckdb
 
         cursor = self._cursor()
         timer = None
@@ -734,12 +850,19 @@ class Store:
             result = cursor.execute(sql, params)
             return result.fetchall() if fetch else None
         except duckdb.InterruptException:
-            logger.warning("Catalog query stopped after %ss: %s", QUERY_LIMIT, " ".join(sql.split())[:300])
+            logger.warning(
+                "Catalog query stopped after %ss: %s",
+                QUERY_LIMIT,
+                " ".join(sql.split())[:300],
+            )
             raise Busy from None
         except (duckdb.FatalException, duckdb.InternalException) as error:
             # DuckDB can no longer use this database: get() opens the file afresh
             self.broken = True
-            logger.error("Catalog query broke the catalog (%s): %s", error, " ".join(sql.split())[:600])  # noqa: TRY400
+            logger.exception(
+                "Catalog query broke the catalog: %s",
+                " ".join(sql.split())[:600],
+            )
             raise Busy from error
         finally:
             if timer is not None:
@@ -751,7 +874,7 @@ class Store:
 
     def titles(self, where, params=None, suffix=""):
         """Titles (c.titles AS t) matching a condition."""
-        sql = f"SELECT {TITLE_COLUMNS} FROM c.titles t WHERE {where} {suffix}"  # noqa: S608 - our own SQL
+        sql = f"SELECT {TITLE_COLUMNS} FROM c.titles t WHERE {where} {suffix}"
         return [_as_title(row) for row in self.rows(sql, params)]
 
     def found(self, user_id, mkey, lookup):
@@ -764,7 +887,7 @@ class Store:
         value = lookup()
         with self._lock:
             self._found[key] = value
-            while len(self._found) > 5000:  # noqa: PLR2004
+            while len(self._found) > 5000:
                 self._found.popitem(last=False)
         return value
 
@@ -774,7 +897,7 @@ class Store:
         with self._lock:
             self._found[key] = value
             self._found.move_to_end(key)
-            while len(self._found) > 5000:  # noqa: PLR2004
+            while len(self._found) > 5000:
                 self._found.popitem(last=False)
 
     def table(self, name, stamp, sql, params=None):
@@ -820,7 +943,12 @@ class Store:
         """Whether the catalog file has this table (files made before it was added do not)."""
         tables = self.memo(
             "tables",
-            lambda: {r[0] for r in self.rows("SELECT table_name FROM information_schema.tables WHERE table_catalog = 'c'")},
+            lambda: {
+                r[0]
+                for r in self.rows(
+                    "SELECT table_name FROM information_schema.tables WHERE table_catalog = 'c'"
+                )
+            },
         )
         return name in tables
 
@@ -836,7 +964,9 @@ class Store:
             building = self._building.setdefault(name, threading.Lock())
         with building:
             if name not in self._fixed:
-                self._run(f"CREATE OR REPLACE TABLE {name} AS {sql}", params, fetch=False)
+                self._run(
+                    f"CREATE OR REPLACE TABLE {name} AS {sql}", params, fetch=False
+                )
                 self._fixed.add(name)
         return name
 
@@ -847,7 +977,10 @@ _open_lock = threading.Lock()
 
 def _open(pointer):
     path = _folder() / pointer["file"]
-    if not path.exists() or (pointer.get("info") or {}).get("schema") != catalog_build.SCHEMA:
+    if (
+        not path.exists()
+        or (pointer.get("info") or {}).get("schema") != catalog_build.SCHEMA
+    ):
         return None
     try:
         return Store(str(path), pointer)
@@ -858,7 +991,7 @@ def _open(pointer):
 
 def _check(user):
     """Point this process at the newest file; queue a build when it is behind."""
-    from integrations import silo_catalog  # noqa: PLC0415
+    from integrations import silo_catalog
 
     pointer = cache.get(POINTER_KEY)
     current = _state["store"]
@@ -886,7 +1019,9 @@ def _check(user):
     stale = (found.get(silo_catalog.VERSION_KEY) or 0) != pointer["catalog"]
     if user is not None:
         visible = found.get(keys[1]) or 0
-        stale = stale or (visible and visible != pointer["visible"].get(str(user.id), 0))
+        stale = stale or (
+            visible and visible != pointer["visible"].get(str(user.id), 0)
+        )
     if stale:
         request_build()
         if _inline():

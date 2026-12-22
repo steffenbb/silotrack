@@ -316,7 +316,7 @@ class MediaEpisodeDetailView(drf_views.APIView):
         return Response(serialized, status=HTTP.OK)
 
 
-# /api/v1/media/[media_type]/[source]/[media_id]/[season_number]/[episode_number]/changes_history/  # noqa: E501, W505
+# /api/v1/media/[media_type]/[source]/[media_id]/[season_number]/[episode_number]/changes_history/
 class MediaEpisodeChangesHistoryView(drf_views.APIView):
     """Changes history episode view."""
 
@@ -389,7 +389,7 @@ class MediaEpisodeChangesHistoryView(drf_views.APIView):
         return Response(paginated_data, status=HTTP.OK)
 
 
-# /api/v1/media/[media_type]/[source]/[media_id]/[season_number]/[episode_number]/history/  # noqa: E501, W505
+# /api/v1/media/[media_type]/[source]/[media_id]/[season_number]/[episode_number]/history/
 class MediaEpisodeConsumptionHistoryView(drf_views.APIView):
     """Episode consumption history view."""
 
@@ -459,7 +459,7 @@ class MediaEpisodeConsumptionHistoryView(drf_views.APIView):
         return Response(paginated_data, status=HTTP.OK)
 
 
-# /api/v1/media/[media_type]/[source]/[media_id]/[season_number]/[episode_number]/history/[consumption_id]/  # noqa: E501, W505
+# /api/v1/media/[media_type]/[source]/[media_id]/[season_number]/[episode_number]/history/[consumption_id]/
 class MediaEpisodeConsumptionEntryDetailView(drf_views.APIView):
     """Episode consumption history entry detail view."""
 
@@ -751,7 +751,7 @@ class MediaEpisodeListsView(drf_views.APIView):
         return Response(paginated_data, status=HTTP.OK)
 
 
-# /api/v1/media/[media_type]/[source]/[media_id]/[season_number]/[episode_number]/lists/[list_id]/  # noqa: E501, W505
+# /api/v1/media/[media_type]/[source]/[media_id]/[season_number]/[episode_number]/lists/[list_id]/
 class MediaEpisodeListDetailView(drf_views.APIView):
     """Episode list detail view."""
 

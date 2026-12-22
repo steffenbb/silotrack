@@ -97,7 +97,9 @@ def pull_ratings(user, client, *, full=False):
     return counts
 
 
-UNPLAN_AFTER = timedelta(hours=1)  # a title planned here just now may not be on the Silo watchlist yet
+UNPLAN_AFTER = timedelta(
+    hours=1
+)  # a title planned here just now may not be on the Silo watchlist yet
 
 
 def _unplan_removed(user, client, on_watchlist):
@@ -111,7 +113,10 @@ def _unplan_removed(user, client, on_watchlist):
     since = timezone.now() - UNPLAN_AFTER
     for media_type, model in MODELS.items():
         planned = model.objects.filter(
-            user=user, status=Status.PLANNING.value, item__source=Sources.TMDB.value, created_at__lt=since,
+            user=user,
+            status=Status.PLANNING.value,
+            item__source=Sources.TMDB.value,
+            created_at__lt=since,
         ).select_related("item")
         for entry in planned:
             if (media_type, entry.item.media_id) in on_watchlist or entry.score:
@@ -122,7 +127,9 @@ def _unplan_removed(user, client, on_watchlist):
             entry.delete()
             removed += 1
     if removed:
-        logger.info("Took %d titles off Planning for %s: off the Silo watchlist", removed, user)
+        logger.info(
+            "Took %d titles off Planning for %s: off the Silo watchlist", removed, user
+        )
     return removed
 
 
@@ -137,7 +144,7 @@ def pull_watchlist(user, client):
     complete = True
     try:
         cards = list(client.paginate("/watchlist"))
-    except Exception:  # noqa: BLE001 - nothing is taken off without the whole list
+    except Exception:
         logger.warning("Could not read the Silo watchlist of %s", user, exc_info=True)
         return {"failed": 1}
     for card in cards:
@@ -284,9 +291,9 @@ def send_changes_to_silo(sender, instance, created, **kwargs):  # noqa: ARG001
     if not (score_changed or planned):
         return
 
-    from django.db import transaction  # noqa: PLC0415
+    from django.db import transaction
 
-    from integrations import tasks  # noqa: PLC0415
+    from integrations import tasks
 
     media_type = instance.item.media_type
     tmdb_id = instance.item.media_id

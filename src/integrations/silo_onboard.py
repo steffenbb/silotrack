@@ -56,7 +56,11 @@ def _call(method, path, token=None, profile_id=None, extra_headers=None, **kwarg
     if profile_id:
         headers["X-Profile-Id"] = profile_id
     url = f"{settings.SILO_URL}/api/v2{path}"
-    sender = _http_session().request if requests.request is _REAL_REQUEST else requests.request
+    sender = (
+        _http_session().request
+        if requests.request is _REAL_REQUEST
+        else requests.request
+    )
     try:
         return sender(
             method,
@@ -90,7 +94,7 @@ def sign_in(username, password):
     if response.status_code in (400, 401, 403, 422):
         msg = _("Silo did not accept that username and password.")
         raise SiloLoginError(msg)
-    if response.status_code == 429:  # noqa: PLR2004
+    if response.status_code == 429:
         msg = _("Silo has had too many sign-in attempts. Wait a little and retry.")
         raise SiloLoginError(msg)
     if not response.ok:
@@ -180,7 +184,7 @@ def create_key(token, profile_id):
             "profile_id": profile_id,
         },
     )
-    if response.status_code == 403:  # noqa: PLR2004
+    if response.status_code == 403:
         detail = _problem(response)
         if "verification" in detail.lower() or "pin" in detail.lower():
             msg = _(
@@ -190,7 +194,7 @@ def create_key(token, profile_id):
         else:
             msg = _("Silo does not let this account create API keys.")
         raise SiloLoginError(msg)
-    if response.status_code == 409:  # noqa: PLR2004
+    if response.status_code == 409:
         msg = _(
             "This Silo account has as many API keys as it may have. Delete an "
             "old one in Silo's settings and try again.",
@@ -258,8 +262,8 @@ def jellyfin_info(token):
 class SiloSession:
     """A Silo login as one user, closed again when the block ends.
 
-        with SiloSession(username, password) as session:
-            key = session.create_key(session.account.profile_id)
+    with SiloSession(username, password) as session:
+        key = session.create_key(session.account.profile_id)
     """
 
     def __init__(self, username, password):
@@ -320,7 +324,6 @@ class SiloSession:
         except ValueError:
             return response.status_code, response.text[:500]
 
-
     def put(self, path, payload, profile_id=None, **params):
         """PUT JSON to a path as this user; return (status, JSON or text)."""
         response = _call(
@@ -331,13 +334,12 @@ class SiloSession:
             params=params,
             json=payload,
         )
-        if response.status_code == 204:  # noqa: PLR2004
+        if response.status_code == 204:
             return 204, None
         try:
             return response.status_code, response.json()
         except ValueError:
             return response.status_code, response.text[:500]
-
 
     def call(self, method, path, payload=None, profile_id=None, headers=None, **params):
         """Any request as this user; return (status, JSON, text or None)."""
@@ -350,7 +352,7 @@ class SiloSession:
             params=params,
             json=payload,
         )
-        if response.status_code == 204:  # noqa: PLR2004
+        if response.status_code == 204:
             return 204, None
         try:
             return response.status_code, response.json()
@@ -390,7 +392,7 @@ def snapshot(session):
         out[name] = session.get(path, **params)
 
     status, libraries = out["libraries"]
-    for library in (libraries or {}).get("items", []) if status == 200 else []:  # noqa: PLR2004
+    for library in (libraries or {}).get("items", []) if status == 200 else []:
         library_id = library.get("id")
         out[f"library_{library_id}_sections"] = session.get(
             "/profile/sections/settings",
@@ -405,7 +407,7 @@ def snapshot(session):
 
     status, contract = out["settings_contract"]
     keys = []
-    if status == 200 and isinstance(contract, dict):  # noqa: PLR2004
+    if status == 200 and isinstance(contract, dict):
         for setting in contract.get("settings", contract.get("items", [])):
             key = setting.get("key", "") if isinstance(setting, dict) else ""
             if any(hint in key.lower() for hint in SNAPSHOT_SETTING_HINTS):

@@ -23,8 +23,8 @@ KIND = "request-filled"
 
 def follow_up(user):
     """Put the user's newly filled requests on Planlagt; return how many."""
-    from app import discover  # noqa: PLC0415
-    from app.models import TV, HomeDismissal, Movie  # noqa: PLC0415
+    from app import discover
+    from app.models import TV, HomeDismissal, Movie
 
     client = silo.client_for(user)
     if client is None:
@@ -34,7 +34,9 @@ def follow_up(user):
     except silo.SiloError as error:
         logger.info("Silo requests for %s: %s", user.id, error)
         return 0
-    handled = set(HomeDismissal.objects.filter(user=user, kind=KIND).values_list("key", flat=True))
+    handled = set(
+        HomeDismissal.objects.filter(user=user, kind=KIND).values_list("key", flat=True)
+    )
     oldest = timezone.now() - RECENT
     planned = 0
     for item in items:
@@ -49,7 +51,9 @@ def follow_up(user):
         if created and created < oldest:
             continue
         model = Movie if media_type == "movie" else TV
-        if model.objects.filter(user=user, item__source="tmdb", item__media_id=tmdb_id).exists():
+        if model.objects.filter(
+            user=user, item__source="tmdb", item__media_id=tmdb_id
+        ).exists():
             continue
         if discover.plan(user, media_type, tmdb_id):
             planned += 1

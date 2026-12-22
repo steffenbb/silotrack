@@ -16,15 +16,27 @@ from events.models import Event
 DAYS_AHEAD = 21
 SHOWN = 12
 WEEKDAYS = [
-    pgettext_lazy("weekday", "mandag"), pgettext_lazy("weekday", "tirsdag"), pgettext_lazy("weekday", "onsdag"),
-    pgettext_lazy("weekday", "torsdag"), pgettext_lazy("weekday", "fredag"), pgettext_lazy("weekday", "lørdag"),
+    pgettext_lazy("weekday", "mandag"),
+    pgettext_lazy("weekday", "tirsdag"),
+    pgettext_lazy("weekday", "onsdag"),
+    pgettext_lazy("weekday", "torsdag"),
+    pgettext_lazy("weekday", "fredag"),
+    pgettext_lazy("weekday", "lørdag"),
     pgettext_lazy("weekday", "søndag"),
 ]
 MONTHS = [
-    pgettext_lazy("month", "jan"), pgettext_lazy("month", "feb"), pgettext_lazy("month", "mar"),
-    pgettext_lazy("month", "apr"), pgettext_lazy("month", "maj"), pgettext_lazy("month", "jun"),
-    pgettext_lazy("month", "jul"), pgettext_lazy("month", "aug"), pgettext_lazy("month", "sep"),
-    pgettext_lazy("month", "okt"), pgettext_lazy("month", "nov"), pgettext_lazy("month", "dec"),
+    pgettext_lazy("month", "jan"),
+    pgettext_lazy("month", "feb"),
+    pgettext_lazy("month", "mar"),
+    pgettext_lazy("month", "apr"),
+    pgettext_lazy("month", "maj"),
+    pgettext_lazy("month", "jun"),
+    pgettext_lazy("month", "jul"),
+    pgettext_lazy("month", "aug"),
+    pgettext_lazy("month", "sep"),
+    pgettext_lazy("month", "okt"),
+    pgettext_lazy("month", "nov"),
+    pgettext_lazy("month", "dec"),
 ]
 
 
@@ -37,9 +49,12 @@ def day_label(when):
         return gettext("I dag")
     if days == 1:
         return gettext("I morgen")
-    if days < 7:  # noqa: PLR2004
+    if days < 7:
         return str(WEEKDAYS[local.weekday()]).capitalize()
-    return pgettext("day and month", "%(day)s. %(month)s") % {"day": local.day, "month": MONTHS[local.month - 1]}
+    return pgettext("day and month", "%(day)s. %(month)s") % {
+        "day": local.day,
+        "month": MONTHS[local.month - 1],
+    }
 
 
 # Reading the calendar took seconds; the cards are kept this long, and thrown
@@ -74,7 +89,9 @@ def upcoming(user):
 def _upcoming(user):
     """Up to SHOWN episodes airing soon, one card per series and day."""
     today = timezone.localdate()
-    events = Event.objects.get_user_events(user, today, today + timedelta(days=DAYS_AHEAD))
+    events = Event.objects.get_user_events(
+        user, today, today + timedelta(days=DAYS_AHEAD)
+    )
     cards = []
     seen = {}
     for event in events:
@@ -87,7 +104,11 @@ def _upcoming(user):
         if key in seen:
             seen[key]["more"] += 1
             continue
-        kind = MediaTypes.TV.value if item.media_type == MediaTypes.SEASON.value else item.media_type
+        kind = (
+            MediaTypes.TV.value
+            if item.media_type == MediaTypes.SEASON.value
+            else item.media_type
+        )
         card = {
             "title": item.title,
             "image": item.image,

@@ -33,6 +33,7 @@ def robots_txt(_request):
     """Keep search engines out: a private site for friends of the server."""
     return HttpResponse("User-agent: *\nDisallow: /\n", content_type="text/plain")
 
+
 urlpatterns = [
     path(
         "jsi18n/",

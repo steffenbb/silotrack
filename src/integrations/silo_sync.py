@@ -62,7 +62,9 @@ class SiloWatchTarget:
     series_tvdb_id: str | None = None
     season_number: int | None = None
     episode_number: int | None = None
-    series_title: str = ""  # the series' own title (an episode's title has "S01E02" on it)
+    series_title: str = (
+        ""  # the series' own title (an episode's title has "S01E02" on it)
+    )
     year: int | None = None  # the film's or series' year, to look it up by title
 
 
@@ -122,7 +124,7 @@ def search_match(media_type, title, year=None):
     The last way to match a Silo title that came without TMDB, IMDb or TVDB
     ids: only an unambiguous hit counts, never a guess among several.
     """
-    from app.providers import services, tmdb  # noqa: PLC0415
+    from app.providers import services, tmdb
 
     wanted = _normal(title)
     if not wanted:
@@ -131,9 +133,16 @@ def search_match(media_type, title, year=None):
         results = tmdb.search(media_type, title, 1)
     except services.ProviderAPIError:
         return None
-    found = [r for r in results.get("results") or [] if _normal(r.get("title")) == wanted]
+    found = [
+        r for r in results.get("results") or [] if _normal(r.get("title")) == wanted
+    ]
     if year:
-        near = [r for r in found if str(r.get("release_year") or "").isdigit() and abs(int(r["release_year"]) - year) <= 1]
+        near = [
+            r
+            for r in found
+            if str(r.get("release_year") or "").isdigit()
+            and abs(int(r["release_year"]) - year) <= 1
+        ]
         found = near or ([] if len(found) > 1 else found)
     return str(found[0]["media_id"]) if len(found) == 1 else None
 
@@ -168,7 +177,7 @@ def special_on_tmdb(media_id, episode_number):
 
     What TMDB has is kept a day, so a series' fifty extras ask it once.
     """
-    from app.providers import services, tmdb  # noqa: PLC0415
+    from app.providers import services, tmdb
 
     key = f"tmdb-specials-{media_id}"
     numbers = cache.get(key)
@@ -177,7 +186,7 @@ def special_on_tmdb(media_id, episode_number):
             season = tmdb.tv_with_seasons(media_id, [0]).get("season/0") or {}
             numbers = [e.get("episode_number") for e in season.get("episodes") or []]
         except services.ProviderAPIError as error:
-            if error.status_code != 404:  # noqa: PLR2004
+            if error.status_code != 404:
                 raise
             numbers = []  # no specials on TMDB at all
         cache.set(key, numbers, 24 * 60 * 60)
@@ -265,7 +274,11 @@ class SiloWatchProcessor(BaseWebhookProcessor):
                 return
 
         series_tmdb_id = target.series_tmdb_id
-        if not series_tmdb_id and target.series_title and target.season_number is not None:
+        if (
+            not series_tmdb_id
+            and target.series_title
+            and target.season_number is not None
+        ):
             series_tmdb_id = search_match("tv", target.series_title, target.year)
         if series_tmdb_id and target.season_number is not None:
             self._handle_tv_episode(
@@ -323,12 +336,19 @@ class SiloWatchProcessor(BaseWebhookProcessor):
             return
         if payload.get("in_progress"):
             if self._started_episode_adds_nothing(
-                user, media_id, season_number, episode_number,
+                user,
+                media_id,
+                season_number,
+                episode_number,
             ):
                 self.outcome = "skipped"
                 return
             super()._handle_tv_episode(
-                media_id, season_number, episode_number, payload, user,
+                media_id,
+                season_number,
+                episode_number,
+                payload,
+                user,
             )
             self.outcome = "started"
             return
@@ -440,10 +460,10 @@ def _record(user, client, content_id, payload):
     except silo.SiloError:
         raise
     except app.providers.services.ProviderAPIError as error:
-        if error.status_code != 404:  # noqa: PLR2004
+        if error.status_code != 404:
             logger.exception("Could not record Silo watch of %s", content_id)
         # TMDB has no such season or episode (yet): tried again later
-        outcome = "not on tmdb" if error.status_code == 404 else "failed"  # noqa: PLR2004
+        outcome = "not on tmdb" if error.status_code == 404 else "failed"
     except Exception:
         # A provider hiccup for one title must not stop a whole import.
         logger.exception("Could not record Silo watch of %s", content_id)
@@ -567,7 +587,9 @@ def import_from_silo(user, *, since=None, run=None):
         # The ongoing sync asks the server-wide playback history first (every
         # finish, rewatches included); with nothing there, or if Silo does
         # not allow it, the profile's own progress list is read as before.
-        entries = silo_server.finished_since(user.silo_profile_id, since) if since else None
+        entries = (
+            silo_server.finished_since(user.silo_profile_id, since) if since else None
+        )
         if not entries:
             entries = _finished_from_progress(client, since, run)
 
@@ -860,7 +882,9 @@ def format_counts(counts, labels):
     )
 
 
-RETRY_AFTER = timedelta(hours=6)  # an unmatched title is tried again on its own this often
+RETRY_AFTER = timedelta(
+    hours=6
+)  # an unmatched title is tried again on its own this often
 RETRY_MOST = 300  # titles tried in one automatic run per user
 
 
@@ -876,7 +900,9 @@ def retry_unmatched(user, run=None, *, due_only=False):
     counts = {}
     pending = SiloUnmatched.objects.filter(user=user)
     if due_only:
-        pending = pending.filter(last_tried_at__lt=timezone.now() - RETRY_AFTER).order_by("last_tried_at")[:RETRY_MOST]
+        pending = pending.filter(
+            last_tried_at__lt=timezone.now() - RETRY_AFTER
+        ).order_by("last_tried_at")[:RETRY_MOST]
     pending = list(pending)
     try:
         for done, unmatched in enumerate(pending, start=1):
@@ -891,7 +917,9 @@ def retry_unmatched(user, run=None, *, due_only=False):
             if outcome == "ignored":
                 left.delete()  # no longer a film or an episode in Silo: nothing to match
             else:
-                left.update(last_tried_at=timezone.now())  # waits RETRY_AFTER, whatever happened
+                left.update(
+                    last_tried_at=timezone.now()
+                )  # waits RETRY_AFTER, whatever happened
             if run:
                 run.progress(done, len(pending), "retrying")
     except silo.SiloError as error:

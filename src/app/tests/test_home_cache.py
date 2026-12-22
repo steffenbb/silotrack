@@ -14,7 +14,7 @@ class HomeCacheTests(DanishTestCase):
 
     def setUp(self):
         """A logged-in user with Silo, so every row is on the page."""
-        self.user = get_user_model().objects.create_user(username="anna", password="x")  # noqa: S106
+        self.user = get_user_model().objects.create_user(username="anna", password="x")
         self.user.silo_profile_id = "p1"
         self.user.save()
         self.client.force_login(self.user)
@@ -35,7 +35,12 @@ class HomeCacheTests(DanishTestCase):
     def test_home_is_about_now(self):
         """Suggestions live in Opdag; Home keeps what is going on."""
         page = self.client.get(reverse("home")).content.decode()
-        for name in ("home_discover", "home_new_for_you", "home_because", "home_popular"):
+        for name in (
+            "home_discover",
+            "home_new_for_you",
+            "home_because",
+            "home_popular",
+        ):
             self.assertNotIn(reverse(name), page, name)
         with patch("integrations.silo_catalog.has_index", return_value=True):
             opdag = self.client.get(reverse("discover")).content.decode()
@@ -45,7 +50,7 @@ class HomeCacheTests(DanishTestCase):
     def test_key_is_per_user(self):
         """Another user never gets the same key on a shared device."""
         first = self.key()
-        other = get_user_model().objects.create_user(username="bo", password="x")  # noqa: S106
+        other = get_user_model().objects.create_user(username="bo", password="x")
         self.client.force_login(other)
         self.assertNotEqual(first, self.key())
 

@@ -67,19 +67,16 @@ def silo_highest_season(client, tmdb_id):
 
 def watched_highest_season(tv):
     """The last regular season the user watched an episode of, or finished."""
-    watched = (
-        Episode.objects.filter(related_season__related_tv=tv, related_season__item__season_number__gt=0)
-        .aggregate(highest=Max("related_season__item__season_number"))["highest"]
-    )
+    watched = Episode.objects.filter(
+        related_season__related_tv=tv, related_season__item__season_number__gt=0
+    ).aggregate(highest=Max("related_season__item__season_number"))["highest"]
     if watched:
         return watched
-    return (
-        Season.objects.filter(
-            related_tv=tv,
-            status=Status.COMPLETED.value,
-            item__season_number__gt=0,
-        ).aggregate(highest=Max("item__season_number"))["highest"]
-    )
+    return Season.objects.filter(
+        related_tv=tv,
+        status=Status.COMPLETED.value,
+        item__season_number__gt=0,
+    ).aggregate(highest=Max("item__season_number"))["highest"]
 
 
 def check_user(user):
@@ -88,7 +85,7 @@ def check_user(user):
     Pushes go out for seasons Silo got since the last check.
     """
     # Imported here: users.models imports integrations at import time
-    from users.models import NewSeasonAlert  # noqa: PLC0415
+    from users.models import NewSeasonAlert
 
     client = silo.client_for(user)
     if client is None:
@@ -106,13 +103,17 @@ def check_user(user):
     with ThreadPoolExecutor(max_workers=THREADS) as pool:
         in_silo = list(
             pool.map(
-                lambda tv: silo_highest_season(_client_for_thread(client), tv.item.media_id),
+                lambda tv: silo_highest_season(
+                    _client_for_thread(client), tv.item.media_id
+                ),
                 tvs,
             ),
         )
     rows = {
         row.item_id: row
-        for row in NewSeasonAlert.objects.filter(user=user, item__in=[tv.item for tv in tvs])
+        for row in NewSeasonAlert.objects.filter(
+            user=user, item__in=[tv.item for tv in tvs]
+        )
     }
     fresh = []
     now = timezone.now()
@@ -153,7 +154,7 @@ def _details_url(item):
 
 
 def _push(user, rows):
-    from users import push  # noqa: PLC0415
+    from users import push
 
     with translation.override(user.ui_language):
         if len(rows) == 1:
@@ -174,7 +175,7 @@ def _push(user, rows):
 def alerts(user):
     """The Home card's series: a new season waiting, not closed, still finished."""
     # Imported here: users.models imports integrations at import time
-    from users.models import NewSeasonAlert  # noqa: PLC0415
+    from users.models import NewSeasonAlert
 
     rows = (
         NewSeasonAlert.objects.filter(user=user, season__isnull=False, dismissed=False)
@@ -198,6 +199,6 @@ def alerts(user):
 def dismiss(user, alert_id):
     """Close one card; it comes back only for a later season."""
     # Imported here: users.models imports integrations at import time
-    from users.models import NewSeasonAlert  # noqa: PLC0415
+    from users.models import NewSeasonAlert
 
     NewSeasonAlert.objects.filter(user=user, id=alert_id).update(dismissed=True)

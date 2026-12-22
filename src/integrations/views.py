@@ -29,6 +29,7 @@ def _encode_uploaded_file(uploaded_file):
     """Base64-encode uploaded bytes so Celery JSON serialization can carry them."""
     return base64.b64encode(uploaded_file.read()).decode("ascii")
 
+
 logger = logging.getLogger(__name__)
 
 

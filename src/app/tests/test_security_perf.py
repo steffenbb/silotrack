@@ -29,7 +29,11 @@ class SecurityAndPerfHardeningTests(TestCase):
         self.client.force_login(self.user)
 
     def test_taste_picker_rejects_unsafe_next_redirect(self):
-        for bad_next in ("javascript:alert(1)", "https://evil.example/phish", "//evil.example/x"):
+        for bad_next in (
+            "javascript:alert(1)",
+            "https://evil.example/phish",
+            "//evil.example/x",
+        ):
             resp = self.client.get(reverse("taste_picker"), {"next": bad_next})
             self.assertEqual(resp.status_code, 200)
             self.assertNotContains(resp, bad_next)
@@ -76,7 +80,9 @@ class SecurityAndPerfHardeningTests(TestCase):
         self.assertEqual(resp_save.status_code, 400)
 
         resp_hist = self.client.delete(
-            reverse("delete_history_record", kwargs={"media_type": "user", "history_id": 1}),
+            reverse(
+                "delete_history_record", kwargs={"media_type": "user", "history_id": 1}
+            ),
         )
         self.assertEqual(resp_hist.status_code, 400)
 
@@ -108,14 +114,18 @@ class SecurityAndPerfHardeningTests(TestCase):
         api_url = reverse("api_lists")
         self.client.logout()
         self.assertEqual(
-            self.client.get(api_url, HTTP_AUTHORIZATION=f"Bearer {inactive.token}").status_code,
+            self.client.get(
+                api_url, HTTP_AUTHORIZATION=f"Bearer {inactive.token}"
+            ).status_code,
             401,
         )
         self.assertEqual(
             self.client.get(api_url, HTTP_X_API_KEY=inactive.token).status_code,
             401,
         )
-        cal_resp = self.client.get(reverse("download_calendar", kwargs={"token": inactive.token}))
+        cal_resp = self.client.get(
+            reverse("download_calendar", kwargs={"token": inactive.token})
+        )
         self.assertEqual(cal_resp.status_code, 401)
         jf_resp = self.client.post(
             reverse("jellyfin_webhook", kwargs={"token": inactive.token}),
@@ -218,7 +228,9 @@ class SecurityAndPerfHardeningTests(TestCase):
                 json.dumps({"endpoint": bad, "keys": {"p256dh": "p", "auth": "a"}}),
                 content_type="application/json",
             )
-            self.assertEqual(resp.status_code, 400, f"Expected 400 for endpoint={bad!r}")
+            self.assertEqual(
+                resp.status_code, 400, f"Expected 400 for endpoint={bad!r}"
+            )
 
         # DNS resolving to a private IP is also rejected
         fake_dns = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("10.0.0.8", 443))]
@@ -237,12 +249,16 @@ class SecurityAndPerfHardeningTests(TestCase):
 
         # Send-time check refuses unsafe endpoints without issuing an HTTP request
         key = ec.generate_private_key(ec.SECP256R1())
-        pub = base64.urlsafe_b64encode(
-            key.public_key().public_bytes(
-                serialization.Encoding.X962,
-                serialization.PublicFormat.UncompressedPoint,
+        pub = (
+            base64.urlsafe_b64encode(
+                key.public_key().public_bytes(
+                    serialization.Encoding.X962,
+                    serialization.PublicFormat.UncompressedPoint,
+                )
             )
-        ).rstrip(b"=").decode()
+            .rstrip(b"=")
+            .decode()
+        )
         auth = base64.urlsafe_b64encode(b"0123456789abcdef").rstrip(b"=").decode()
 
         unsafe_sub = PushSubscription.objects.create(
@@ -335,7 +351,9 @@ class SecurityAndPerfHardeningTests(TestCase):
         adv_staff = self.client.get(reverse("advanced"))
         self.assertContains(adv_staff, reverse("clear_search_cache"))
 
-        with patch("users.views.cache.delete_pattern", return_value=3, create=True) as mock_del:
+        with patch(
+            "users.views.cache.delete_pattern", return_value=3, create=True
+        ) as mock_del:
             resp_staff = self.client.post(reverse("clear_search_cache"))
             self.assertRedirects(resp_staff, reverse("advanced"))
             mock_del.assert_called_once_with("search_*")

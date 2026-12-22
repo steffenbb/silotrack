@@ -5,7 +5,12 @@ from django.test import SimpleTestCase, override_settings
 
 from integrations import catalog_store, tasks
 
-LOCMEM = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "catalog-gap"}}
+LOCMEM = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "catalog-gap",
+    }
+}
 
 
 @override_settings(CACHES=LOCMEM)
@@ -21,7 +26,9 @@ class CatalogGapTests(SimpleTestCase):
 
     def built(self, minutes_ago):
         return mock.patch.multiple(
-            catalog_store, info=mock.Mock(return_value={"at": "x"}), age=mock.Mock(return_value=minutes_ago * 60),
+            catalog_store,
+            info=mock.Mock(return_value={"at": "x"}),
+            age=mock.Mock(return_value=minutes_ago * 60),
         )
 
     def test_a_routine_build_waits_for_the_gap(self):
@@ -29,7 +36,9 @@ class CatalogGapTests(SimpleTestCase):
             catalog_store.request_build()
             catalog_store.request_build()  # one is enough
         self.assertEqual(self.sent.call_count, 1)
-        self.assertEqual(self.sent.call_args.kwargs["countdown"], catalog_store.BUILD_GAP - 20 * 60)
+        self.assertEqual(
+            self.sent.call_args.kwargs["countdown"], catalog_store.BUILD_GAP - 20 * 60
+        )
 
     def test_an_old_file_is_built_at_once(self):
         with self.built(70):
@@ -48,4 +57,6 @@ class CatalogGapTests(SimpleTestCase):
             result = tasks.silo_catalog_store.run(urgent=False)
         build.assert_not_called()
         self.assertEqual(result, "built a little while ago")
-        self.assertEqual(self.sent.call_args.kwargs["countdown"], catalog_store.BUILD_GAP - 10 * 60)
+        self.assertEqual(
+            self.sent.call_args.kwargs["countdown"], catalog_store.BUILD_GAP - 10 * 60
+        )

@@ -42,13 +42,13 @@ def _spend(neurons):
 
 def _shown_ids():
     """Content ids people were shown on Opdag lately, most shown first."""
-    from django.contrib.auth import get_user_model  # noqa: PLC0415
+    from django.contrib.auth import get_user_model
 
-    from app import impressions  # noqa: PLC0415
+    from app import impressions
 
     counts = {}
     for user in get_user_model().objects.filter(is_active=True).only("id"):
-        for content_id, value in impressions._load(user).items():  # noqa: SLF001
+        for content_id, value in impressions._load(user).items():
             try:
                 weight = float(value[0])  # (times shown, slot, when)
             except (TypeError, ValueError, IndexError):
@@ -59,9 +59,9 @@ def _shown_ids():
 
 def candidates(limit):
     """Titles to put into Danish next: those shown first, then the best known."""
-    from django.db.models.functions import Length  # noqa: PLC0415
+    from django.db.models.functions import Length
 
-    from users.models import SiloTitle  # noqa: PLC0415
+    from users.models import SiloTitle
 
     lacking = (
         SiloTitle.objects.filter(overview_da="", overview_ai="")
@@ -70,22 +70,32 @@ def candidates(limit):
         .filter(chars__gte=MIN_CHARS)
     )
     shown = _shown_ids()
-    found = list(lacking.filter(content_id__in=shown[:5000]).values_list("content_id", flat=True))
+    found = list(
+        lacking.filter(content_id__in=shown[:5000]).values_list("content_id", flat=True)
+    )
     order = {cid: n for n, cid in enumerate(shown)}
     found.sort(key=lambda cid: order.get(cid, 0))
     if len(found) < limit:
-        more = lacking.exclude(content_id__in=found).order_by("-popularity").values_list("content_id", flat=True)
+        more = (
+            lacking.exclude(content_id__in=found)
+            .order_by("-popularity")
+            .values_list("content_id", flat=True)
+        )
         found += list(more[: min(POPULAR_POOL, limit - len(found))])
     return found[:limit]
 
 
 def translate(text):
     """The text in Danish, and the neurons it took; raises workers_ai.Unavailable."""
-    from integrations import workers_ai  # noqa: PLC0415
+    from integrations import workers_ai
 
     text = text.strip()[:MAX_CHARS]
     answer, usage = workers_ai.ask(
-        workers_ai.TEXT_MODEL, SYSTEM, text, max_tokens=max(120, len(text) // 2), feature="text",
+        workers_ai.TEXT_MODEL,
+        SYSTEM,
+        text,
+        max_tokens=max(120, len(text) // 2),
+        feature="text",
     )
     # Its own call's neurons, not used()'s change: other jobs ask at the same time
     return _clean(answer), float(usage.get("neurons") or 0.0)
@@ -95,14 +105,14 @@ def _clean(answer):
     answer = (answer or "").strip().strip('"').strip()
     for lead in ("Oversættelse:", "Dansk:", "Her er oversættelsen:"):
         if answer.startswith(lead):
-            answer = answer[len(lead):].strip()
+            answer = answer[len(lead) :].strip()
     return answer
 
 
 def tick(limit=PER_RUN):
     """One run: up to limit titles, within the day's share; a summary."""
-    from integrations import workers_ai  # noqa: PLC0415
-    from users.models import SiloTitle  # noqa: PLC0415
+    from integrations import workers_ai
+    from users.models import SiloTitle
 
     if not workers_ai.configured():
         return {"skipped": "Workers AI not set up"}
@@ -112,7 +122,11 @@ def tick(limit=PER_RUN):
             return {"done": done, "stopped": "the day's share is used"}
         if workers_ai.background_left() <= 0:
             return {"done": done, "stopped": "no allowance left for background work"}
-        row = SiloTitle.objects.filter(content_id=content_id).values_list("overview", flat=True).first()
+        row = (
+            SiloTitle.objects.filter(content_id=content_id)
+            .values_list("overview", flat=True)
+            .first()
+        )
         if not row:
             continue
         try:
@@ -123,6 +137,8 @@ def tick(limit=PER_RUN):
         # Too short or still English (the model refused or echoed): not kept, tried again another day
         if len(danish) < MIN_CHARS // 2 or danish[:60] == row.strip()[:60]:
             continue
-        SiloTitle.objects.filter(content_id=content_id, overview_da="").update(overview_ai=danish)
+        SiloTitle.objects.filter(content_id=content_id, overview_da="").update(
+            overview_ai=danish
+        )
         done += 1
     return {"done": done, "spent_today": round(spent_today())}

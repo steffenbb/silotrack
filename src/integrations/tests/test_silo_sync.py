@@ -636,7 +636,9 @@ class SiloStartedTitlesTests(TestCase):
 
         cache.clear()
         self.user = get_user_model().objects.create_user(
-            username="viewer", password="x", anime_enabled=False,
+            username="viewer",
+            password="x",
+            anime_enabled=False,
         )
         self.user.silo_api_key = helpers.encrypt("sa_key")
         self.user.silo_profile_id = PROFILE
@@ -690,16 +692,23 @@ class SiloStartedTitlesTests(TestCase):
             TV.objects.get(user=self.user).status,
             Status.IN_PROGRESS.value,
         )
-        self.assertFalse(Episode.objects.filter(related_season__user=self.user).exists())
+        self.assertFalse(
+            Episode.objects.filter(related_season__user=self.user).exists()
+        )
 
     def test_started_rewatch_of_a_watched_movie_is_left_alone(self, *_):
         """Starting a movie again that was already watched adds nothing."""
         item = Item.objects.create(
-            media_id="603", source=Sources.TMDB.value,
-            media_type=MediaTypes.MOVIE.value, title="The Matrix", image="img",
+            media_id="603",
+            source=Sources.TMDB.value,
+            media_type=MediaTypes.MOVIE.value,
+            title="The Matrix",
+            image="img",
         )
         Movie.objects.create(
-            item=item, user=self.user, status=Status.COMPLETED.value,
+            item=item,
+            user=self.user,
+            status=Status.COMPLETED.value,
             end_date=datetime(2025, 1, 1, tzinfo=UTC),
         )
         self.silo(FakeSilo(progress=[self.started("movie-tmdb-603")], items=[MOVIE]))
@@ -711,11 +720,15 @@ class SiloStartedTitlesTests(TestCase):
 class YearSeasonTests(TestCase):
     """Seasons Silo numbers by year map to TMDB's season of that year."""
 
-    SEASONS = {"related": {"seasons": [
-        {"season_number": 0, "first_air_date": "2023-01-01"},
-        {"season_number": 1, "first_air_date": "2022-03-01"},
-        {"season_number": 2, "first_air_date": "2023-02-14"},
-    ]}}
+    SEASONS = {
+        "related": {
+            "seasons": [
+                {"season_number": 0, "first_air_date": "2023-01-01"},
+                {"season_number": 1, "first_air_date": "2022-03-01"},
+                {"season_number": 2, "first_air_date": "2023-02-14"},
+            ]
+        }
+    }
 
     @patch("app.providers.tmdb.tv")
     def test_year_numbered_season(self, mock_tv):
@@ -739,7 +752,9 @@ class UnmatchedRetryTests(TestCase):
         from django.core.cache import cache
 
         cache.clear()
-        self.user = get_user_model().objects.create_user(username="viewer", password="x", anime_enabled=False)
+        self.user = get_user_model().objects.create_user(
+            username="viewer", password="x", anime_enabled=False
+        )
         self.user.silo_api_key = helpers.encrypt("sa_key")
         self.user.silo_profile_id = PROFILE
         self.user.save()
@@ -754,29 +769,53 @@ class UnmatchedRetryTests(TestCase):
     @patch("app.providers.tmdb.search")
     def test_search_match_takes_only_an_unambiguous_hit(self, search):
         """One title of that name (and year) is a match; several are not."""
-        search.return_value = {"results": [
-            {"media_id": 1, "title": "Broen", "release_year": "2011"},
-            {"media_id": 2, "title": "Broen", "release_year": "1959"},
-            {"media_id": 3, "title": "Broen II", "release_year": "2013"},
-        ]}
+        search.return_value = {
+            "results": [
+                {"media_id": 1, "title": "Broen", "release_year": "2011"},
+                {"media_id": 2, "title": "Broen", "release_year": "1959"},
+                {"media_id": 3, "title": "Broen II", "release_year": "2013"},
+            ]
+        }
         self.assertEqual(silo_sync.search_match("tv", "Broen", 2012), "1")
-        self.assertIsNone(silo_sync.search_match("tv", "Broen"))  # two of that name, no year
+        self.assertIsNone(
+            silo_sync.search_match("tv", "Broen")
+        )  # two of that name, no year
         self.assertIsNone(silo_sync.search_match("tv", "Broen", 1990))
         self.assertEqual(silo_sync.search_match("tv", "broen ii"), "3")
         self.assertIsNone(silo_sync.search_match("tv", ""))
 
-    @patch("app.providers.tmdb.movie", return_value={"title": "Klovn", "image": "img", "max_progress": 1})
-    @patch("app.providers.tmdb.search", return_value={"results": [{"media_id": 1, "title": "Klovn", "release_year": "2010"}]})
+    @patch(
+        "app.providers.tmdb.movie",
+        return_value={"title": "Klovn", "image": "img", "max_progress": 1},
+    )
+    @patch(
+        "app.providers.tmdb.search",
+        return_value={
+            "results": [{"media_id": 1, "title": "Klovn", "release_year": "2010"}]
+        },
+    )
     def test_a_film_without_ids_is_found_by_name(self, *_):
         """Silo sent no TMDB or IMDb id: its title and year find it."""
-        film = {"type": "movie", "content_id": "movie-x", "title": "Klovn", "year": 2010, "tmdb_id": None, "imdb_id": None}
+        film = {
+            "type": "movie",
+            "content_id": "movie-x",
+            "title": "Klovn",
+            "year": 2010,
+            "tmdb_id": None,
+            "imdb_id": None,
+        }
         self.silo(FakeSilo(items=[film]))
         client = silo_sync.silo.client_for(self.user)
         outcome = silo_sync._record(
-            self.user, client, "movie-x", {"played": True, "watched_at": datetime(2026, 11, 1, tzinfo=UTC)},
+            self.user,
+            client,
+            "movie-x",
+            {"played": True, "watched_at": datetime(2026, 11, 1, tzinfo=UTC)},
         )
         self.assertEqual(outcome, "recorded")
-        self.assertTrue(Movie.objects.filter(user=self.user, item__media_id="1").exists())
+        self.assertTrue(
+            Movie.objects.filter(user=self.user, item__media_id="1").exists()
+        )
 
     @patch("app.providers.tmdb.find", return_value={})
     @patch("app.providers.tmdb.tv_with_seasons")
@@ -784,13 +823,25 @@ class UnmatchedRetryTests(TestCase):
         """Silo's "season 0" extras with no TMDB episode are dropped, not listed."""
         from users.models import SiloUnmatched
 
-        tv_with_seasons.return_value = {"season/0": {"episodes": [{"episode_number": 1}]}}
-        extra = EPISODE | {"content_id": "episode-x-0-57", "season_number": 0, "episode_number": 57, "tvdb_id": None}
+        tv_with_seasons.return_value = {
+            "season/0": {"episodes": [{"episode_number": 1}]}
+        }
+        extra = EPISODE | {
+            "content_id": "episode-x-0-57",
+            "season_number": 0,
+            "episode_number": 57,
+            "tvdb_id": None,
+        }
         self.silo(FakeSilo(items=[extra, SERIES]))
-        SiloUnmatched.objects.create(user=self.user, content_id="episode-x-0-57", reason="failed")
+        SiloUnmatched.objects.create(
+            user=self.user, content_id="episode-x-0-57", reason="failed"
+        )
         client = silo_sync.silo.client_for(self.user)
         outcome = silo_sync._record(
-            self.user, client, "episode-x-0-57", {"played": True, "watched_at": datetime(2026, 11, 1, tzinfo=UTC)},
+            self.user,
+            client,
+            "episode-x-0-57",
+            {"played": True, "watched_at": datetime(2026, 11, 1, tzinfo=UTC)},
         )
         self.assertEqual(outcome, "special")
         self.assertFalse(SiloUnmatched.objects.filter(user=self.user).exists())
@@ -808,14 +859,23 @@ class UnmatchedRetryTests(TestCase):
         error = MagicMock()
         error.response.status_code = 404
         tv_with_seasons.side_effect = services.ProviderAPIError("tmdb", error)
-        later = EPISODE | {"content_id": "episode-x-5-1", "season_number": 5, "tvdb_id": None}
+        later = EPISODE | {
+            "content_id": "episode-x-5-1",
+            "season_number": 5,
+            "tvdb_id": None,
+        }
         self.silo(FakeSilo(items=[later, SERIES]))
         client = silo_sync.silo.client_for(self.user)
         outcome = silo_sync._record(
-            self.user, client, "episode-x-5-1", {"played": True, "watched_at": datetime(2026, 11, 1, tzinfo=UTC)},
+            self.user,
+            client,
+            "episode-x-5-1",
+            {"played": True, "watched_at": datetime(2026, 11, 1, tzinfo=UTC)},
         )
         self.assertEqual(outcome, "not on tmdb")
-        self.assertEqual(SiloUnmatched.objects.get(user=self.user).reason, "not on tmdb")
+        self.assertEqual(
+            SiloUnmatched.objects.get(user=self.user).reason, "not on tmdb"
+        )
 
     @patch("integrations.silo_sync._record", return_value="recorded")
     def test_the_automatic_retry_tries_only_titles_due(self, record):
@@ -828,9 +888,13 @@ class UnmatchedRetryTests(TestCase):
         from users.models import SiloUnmatched
 
         self.silo(FakeSilo())
-        old = SiloUnmatched.objects.create(user=self.user, content_id="old", reason="failed")
+        old = SiloUnmatched.objects.create(
+            user=self.user, content_id="old", reason="failed"
+        )
         SiloUnmatched.objects.create(user=self.user, content_id="new", reason="failed")
-        SiloUnmatched.objects.filter(pk=old.pk).update(last_tried_at=timezone.now() - timedelta(hours=7))
+        SiloUnmatched.objects.filter(pk=old.pk).update(
+            last_tried_at=timezone.now() - timedelta(hours=7)
+        )
         results = tasks.silo_retry_unmatched_all()
         self.assertEqual(results, {self.user.id: {"recorded": 1}})
         self.assertEqual([c.args[2] for c in record.call_args_list], ["old"])

@@ -182,15 +182,15 @@ def home(request):
         # Older pages still ask Home for more Planlagt items
         return planned(request)
     month = timezone.localdate().month
-    from app import wrapped as wrapped_stats  # noqa: PLC0415
+    from app import wrapped as wrapped_stats
 
     wrapped_year = wrapped_stats.default_year() if month in (12, 1) else None
-    from integrations import silo_catalog  # noqa: PLC0415
+    from integrations import silo_catalog
 
     # Opdag, play buttons and "Til dig" need the user's Silo titles
     silo_catalog.ensure(request.user)
     # Opdag's rows get worked out in the background while Home is read
-    from app import tasks  # noqa: PLC0415
+    from app import tasks
 
     tasks.ask_warm_discover(request.user)
     return render(
@@ -461,7 +461,9 @@ def media_list(request, username, media_type):
 
 
 DESCRIBED_WORDS = 2  # words from which a search may also describe a plot (Opdag's search), not only name a title
-FEW_RESULTS = 3  # with fewer name results, a misspelt name is looked for in the catalog too
+FEW_RESULTS = (
+    3  # with fewer name results, a misspelt name is looked for in the catalog too
+)
 
 
 @require_GET
@@ -494,13 +496,26 @@ def media_search(request):
     # A misspelt name ("braking bad"): the closest title in the catalog is searched too
     spelled = ""
     if page == 1 and source == "tmdb" and len(data.get("results") or []) < FEW_RESULTS:
-        from app import mood_search  # noqa: PLC0415
+        from app import mood_search
 
         spelled = mood_search.closest_title(query, media_type)
         if spelled:
-            more = services.search(media_type, spelled, 1, source, show_adult_titles=request.user.show_adult_titles)
-            known = {(r.get("media_id"), r.get("media_type")) for r in data.get("results") or []}
-            extra = [r for r in more.get("results") or [] if (r.get("media_id"), r.get("media_type")) not in known]
+            more = services.search(
+                media_type,
+                spelled,
+                1,
+                source,
+                show_adult_titles=request.user.show_adult_titles,
+            )
+            known = {
+                (r.get("media_id"), r.get("media_type"))
+                for r in data.get("results") or []
+            }
+            extra = [
+                r
+                for r in more.get("results") or []
+                if (r.get("media_id"), r.get("media_type")) not in known
+            ]
             if extra:
                 data = {**more, "results": extra + list(data.get("results") or [])}
             else:
@@ -527,7 +542,7 @@ def media_search(request):
 
 def search_everything(request):
     """Films, series and people in one list as TMDB ranks them; the page filters by kind."""
-    from app import search_all  # noqa: PLC0415
+    from app import search_all
 
     query = request.GET.get("q", "")
     raw_page = request.GET.get("page", "1")
@@ -538,25 +553,40 @@ def search_everything(request):
     spelled = ""
     titles = [r for r in results if r["kind"] != "person"]
     if page == 1 and len(titles) < FEW_RESULTS:
-        from app import mood_search  # noqa: PLC0415
+        from app import mood_search
 
-        spelled = next(filter(None, (mood_search.closest_title(query, kind) for kind in ("tv", "movie"))), "")
+        spelled = next(
+            filter(
+                None,
+                (mood_search.closest_title(query, kind) for kind in ("tv", "movie")),
+            ),
+            "",
+        )
         if spelled:
-            more = [r for r in search_all.search(spelled, 1, adult=adult)["results"] if r not in results]
+            more = [
+                r
+                for r in search_all.search(spelled, 1, adult=adult)["results"]
+                if r not in results
+            ]
             results = more + results if more else results
             spelled = spelled if more else ""
     results = search_all.with_silo(results)
     # The user's own status on the film and series cards
     for kind in ("movie", "tv"):
         mine = [r for r in results if r["kind"] == kind]
-        enriched = {id(e["item"]): e for e in helpers.enrich_items_with_user_data(request, mine, "search")}
+        enriched = {
+            id(e["item"]): e
+            for e in helpers.enrich_items_with_user_data(request, mine, "search")
+        }
         for result in mine:
             entry = enriched.get(id(result))
             result["media"] = entry["media"] if entry else None
     counts = search_all.counts(results)
     other_types = [
-        t for t in request.user.get_enabled_media_types()
-        if t not in (MediaTypes.MOVIE.value, MediaTypes.TV.value, MediaTypes.SEASON.value)
+        t
+        for t in request.user.get_enabled_media_types()
+        if t
+        not in (MediaTypes.MOVIE.value, MediaTypes.TV.value, MediaTypes.SEASON.value)
     ]
     return render(
         request,
@@ -573,7 +603,8 @@ def search_everything(request):
             "page": page,
             "total_pages": min(data["total_pages"], 50),
             "spelled": spelled,
-            "described": page == 1 and (len(query.split()) >= DESCRIBED_WORDS or not titles),
+            "described": page == 1
+            and (len(query.split()) >= DESCRIBED_WORDS or not titles),
             "other_types": other_types,
         },
     )
@@ -582,21 +613,28 @@ def search_everything(request):
 @require_GET
 def search_suggest(request):
     """The box's suggestions while typing."""
-    from app import search_all  # noqa: PLC0415
+    from app import search_all
 
     query = request.GET.get("q", "")
     return render(
         request,
         "app/components/search_suggest.html",
-        {"query": query, "results": search_all.suggest(query, adult=request.user.show_adult_titles)},
+        {
+            "query": query,
+            "results": search_all.suggest(query, adult=request.user.show_adult_titles),
+        },
     )
 
 
 def _in_danish(metadata, source, media_type, media_id):
     """On a Danish page: TMDB's Danish plot text, and the Danish title of a Danish film or series."""
-    from users.models import SiloTitle  # noqa: PLC0415
+    from users.models import SiloTitle
 
-    if source != "tmdb" or media_type not in ("movie", "tv") or not translation.get_language().startswith("da"):
+    if (
+        source != "tmdb"
+        or media_type not in ("movie", "tv")
+        or not translation.get_language().startswith("da")
+    ):
         return metadata
     found = (
         SiloTitle.objects.filter(media_type=media_type, tmdb_id=str(media_id))
@@ -618,7 +656,12 @@ def _in_danish(metadata, source, media_type, media_id):
 @require_GET
 def media_details(request, source, media_type, media_id, title):  # noqa: ARG001 title for URL
     """Return the details page for a media item."""
-    media_metadata = _in_danish(services.get_media_metadata(media_type, media_id, source), source, media_type, media_id)
+    media_metadata = _in_danish(
+        services.get_media_metadata(media_type, media_id, source),
+        source,
+        media_type,
+        media_id,
+    )
     user_medias = BasicMedia.objects.filter_media_prefetch(
         request.user,
         media_id,
@@ -647,7 +690,7 @@ def media_details(request, source, media_type, media_id, title):  # noqa: ARG001
     if media_type == MediaTypes.MOVIE.value and source == Sources.TMDB.value:
         collection_id = media_metadata.get("collection_id") or ""
         if not collection_id:
-            from integrations import silo_catalog  # noqa: PLC0415
+            from integrations import silo_catalog
 
             indexed = silo_catalog.lookup("movie", media_id)
             collection_id = indexed.collection_id if indexed else ""
@@ -659,22 +702,29 @@ def media_details(request, source, media_type, media_id, title):  # noqa: ARG001
             }
 
     backdrop = ""
-    if media_type in (MediaTypes.MOVIE.value, MediaTypes.TV.value) and source == Sources.TMDB.value:
+    if (
+        media_type in (MediaTypes.MOVIE.value, MediaTypes.TV.value)
+        and source == Sources.TMDB.value
+    ):
         backdrop = media_metadata.get("backdrop") or ""
         indexed = None
         if request.user.silo_profile_id or not backdrop:
-            from integrations import silo_catalog  # noqa: PLC0415
+            from integrations import silo_catalog
 
             indexed = silo_catalog.lookup(media_type, media_id)
             backdrop = backdrop or (indexed.backdrop if indexed else "")
         if indexed is not None:
-            from app import impressions  # noqa: PLC0415
+            from app import impressions
 
-            impressions.opened(request.user, indexed.content_id)  # Opdag offers it afresh
+            impressions.opened(
+                request.user, indexed.content_id
+            )  # Opdag offers it afresh
         if request.user.silo_profile_id and media_metadata.get("related"):
             # "Mere som denne i din Silo" shows these, and only what can be watched
             media_metadata["related"] = {
-                name: items for name, items in media_metadata["related"].items() if name != "recommendations"
+                name: items
+                for name, items in media_metadata["related"].items()
+                if name != "recommendations"
             }
 
     if media_type in ["tv", "movie"]:
@@ -694,10 +744,15 @@ def media_details(request, source, media_type, media_id, title):  # noqa: ARG001
         "collection_id": collection_id,
         "backdrop": backdrop,
     }
-    if media_type in (MediaTypes.MOVIE.value, MediaTypes.TV.value) and source == Sources.TMDB.value:
-        from app import not_interested  # noqa: PLC0415
+    if (
+        media_type in (MediaTypes.MOVIE.value, MediaTypes.TV.value)
+        and source == Sources.TMDB.value
+    ):
+        from app import not_interested
 
-        context["not_interested"] = (media_type, str(media_id)) in not_interested.keys(request.user)
+        context["not_interested"] = (media_type, str(media_id)) in not_interested.keys(
+            request.user
+        )
         context["other_scores"] = _other_scores(media_type, media_id)
         # "Husk i Silo": shown until the title is tracked; done when it is planned
         status = current_instance.status if user_medias else None
@@ -714,7 +769,7 @@ OTHER_SCORES_MIN_VOTES = 10  # fewer, and a rating says little
 
 def _other_scores(media_type, media_id):
     """[{"source", "score", "count"}] Trakt's and MovieLens' ratings (out of 10), when known."""
-    from integrations import catalog_store  # noqa: PLC0415
+    from integrations import catalog_store
 
     store = catalog_store.get()
     if store is None:
@@ -730,7 +785,10 @@ def _other_scores(media_type, media_id):
         return []
     trakt_rating, trakt_votes, ml_rating, ml_votes = rows[0]
     found = []
-    for source, score, count in (("Trakt", trakt_rating, trakt_votes), ("MovieLens", ml_rating, ml_votes)):
+    for source, score, count in (
+        ("Trakt", trakt_rating, trakt_votes),
+        ("MovieLens", ml_rating, ml_votes),
+    ):
         if score and (count or 0) >= OTHER_SCORES_MIN_VOTES:
             found.append({"source": source, "score": round(score, 1), "count": count})
     return found
@@ -808,7 +866,7 @@ def season_details(request, source, media_id, title, season_number):  # noqa: AR
 @require_POST
 def update_media_score(request, media_type, instance_id):
     """Update the user's score for a media item."""
-    import math  # noqa: PLC0415
+    import math
 
     media = helpers.get_owned_media_or_404(request, media_type, instance_id)
 
@@ -816,8 +874,10 @@ def update_media_score(request, media_type, instance_id):
         score = float(request.POST.get("score"))
     except (TypeError, ValueError):
         return JsonResponse({"success": False, "error": "Invalid score"}, status=400)
-    if not math.isfinite(score) or score < 0 or score > 10:  # noqa: PLR2004
-        return JsonResponse({"success": False, "error": "Score must be between 0 and 10"}, status=400)
+    if not math.isfinite(score) or score < 0 or score > 10:
+        return JsonResponse(
+            {"success": False, "error": "Score must be between 0 and 10"}, status=400
+        )
     media.score = score
     media.save()
     logger.info(
@@ -835,11 +895,13 @@ def update_media_score(request, media_type, instance_id):
 
 
 def _safe_next_url(request, fallback="/"):
-    from django.utils.http import url_has_allowed_host_and_scheme  # noqa: PLC0415
+    from django.utils.http import url_has_allowed_host_and_scheme
 
     candidate = request.POST.get("next") or ""
     if candidate and url_has_allowed_host_and_scheme(
-        candidate, allowed_hosts={request.get_host()}, require_https=request.is_secure(),
+        candidate,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
     ):
         return candidate
     return fallback
@@ -1400,7 +1462,7 @@ def _statistics_context(request):
         round(score_distribution["total_scored"] / total * 100) if total else None
     )
 
-    context = {
+    return {
         "start_date": start_date,
         "end_date": end_date,
         "media_count": media_count,
@@ -1414,13 +1476,12 @@ def _statistics_context(request):
         "rated_percent": rated_percent,
         "insights": insights.build(request.user, start_date, end_date),
     }
-    return context
 
 
 @require_GET
 def statistics(request):
     """Return the statistics page."""
-    from app import stats_cache  # noqa: PLC0415
+    from app import stats_cache
 
     key = stats_cache.key(request.user, request.GET.urlencode())
     context = cache.get(key)
@@ -1512,7 +1573,7 @@ def journal(request):
 
 @login_not_required
 @require_GET
-def web_manifest(request):
+def web_manifest(_request):
     """The app manifest, with its own type and a short cache.
 
     As a static file it was cached for 30 days, so phones that had seen the
@@ -1541,7 +1602,7 @@ def service_worker(request):  # noqa: ARG001
 @require_GET
 def wrapped(request, year=None):
     """SiloTrack Wrapped: the user's year in films and series."""
-    from app import wrapped as wrapped_stats  # noqa: PLC0415
+    from app import wrapped as wrapped_stats
 
     years = wrapped_stats.years_with_history(request.user)
     year = year or wrapped_stats.default_year()
@@ -1549,13 +1610,18 @@ def wrapped(request, year=None):
     return render(
         request,
         "app/wrapped.html",
-        {"w": data, "years": years, "year": year, "books": _book_year(request.user, year)},
+        {
+            "w": data,
+            "years": years,
+            "year": year,
+            "books": _book_year(request.user, year),
+        },
     )
 
 
 def _book_year(user, year):
     """The user's year in SiloBooks, with hours worked out; None without it."""
-    from integrations import book_home  # noqa: PLC0415
+    from integrations import book_home
 
     found = book_home.year(user, year)
     if not found:
@@ -1573,7 +1639,7 @@ def _book_year(user, year):
 @require_GET
 def home_upcoming(request):
     """Home row: episodes of followed series airing in the next weeks."""
-    from app import upcoming  # noqa: PLC0415
+    from app import upcoming
 
     return render(
         request,
@@ -1585,7 +1651,7 @@ def home_upcoming(request):
 @require_GET
 def home_milestone(request):
     """Home card: a milestone just reached; empty when there is none."""
-    from app import home_cards  # noqa: PLC0415
+    from app import home_cards
 
     return render(
         request,
@@ -1597,7 +1663,7 @@ def home_milestone(request):
 @require_POST
 def dismiss_milestone(request):
     """Close the milestone card; it comes back only for the next milestone."""
-    from app import home_cards  # noqa: PLC0415
+    from app import home_cards
 
     home_cards.dismiss_milestones(request.user)
     return HttpResponse("")
@@ -1606,19 +1672,22 @@ def dismiss_milestone(request):
 @require_GET
 def home_stalled(request):
     """Home card: series in progress that nobody has watched in months."""
-    from app import home_cards  # noqa: PLC0415
+    from app import home_cards
 
     return render(
         request,
         "app/components/home_stalled.html",
-        {"rows": home_cards.stalled(request.user), "actions": home_cards.STALLED_ACTIONS},
+        {
+            "rows": home_cards.stalled(request.user),
+            "actions": home_cards.STALLED_ACTIONS,
+        },
     )
 
 
 @require_POST
 def stalled_action(request, tv_id):
     """Continue, pause, drop or put off a stalled series."""
-    from app import home_cards  # noqa: PLC0415
+    from app import home_cards
 
     tv = get_object_or_404(TV, id=tv_id, user=request.user)
     action = request.POST.get("action")
@@ -1635,20 +1704,28 @@ def stalled_action(request, tv_id):
         response = HttpResponse("")
         response["HX-Redirect"] = reverse(
             "media_details",
-            args=[tv.item.source, MediaTypes.TV.value, tv.item.media_id, slugify(tv.item.title) or "-"],
+            args=[
+                tv.item.source,
+                MediaTypes.TV.value,
+                tv.item.media_id,
+                slugify(tv.item.title) or "-",
+            ],
         )
         return response
     return render(
         request,
         "app/components/home_stalled.html",
-        {"rows": home_cards.stalled(request.user), "actions": home_cards.STALLED_ACTIONS},
+        {
+            "rows": home_cards.stalled(request.user),
+            "actions": home_cards.STALLED_ACTIONS,
+        },
     )
 
 
 @require_GET
 def home_books(request):
     """Home row "Lyt eller læs": books for the user from SiloBooks."""
-    from integrations import book_home, tasks  # noqa: PLC0415
+    from integrations import book_home, tasks
 
     user = request.user
     if book_home.row_is_stale(user) and not cache.get(f"bookhome:queued:{user.id}"):

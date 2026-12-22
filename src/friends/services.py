@@ -75,9 +75,14 @@ def search(user, query):
     other_ids = [other.id for other in found]
     relations = {}
     for friendship in Friendship.objects.filter(
-        Q(from_user=user, to_user_id__in=other_ids) | Q(from_user_id__in=other_ids, to_user=user),
+        Q(from_user=user, to_user_id__in=other_ids)
+        | Q(from_user_id__in=other_ids, to_user=user),
     ):
-        other_id = friendship.to_user_id if friendship.from_user_id == user.id else friendship.from_user_id
+        other_id = (
+            friendship.to_user_id
+            if friendship.from_user_id == user.id
+            else friendship.from_user_id
+        )
         relations[other_id] = friendship
     results = []
     for other in found:
@@ -119,7 +124,8 @@ def send_request(user, other):
     with translation.override(other.ui_language):
         UserMessage.objects.create(
             user=other,
-            message=_("%(name)s vil gerne være venner med dig. Svar under Venner.") % {"name": name},
+            message=_("%(name)s vil gerne være venner med dig. Svar under Venner.")
+            % {"name": name},
         )
         push.notify(
             other,
@@ -129,7 +135,7 @@ def send_request(user, other):
             reverse("friends"),
         )
     if other.email:
-        from friends import tasks  # noqa: PLC0415
+        from friends import tasks
 
         transaction.on_commit(lambda: tasks.mail_friend_request.delay(friendship.id))
     return friendship
@@ -137,7 +143,10 @@ def send_request(user, other):
 
 def accept(user, friendship):
     """Accept a request sent to `user`."""
-    if friendship.to_user_id != user.id or friendship.status != Friendship.Status.PENDING:
+    if (
+        friendship.to_user_id != user.id
+        or friendship.status != Friendship.Status.PENDING
+    ):
         return None
     friendship.status = Friendship.Status.ACCEPTED
     friendship.accepted_at = timezone.now()
@@ -146,7 +155,8 @@ def accept(user, friendship):
     with translation.override(friendship.from_user.ui_language):
         UserMessage.objects.create(
             user=friendship.from_user,
-            message=_("%(name)s har sagt ja. I er nu venner på SiloTrack.") % {"name": name},
+            message=_("%(name)s har sagt ja. I er nu venner på SiloTrack.")
+            % {"name": name},
         )
         push.notify(
             friendship.from_user,
@@ -160,7 +170,10 @@ def accept(user, friendship):
 
 def decline(user, friendship):
     """Say no to a request, without telling the one who asked."""
-    if friendship.to_user_id == user.id and friendship.status == Friendship.Status.PENDING:
+    if (
+        friendship.to_user_id == user.id
+        and friendship.status == Friendship.Status.PENDING
+    ):
         friendship.delete()
         return True
     return False
@@ -171,7 +184,10 @@ def remove(user, other):
     friendship = Friendship.between(user, other)
     if friendship is None:
         return False
-    if friendship.status == Friendship.Status.PENDING and friendship.from_user_id != user.id:
+    if (
+        friendship.status == Friendship.Status.PENDING
+        and friendship.from_user_id != user.id
+    ):
         return False
     friendship.delete()
     return True
@@ -181,7 +197,7 @@ def remove(user, other):
 
 
 def title_url(item):
-    from django.utils.text import slugify  # noqa: PLC0415
+    from django.utils.text import slugify
 
     return reverse(
         "media_details",
@@ -196,7 +212,9 @@ def _card(media, **extra):
         "image": item.image,
         "url": title_url(item),
         "score": media.score,
-        "kind": pgettext_lazy("media kind", "film") if item.media_type == MediaTypes.MOVIE.value else pgettext_lazy("media kind", "serie"),
+        "kind": pgettext_lazy("media kind", "film")
+        if item.media_type == MediaTypes.MOVIE.value
+        else pgettext_lazy("media kind", "serie"),
         **extra,
     }
 
@@ -235,23 +253,33 @@ def friend_page(viewer, friend):
     if not shares:
         return page
 
-    from app import home_cards  # noqa: PLC0415
+    from app import home_cards
 
     titles = _titles(friend)
     mine = _titles(viewer)
     rated = [media for media in titles if media.score is not None]
     completed = [media for media in titles if media.status == Status.COMPLETED.value]
     counts = {
-        "films": sum(1 for media in completed if media.item.media_type == MediaTypes.MOVIE.value),
-        "series": sum(1 for media in completed if media.item.media_type != MediaTypes.MOVIE.value),
+        "films": sum(
+            1 for media in completed if media.item.media_type == MediaTypes.MOVIE.value
+        ),
+        "series": sum(
+            1 for media in completed if media.item.media_type != MediaTypes.MOVIE.value
+        ),
         "episodes": Episode.objects.filter(related_season__user=friend).count(),
         "rated": len(rated),
-        "average": (sum(float(media.score) for media in rated) / len(rated)) if rated else None,
+        "average": (sum(float(media.score) for media in rated) / len(rated))
+        if rated
+        else None,
     }
     page["counts"] = counts
     page["badges"] = home_cards.badges(
         friend,
-        {"films": counts["films"], "episodes": counts["episodes"], "series": counts["series"]},
+        {
+            "films": counts["films"],
+            "episodes": counts["episodes"],
+            "series": counts["series"],
+        },
     )
 
     watching = [media for media in titles if media.status == Status.IN_PROGRESS.value]
@@ -263,7 +291,9 @@ def friend_page(viewer, friend):
     page["ratings"] = [_card(media) for media in rated[:RATINGS_SHOWN]]
 
     # Titles both have on their Planlagt list: ideas for watching together
-    planned = {_key(media): media for media in titles if media.status == Status.PLANNING.value}
+    planned = {
+        _key(media): media for media in titles if media.status == Status.PLANNING.value
+    }
     page["both_planned"] = [
         _card(planned[_key(media)])
         for media in mine
@@ -292,7 +322,10 @@ def _recent(friend, limit=RECENT_SHOWN):
             (
                 episode.end_date,
                 ("tv", tv.item.media_id),
-                _card(tv, episode=f"S{episode.item.season_number} E{episode.item.episode_number}"),
+                _card(
+                    tv,
+                    episode=f"S{episode.item.season_number} E{episode.item.episode_number}",
+                ),
             ),
         )
     entries.sort(key=lambda entry: entry[0], reverse=True)
@@ -309,13 +342,15 @@ def _recent(friend, limit=RECENT_SHOWN):
 
 def _taste(mine, theirs_rated):
     """How alike two people rate the titles both rated, 0-100, or None."""
-    my_scores = {_key(media): float(media.score) for media in mine if media.score is not None}
+    my_scores = {
+        _key(media): float(media.score) for media in mine if media.score is not None
+    }
     pairs = [
         (my_scores[_key(media)], float(media.score))
         for media in theirs_rated
         if _key(media) in my_scores
     ]
-    if len(pairs) < 3:  # noqa: PLR2004
+    if len(pairs) < 3:
         return None
     # Average difference on the 0-10 scale, turned into a percentage
     difference = sum(abs(a - b) for a, b in pairs) / len(pairs)
@@ -324,7 +359,9 @@ def _taste(mine, theirs_rated):
 
 def taste_match(user, friend):
     """How alike two users rate the titles they have both rated, 0-100, or None."""
-    return _taste(_titles(user), [media for media in _titles(friend) if media.score is not None])
+    return _taste(
+        _titles(user), [media for media in _titles(friend) if media.score is not None]
+    )
 
 
 def friend_lists(viewer, friend):
@@ -333,9 +370,9 @@ def friend_lists(viewer, friend):
     Lists the two share are always shown; the friend's other lists only
     when the friend shares their activity.
     """
-    from django.db.models import Count  # noqa: PLC0415
+    from django.db.models import Count
 
-    from lists.models import CustomList  # noqa: PLC0415
+    from lists.models import CustomList
 
     lists = (
         CustomList.objects.filter(Q(owner=friend) | Q(collaborators=friend))
@@ -346,9 +383,13 @@ def friend_lists(viewer, friend):
     )
     result = []
     for custom_list in lists:
-        members = {member.id for member in custom_list.collaborators.all()} | {custom_list.owner_id}
+        members = {member.id for member in custom_list.collaborators.all()} | {
+            custom_list.owner_id
+        }
         shared = viewer.id in members
-        if not shared and (custom_list.owner_id != friend.id or not friend.share_with_friends):
+        if not shared and (
+            custom_list.owner_id != friend.id or not friend.share_with_friends
+        ):
             continue
         result.append(
             {
@@ -422,7 +463,7 @@ def item_for(media_type, media_id, source):
     ).first()
     if item is not None:
         return item
-    from app.providers import services  # noqa: PLC0415
+    from app.providers import services
 
     metadata = services.get_media_metadata(media_type, media_id, source)
     item, _created = Item.objects.get_or_create(
@@ -431,7 +472,10 @@ def item_for(media_type, media_id, source):
         source=source,
         season_number=None,
         episode_number=None,
-        defaults={"title": metadata.get("title") or "", "image": metadata.get("image") or ""},
+        defaults={
+            "title": metadata.get("title") or "",
+            "image": metadata.get("image") or "",
+        },
     )
     return item
 
@@ -446,9 +490,12 @@ def names_line(names):
     """ "Anna", "Anna og Bo", or "Anna og 2 andre" in the active language."""
     if len(names) == 1:
         return names[0]
-    if len(names) == 2:  # noqa: PLR2004
+    if len(names) == 2:
         return _("%(first)s og %(second)s") % {"first": names[0], "second": names[1]}
-    return _("%(first)s og %(count)s andre") % {"first": names[0], "count": len(names) - 1}
+    return _("%(first)s og %(count)s andre") % {
+        "first": names[0],
+        "count": len(names) - 1,
+    }
 
 
 def friends_watched(user, start, end=None, limit=FRIENDS_WATCHED_SHOWN):
@@ -457,7 +504,9 @@ def friends_watched(user, start, end=None, limit=FRIENDS_WATCHED_SHOWN):
     Only friends who show their activity count. Each title once, with who
     watched it: [{item, url, names, who, episodes, when}]. Two queries in all.
     """
-    friends = {friend.id: friend for friend in friends_of(user) if friend.share_with_friends}
+    friends = {
+        friend.id: friend for friend in friends_of(user) if friend.share_with_friends
+    }
     if not friends:
         return []
     when_range = {"end_date__gte": start}
@@ -467,24 +516,32 @@ def friends_watched(user, start, end=None, limit=FRIENDS_WATCHED_SHOWN):
 
     def add(item, friend_id, when, episodes=0):
         entry = titles.setdefault(
-            item.id, {"item": item, "who": {}, "episodes": 0, "when": when},
+            item.id,
+            {"item": item, "who": {}, "episodes": 0, "when": when},
         )
         entry["who"].setdefault(friend_id, when)
         entry["who"][friend_id] = max(entry["who"][friend_id], when)
         entry["episodes"] += episodes
         entry["when"] = max(entry["when"], when)
 
-    for movie in Movie.objects.filter(user_id__in=friends, **when_range).select_related("item"):
+    for movie in Movie.objects.filter(user_id__in=friends, **when_range).select_related(
+        "item"
+    ):
         add(movie.item, movie.user_id, movie.end_date)
     for episode in Episode.objects.filter(
-        related_season__user_id__in=friends, **when_range,
+        related_season__user_id__in=friends,
+        **when_range,
     ).select_related("related_season__related_tv__item"):
         tv = episode.related_season.related_tv
         add(tv.item, tv.user_id, episode.end_date, episodes=1)
 
-    rows = sorted(titles.values(), key=lambda entry: entry["when"], reverse=True)[:limit]
+    rows = sorted(titles.values(), key=lambda entry: entry["when"], reverse=True)[
+        :limit
+    ]
     for row in rows:
-        order = sorted(row["who"], key=lambda friend_id: row["who"][friend_id], reverse=True)
+        order = sorted(
+            row["who"], key=lambda friend_id: row["who"][friend_id], reverse=True
+        )
         row["names"] = [display_name(friends[friend_id]) for friend_id in order]
         row["who"] = names_line(row["names"])
         row["url"] = title_url(row["item"])
@@ -493,7 +550,7 @@ def friends_watched(user, start, end=None, limit=FRIENDS_WATCHED_SHOWN):
 
 def requests_badge_html(user):
     """The sidebar's count of unanswered friend requests, or "" for none."""
-    from django.utils.html import format_html  # noqa: PLC0415
+    from django.utils.html import format_html
 
     count = incoming(user).count()
     if not count:

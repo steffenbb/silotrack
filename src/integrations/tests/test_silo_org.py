@@ -25,31 +25,56 @@ class FakeBloem:
         self.stale_once = False
         self.libraries = [
             {"folder_id": 1, "name": "Film", "type": "movies", "access_kind": "owned"},
-            {"folder_id": 2, "name": "Serier", "type": "shows", "access_kind": "entitled",
-             "entitlement": {"status": "active"}},
-            {"folder_id": 3, "name": "Slukket", "type": "movies", "access_kind": "entitled",
-             "entitlement": {"status": "disabled"}},
+            {
+                "folder_id": 2,
+                "name": "Serier",
+                "type": "shows",
+                "access_kind": "entitled",
+                "entitlement": {"status": "active"},
+            },
+            {
+                "folder_id": 3,
+                "name": "Slukket",
+                "type": "movies",
+                "access_kind": "entitled",
+                "entitlement": {"status": "disabled"},
+            },
         ]
         self.groups = [
-            {"id": 10, "name": "Familie", "is_default": True, "library_ids": [1, 3],
-             "max_streams": 2, "description": ""},
+            {
+                "id": 10,
+                "name": "Familie",
+                "is_default": True,
+                "library_ids": [1, 3],
+                "max_streams": 2,
+                "description": "",
+            },
             {"id": 11, "name": "Venner", "is_default": False, "library_ids": None},
         ]
         self.people = [
-            {"account_id": 5, "display_name": "Anna", "email": "a@x.dk", "status": "active",
-             "security_revision": 3,
-             "profiles": [{"id": 50, "name": "Anna", "group_id": 10}]},
+            {
+                "account_id": 5,
+                "display_name": "Anna",
+                "email": "a@x.dk",
+                "status": "active",
+                "security_revision": 3,
+                "profiles": [{"id": 50, "name": "Anna", "group_id": 10}],
+            },
         ]
 
     def __call__(self, method, path, token, body=None, *, idempotent=False):
         self.calls.append((method, path, token, body, idempotent))
         if path == "/organizations":
-            return {"organizations": [
-                {"id": "org1", "name": "Silo", "membership_role": "admin"},
-            ]}
+            return {
+                "organizations": [
+                    {"id": "org1", "name": "Silo", "membership_role": "admin"},
+                ]
+            }
         if path == "/admin/session":
-            return {"access_token": "admin-token",
-                    "context": {"policy_revision": self.revision}}
+            return {
+                "access_token": "admin-token",
+                "context": {"policy_revision": self.revision},
+            }
         if self.stale_once and method != "GET":
             self.stale_once = False
             self.revision += 1
@@ -61,26 +86,63 @@ class FakeBloem:
         if path.startswith("/admin/organization/people?"):
             return {"items": [dict(p) for p in self.people], "next_cursor": None}
         if path.startswith("/admin/organization/people/policy-jobs/"):
-            return {"job": {"job_id": "job-1", "status": "succeeded", "succeeded": 1,
-                            "skipped": [], "failed": []}}
+            return {
+                "job": {
+                    "job_id": "job-1",
+                    "status": "succeeded",
+                    "succeeded": 1,
+                    "skipped": [],
+                    "failed": [],
+                }
+            }
         if path.startswith("/admin/organization/people/") and method == "GET":
             return {"person": self.people[0]}
         if path.startswith("/admin/organization/entitlement-cohorts"):
-            return {"cohorts": [
-                {"cohort_id": "c-old", "name": "Gammel", "archived": True, "access_group_id": 10},
-                {"cohort_id": "c-ven", "name": "Venner", "archived": False, "access_group_id": 11},
-                {"cohort_id": "c-fam", "name": "Familie", "archived": False, "access_group_id": 10},
-            ]}
+            return {
+                "cohorts": [
+                    {
+                        "cohort_id": "c-old",
+                        "name": "Gammel",
+                        "archived": True,
+                        "access_group_id": 10,
+                    },
+                    {
+                        "cohort_id": "c-ven",
+                        "name": "Venner",
+                        "archived": False,
+                        "access_group_id": 11,
+                    },
+                    {
+                        "cohort_id": "c-fam",
+                        "name": "Familie",
+                        "archived": False,
+                        "access_group_id": 10,
+                    },
+                ]
+            }
         if path == "/admin/organization/people/selections":
             return {"selection": {"token": "sel-1", "matched": self.matched}}
         if path == "/admin/organization/people/policy-previews":
-            return {"preview": {"matched": self.matched, "already_compliant": 0,
-                                "ineligible_or_stale": 0, "confirmation_token": "conf-1"}}
+            return {
+                "preview": {
+                    "matched": self.matched,
+                    "already_compliant": 0,
+                    "ineligible_or_stale": 0,
+                    "confirmation_token": "conf-1",
+                }
+            }
         if path == "/admin/organization/people/policy-jobs":
             return {"job": {"job_id": "job-1", "status": "running"}}
         if path == "/admin/organization/people/policy-jobs/job-1":
-            return {"job": {"job_id": "job-1", "status": "succeeded", "succeeded": 1,
-                            "skipped": [], "failed": []}}
+            return {
+                "job": {
+                    "job_id": "job-1",
+                    "status": "succeeded",
+                    "succeeded": 1,
+                    "skipped": [],
+                    "failed": [],
+                }
+            }
         if path == "/admin/organization/invitations":
             return {"invitation": {"id": 1}, "claim_token": "claim-123"}
         if path == "/admin/organization/groups" and method == "POST":
@@ -95,7 +157,13 @@ class FakeBloem:
                 return {}
             for group in self.groups:
                 if group["id"] == group_id:
-                    group.update({k: v for k, v in (body or {}).items() if k != "expected_revision"})
+                    group.update(
+                        {
+                            k: v
+                            for k, v in (body or {}).items()
+                            if k != "expected_revision"
+                        }
+                    )
                     return {"group": dict(group)}
         if "/profiles/" in path and method == "PATCH":
             profile_id = int(path.rsplit("/", 1)[1])
@@ -109,7 +177,8 @@ class FakeBloem:
 
 def save_login():
     return SiloManagerLogin.objects.create(
-        username="boss", password=helpers.encrypt("hemmelig"),
+        username="boss",
+        password=helpers.encrypt("hemmelig"),
     )
 
 
@@ -137,7 +206,9 @@ class OrgSessionTests(TestCase):
         self.assertEqual(self.login.organization_name, "Silo")
         self.assertIsNotNone(self.login.last_ok_at)
         session_call = next(c for c in self.fake.calls if c[1] == "/admin/session")
-        self.assertEqual(session_call[3], {"scope": "organization", "organization_id": "org1"})
+        self.assertEqual(
+            session_call[3], {"scope": "organization", "organization_id": "org1"}
+        )
 
     def test_no_login_saved(self):
         SiloManagerLogin.objects.all().delete()
@@ -163,7 +234,11 @@ class OrgSessionTests(TestCase):
         self.fake.stale_once = True
         with silo_org.OrgSession() as org:
             org.create_group("Ny", "", None)
-        posts = [c for c in self.fake.calls if c[1] == "/admin/organization/groups" and c[0] == "POST"]
+        posts = [
+            c
+            for c in self.fake.calls
+            if c[1] == "/admin/organization/groups" and c[0] == "POST"
+        ]
         self.assertEqual(len(posts), 2)
         self.assertEqual(posts[-1][3]["expected_revision"], 8)
 
@@ -171,20 +246,25 @@ class OrgSessionTests(TestCase):
         with silo_org.OrgSession() as org:
             org.set_profile_group("5", "50", "11")
         method, path, _token, body, idempotent = self.fake.calls[-1]
-        self.assertEqual((method, path), ("PATCH", "/admin/organization/people/5/profiles/50"))
+        self.assertEqual(
+            (method, path), ("PATCH", "/admin/organization/people/5/profiles/50")
+        )
         self.assertEqual(body, {"expected_revision": 3, "group_id": 11})
         self.assertTrue(idempotent)
 
     @patch("integrations.silo_org.requests.post")
     def test_create_account_invites_and_accepts(self, post):
         post.return_value = MagicMock(
-            ok=True, status_code=200,
+            ok=True,
+            status_code=200,
             json=lambda: {"username": "ny.bruger", "tokens": {"access_token": "t"}},
         )
         with silo_org.OrgSession() as org:
             username = org.create_account("ny@x.dk", "Pass-word-1234", "11")
         self.assertEqual(username, "ny.bruger")
-        invite = next(c for c in self.fake.calls if c[1] == "/admin/organization/invitations")
+        invite = next(
+            c for c in self.fake.calls if c[1] == "/admin/organization/invitations"
+        )
         self.assertEqual(invite[3]["access_group_id"], 11)
         self.assertEqual(invite[3]["delivery"], "link")
         self.assertEqual(
@@ -206,15 +286,23 @@ class OrgSessionTests(TestCase):
     @patch("users.silo_onboarding.set_up")
     @patch("integrations.silo_org.OrgSession.create_account", return_value="ny.bruger")
     def test_create_users_sets_each_up(self, _create, set_up):
-        admin = get_user_model().objects.create_user(username="admin", password="pw12345!")  # noqa: S106
-        new_user = get_user_model().objects.create_user(username="ny.bruger", password="x")  # noqa: S106
+        admin = get_user_model().objects.create_user(
+            username="admin", password="pw12345!"
+        )
+        new_user = get_user_model().objects.create_user(
+            username="ny.bruger", password="x"
+        )
         link = SiloOnboarding.objects.create(
-            token="t", user=new_user, silo_username="ny.bruger",
+            token="t",
+            user=new_user,
+            silo_username="ny.bruger",
             expires_at=timezone.now() + timedelta(days=7),
         )
         set_up.return_value = MagicMock(onboarding=link, notes=["ok"])
         with override_settings(RESEND_API_KEY=""):
-            results = silo_onboarding.create_users(admin, ["ny@x.dk", "ikke-en-mail"], "11")
+            results = silo_onboarding.create_users(
+                admin, ["ny@x.dk", "ikke-en-mail"], "11"
+            )
         new_user.refresh_from_db()
         self.assertEqual(new_user.email, "ny@x.dk")
         self.assertEqual(results[0]["mail"].to, "ny@x.dk")
@@ -244,7 +332,10 @@ class GroupAdminPageTests(TestCase):
             p.start()
             self.addCleanup(p.stop)
         self.admin = get_user_model().objects.create_user(
-            username="admin", password="pw12345!", is_staff=True, is_superuser=True,  # noqa: S106
+            username="admin",
+            password="pw12345!",
+            is_staff=True,
+            is_superuser=True,
         )
         self.client.force_login(self.admin)
 
@@ -264,7 +355,12 @@ class GroupAdminPageTests(TestCase):
         save_login()
         self.client.post(
             reverse("admin:silotrack_silo_groups"),
-            {"action": "update", "group_id": "10", "name": "Familie", "library_ids": ["2", "3"]},
+            {
+                "action": "update",
+                "group_id": "10",
+                "name": "Familie",
+                "library_ids": ["2", "3"],
+            },
         )
         put = next(c for c in self.fake.calls if c[0] == "PUT")
         # 2 chosen; 3 is disabled so it cannot be chosen, but the group kept it
@@ -276,14 +372,21 @@ class GroupAdminPageTests(TestCase):
             reverse("admin:silotrack_silo_groups"),
             {"action": "create", "name": "Alt", "all_libraries": "on"},
         )
-        post = next(c for c in self.fake.calls if c[0] == "POST" and c[1].endswith("/groups"))
+        post = next(
+            c for c in self.fake.calls if c[0] == "POST" and c[1].endswith("/groups")
+        )
         self.assertIsNone(post[3]["library_ids"])
 
     def test_manager_login_is_tested_encrypted_and_never_shown(self):
         url = reverse("admin:silotrack_silo_connection")
-        self.client.post(url, {
-            "action": "manager_save", "manager_username": "boss", "manager_password": "hemmelig",
-        })
+        self.client.post(
+            url,
+            {
+                "action": "manager_save",
+                "manager_username": "boss",
+                "manager_password": "hemmelig",
+            },
+        )
         login = SiloManagerLogin.current()
         self.assertEqual(login.credentials(), ("boss", "hemmelig"))
         self.assertNotIn("hemmelig", login.password)
@@ -299,9 +402,14 @@ class GroupAdminPageTests(TestCase):
             "integrations.silo_onboard.sign_in",
             side_effect=silo_org.silo_onboard.SiloLoginError("nej"),
         ):
-            self.client.post(reverse("admin:silotrack_silo_connection"), {
-                "action": "manager_save", "manager_username": "boss", "manager_password": "forkert",
-            })
+            self.client.post(
+                reverse("admin:silotrack_silo_connection"),
+                {
+                    "action": "manager_save",
+                    "manager_username": "boss",
+                    "manager_password": "forkert",
+                },
+            )
         self.assertIsNone(SiloManagerLogin.current())
 
 
@@ -320,7 +428,10 @@ class PersonalLibrariesTests(TestCase):
             self.addCleanup(p.stop)
         save_login()
         self.admin = get_user_model().objects.create_user(
-            username="admin", password="pw12345!", is_staff=True, is_superuser=True,  # noqa: S106
+            username="admin",
+            password="pw12345!",
+            is_staff=True,
+            is_superuser=True,
         )
         self.client.force_login(self.admin)
         self.url = reverse("admin:silotrack_silo_person", args=["5"])
@@ -329,7 +440,14 @@ class PersonalLibrariesTests(TestCase):
         return [c for c in self.fake.calls if c[1] == path]
 
     def _own_group(self):
-        return next((g for g in self.fake.groups if "[person:5]" in (g.get("description") or "")), None)
+        return next(
+            (
+                g
+                for g in self.fake.groups
+                if "[person:5]" in (g.get("description") or "")
+            ),
+            None,
+        )
 
     def test_saving_gives_the_person_their_own_group(self):
         self.client.post(self.url, {"action": "save", "library_ids": ["2", "3"]})
@@ -346,12 +464,15 @@ class PersonalLibrariesTests(TestCase):
     def test_saving_again_changes_the_same_group(self):
         self.client.post(self.url, {"action": "save", "library_ids": ["2"]})
         self.client.post(self.url, {"action": "save", "all_libraries": "on"})
-        own = [g for g in self.fake.groups if "[person:5]" in (g.get("description") or "")]
+        own = [
+            g for g in self.fake.groups if "[person:5]" in (g.get("description") or "")
+        ]
         self.assertEqual(len(own), 1)
         self.assertIsNone(own[0]["library_ids"])
         # Where they came from is still remembered
         self.assertEqual(
-            SiloPersonalLibraries.objects.get(account_id="5").previous_groups, {"50": "10"},
+            SiloPersonalLibraries.objects.get(account_id="5").previous_groups,
+            {"50": "10"},
         )
 
     def test_reset_moves_them_back_and_deletes_the_group(self):
@@ -443,8 +564,10 @@ class KeptSessionTests(TestCase):
                 raise silo_org.AuthError("expired")
             return real(method, path, token, body, idempotent=idempotent)
 
-        with patch("integrations.silo_org._bloem", side_effect=once_refused), \
-                silo_org.OrgSession() as org:
+        with (
+            patch("integrations.silo_org._bloem", side_effect=once_refused),
+            silo_org.OrgSession() as org,
+        ):
             answer = org.get("/organization/libraries", fresh=True)
         self.assertIn("libraries", answer)
         self.assertEqual(self.sign_in.call_count, 2)
@@ -470,8 +593,10 @@ class KeptSessionTests(TestCase):
                 answer = {**answer, "expires_in": 30}
             return answer
 
-        with patch("integrations.silo_org._bloem", side_effect=short), \
-                silo_org.OrgSession() as org:
+        with (
+            patch("integrations.silo_org._bloem", side_effect=short),
+            silo_org.OrgSession() as org,
+        ):
             org.connect()
         self.sign_out.assert_called_once_with("user-token")
         self.assertIsNone(cache.get(silo_org._session_key(self.login)))

@@ -11,7 +11,7 @@ class EmailPromptTests(DanishTestCase):
 
     def setUp(self):
         """A user without an email address."""
-        self.user = get_user_model().objects.create_user(username="anna", password="x")  # noqa: S106
+        self.user = get_user_model().objects.create_user(username="anna", password="x")
         self.client.force_login(self.user)
 
     def test_shown_without_email(self):
@@ -24,7 +24,9 @@ class EmailPromptTests(DanishTestCase):
         """Users with an address never see it."""
         self.user.email = "anna@example.com"
         self.user.save()
-        self.assertNotContains(self.client.get(reverse("home")), "Tilføj din e-mailadresse")
+        self.assertNotContains(
+            self.client.get(reverse("home")), "Tilføj din e-mailadresse"
+        )
 
     def test_closing_it_is_remembered(self):
         """Once closed it stays closed, on every device."""
@@ -32,8 +34,12 @@ class EmailPromptTests(DanishTestCase):
         self.assertEqual(response.status_code, 200)
         self.user.refresh_from_db()
         self.assertTrue(self.user.email_prompt_dismissed)
-        self.assertNotContains(self.client.get(reverse("home")), "Tilføj din e-mailadresse")
+        self.assertNotContains(
+            self.client.get(reverse("home")), "Tilføj din e-mailadresse"
+        )
 
     def test_closing_needs_post(self):
         """A plain link cannot close it."""
-        self.assertEqual(self.client.get(reverse("dismiss_email_prompt")).status_code, 405)
+        self.assertEqual(
+            self.client.get(reverse("dismiss_email_prompt")).status_code, 405
+        )

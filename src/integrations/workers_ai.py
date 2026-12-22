@@ -48,7 +48,9 @@ MONTHLY_EXTRA_USD = 5.0  # the most we spend a month past the included neurons
 # Optional per-month paid-use offset (YYYYMM -> USD) for spend not counted by this server
 UNCOUNTED_USD: dict[str, float] = {}
 USD_PER_NEURON = 0.011 / 1000
-SEARCH_RESERVE_SHARE = 0.1  # of the month's pool kept for searches (background work stops before it)
+SEARCH_RESERVE_SHARE = (
+    0.1  # of the month's pool kept for searches (background work stops before it)
+)
 MONTH_KEY = "workers-ai-mextra-{month}"  # thousandths of a neuron, added atomically
 OLD_MONTH_KEY = "workers-ai-extra-{month}"
 BACKGROUND_SHARE = 0.85  # of the day's neurons background work may use
@@ -74,7 +76,13 @@ PROBE_SECONDS = 60 * 60
 LOCAL_KEY = "workers-ai-local-{day}"  # texts worked out on this server instead
 GATEWAY_OFF_KEY = "workers-ai-gateway-off"
 GATEWAY_OFF_SECONDS = 60 * 60
-GATEWAY_ERRORS = {400, 401, 403, 404, 424}  # the gateway's own refusals, not the model's
+GATEWAY_ERRORS = {
+    400,
+    401,
+    403,
+    404,
+    424,
+}  # the gateway's own refusals, not the model's
 
 
 class Unavailable(Exception):
@@ -89,7 +97,9 @@ def configured():
 def included_neurons():
     """Our part of the neurons included each day (WORKER_DAILY_NEURONS, else the account's less SiloBooks's)."""
     try:
-        return float(os.environ.get("WORKER_DAILY_NEURONS", INCLUDED_NEURONS - BOOK_APP_NEURONS))
+        return float(
+            os.environ.get("WORKER_DAILY_NEURONS", INCLUDED_NEURONS - BOOK_APP_NEURONS)
+        )
     except ValueError:
         return float(INCLUDED_NEURONS - BOOK_APP_NEURONS)
 
@@ -110,7 +120,10 @@ def _month():
 def extra_used():
     """Neurons past the included ones counted this month (paid for)."""
     month = _month()
-    return _read(MONTH_KEY.format(month=month), OLD_MONTH_KEY.format(month=month)) + UNCOUNTED_USD.get(month, 0) / USD_PER_NEURON
+    return (
+        _read(MONTH_KEY.format(month=month), OLD_MONTH_KEY.format(month=month))
+        + UNCOUNTED_USD.get(month, 0) / USD_PER_NEURON
+    )
 
 
 def extra_left():
@@ -130,12 +143,14 @@ def _today():
 def next_reset():
     """When Cloudflare gives a new allowance (epoch seconds)."""
     now = datetime.now(UTC)
-    return (now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)).timestamp()
+    return (
+        now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+    ).timestamp()
 
 
 def used():
     """Neurons counted today, including a plot run going on now."""
-    from integrations import plots  # noqa: PLC0415
+    from integrations import plots
 
     counted = _read(USED_KEY.format(day=_today()), OLD_USED_KEY.format(day=_today()))
     return counted + plots.running_neurons()
@@ -162,14 +177,24 @@ def _add(key, old_key, neurons, seconds):
 def count(neurons):
     """Add to today's count."""
     day = _today()
-    after = _add(USED_KEY.format(day=day), OLD_USED_KEY.format(day=day), neurons, 2 * 24 * 60 * 60)
+    after = _add(
+        USED_KEY.format(day=day),
+        OLD_USED_KEY.format(day=day),
+        neurons,
+        2 * 24 * 60 * 60,
+    )
     before = after - neurons
     # What goes past today's included neurons is paid for out of the month's pool
     included = included_neurons()
     paid = max(0.0, after - included) - max(0.0, before - included)
     if paid:
         month = _month()
-        _add(MONTH_KEY.format(month=month), OLD_MONTH_KEY.format(month=month), paid, 40 * 24 * 60 * 60)
+        _add(
+            MONTH_KEY.format(month=month),
+            OLD_MONTH_KEY.format(month=month),
+            paid,
+            40 * 24 * 60 * 60,
+        )
 
 
 def out_until():
@@ -183,12 +208,19 @@ def mark_out(text=""):
     cache.set(OUT_KEY, next_reset(), int(next_reset() - time.time()) + 60)
     if text:
         cache.set(OUT_TEXT_KEY, text[:300], int(next_reset() - time.time()) + 60)
-    logger.info("Workers AI: today's allowance is used up; simple fallbacks until the reset. %s", text[:300])
+    logger.info(
+        "Workers AI: today's allowance is used up; simple fallbacks until the reset. %s",
+        text[:300],
+    )
 
 
 def probe():
     """At most once an hour while marked out: one tiny request. An answer lifts the block (True)."""
-    if not out_until() or not configured() or not cache.add(PROBE_KEY, "1", PROBE_SECONDS):
+    if (
+        not out_until()
+        or not configured()
+        or not cache.add(PROBE_KEY, "1", PROBE_SECONDS)
+    ):
         return False
     try:
         data = _send(EMBED_MODEL, {"text": ["test"]}, 10, {}).get("data")
@@ -239,13 +271,13 @@ def state():
 
 
 def _local_llm():
-    from integrations import local_llm, tags  # noqa: PLC0415
+    from integrations import local_llm, tags
 
     return {"llm_ready": local_llm.ready(), "llm_today": tags.local_checks_today()}
 
 
 def _local_ready():
-    from integrations import local_embed  # noqa: PLC0415
+    from integrations import local_embed
 
     return local_embed.ready()
 
@@ -262,9 +294,14 @@ def gateway_headers(name, feature, keep_text=True):
     """Headers that send a call through the gateway and label it in its logs."""
     if not name:
         return {}
-    headers = {"cf-aig-gateway-id": name, "cf-aig-metadata": json.dumps({"feature": feature})}
+    headers = {
+        "cf-aig-gateway-id": name,
+        "cf-aig-metadata": json.dumps({"feature": feature}),
+    }
     if not keep_text:
-        headers["cf-aig-collect-log-payload"] = "false"  # what people search for stays here
+        headers["cf-aig-collect-log-payload"] = (
+            "false"  # what people search for stays here
+        )
     return headers
 
 
@@ -285,7 +322,9 @@ def _post(model, body, timeout, feature="other", keep_text=True):
         return _send(model, body, timeout, gateway_headers(name, feature, keep_text))
     except _GatewayRefused as error:
         cache.set(GATEWAY_OFF_KEY, str(error)[:300], GATEWAY_OFF_SECONDS)
-        logger.warning("Workers AI: gateway %s refused (%s); going direct for an hour", name, error)
+        logger.warning(
+            "Workers AI: gateway %s refused (%s); going direct for an hour", name, error
+        )
         return _send(model, body, timeout, {})
 
 
@@ -298,7 +337,11 @@ def _send(model, body, timeout, extra):
     request = urllib.request.Request(  # noqa: S310 - a fixed https address
         API.format(account=account, model=model),
         data=json.dumps(body).encode(),
-        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json", **extra},
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+            **extra,
+        },
     )
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310
@@ -332,14 +375,25 @@ def embed_query(text, timeout=2.0):
         if not can_ask():
             msg = "no allowance"
             raise Unavailable(msg)
-        data = _post(EMBED_MODEL, {"text": [text], "truncate_inputs": True}, timeout, "search", keep_text=False).get("data") or []
+        data = (
+            _post(
+                EMBED_MODEL,
+                {"text": [text], "truncate_inputs": True},
+                timeout,
+                "search",
+                keep_text=False,
+            ).get("data")
+            or []
+        )
         if not data:
             msg = "no vector"
             raise Unavailable(msg)
         count(tokens(text) * NEURONS_PER_TOKEN[EMBED_MODEL])
         vector = [float(x) for x in data[0]]
     except Unavailable:
-        vector = _here([text])[0]  # the same model on this server, until Cloudflare can again
+        vector = _here([text])[
+            0
+        ]  # the same model on this server, until Cloudflare can again
     cache.set(key, vector, QUERY_SECONDS)
     return vector
 
@@ -350,7 +404,15 @@ def embed_many(texts, timeout=30.0):
         if not background_left():
             msg = "no allowance left for background work"
             raise Unavailable(msg)
-        data = _post(EMBED_MODEL, {"text": list(texts), "truncate_inputs": True}, timeout, "tags").get("data") or []
+        data = (
+            _post(
+                EMBED_MODEL,
+                {"text": list(texts), "truncate_inputs": True},
+                timeout,
+                "tags",
+            ).get("data")
+            or []
+        )
         if len(data) != len(texts):
             msg = "wrong number of vectors"
             raise Unavailable(msg)
@@ -362,7 +424,7 @@ def embed_many(texts, timeout=30.0):
 
 def _here(texts):
     """The vectors worked out on this server (integrations.local_embed); raises Unavailable without the model."""
-    from integrations import local_embed  # noqa: PLC0415
+    from integrations import local_embed
 
     try:
         vectors = local_embed.embed(texts)
@@ -391,17 +453,24 @@ THINKING_ROOM = 6  # a thinking model gets this many times the tokens when its a
 
 def _answer(result):
     answer = result.get("response")
-    if answer is None and result.get("choices"):  # the OpenAI-style reply of newer models
+    if answer is None and result.get(
+        "choices"
+    ):  # the OpenAI-style reply of newer models
         answer = (result["choices"][0].get("message") or {}).get("content")
     return answer
 
 
-def ask(model, system, user, max_tokens=80, timeout=30.0, feature="other", *, retried=False):
+def ask(
+    model, system, user, max_tokens=80, timeout=30.0, feature="other", *, retried=False
+):
     """(answer, usage) from a chat model; counts the neurons; raises Unavailable."""
     result = _post(
         model,
         {
-            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
             "max_tokens": max_tokens,
             "temperature": 0,
         },
@@ -410,17 +479,33 @@ def ask(model, system, user, max_tokens=80, timeout=30.0, feature="other", *, re
     )
     answer = _answer(result)
     message = (result.get("choices") or [{}])[0].get("message") or {}
-    if not answer and (message.get("reasoning_content") or message.get("reasoning")) and not retried:
+    if (
+        not answer
+        and (message.get("reasoning_content") or message.get("reasoning"))
+        and not retried
+    ):
         # A thinking model (Gemma 4) spent the tokens thinking: once more with room to answer
-        return ask(model, system, user, max_tokens * THINKING_ROOM, timeout, feature, retried=True)
+        return ask(
+            model,
+            system,
+            user,
+            max_tokens * THINKING_ROOM,
+            timeout,
+            feature,
+            retried=True,
+        )
     if isinstance(answer, dict | list):
         answer = json.dumps(answer)
     answer = (answer or "").strip()
     usage = result.get("usage") or {}
     spent_in = usage.get("prompt_tokens") or tokens(system) + tokens(user)
     spent_out = usage.get("completion_tokens") or tokens(answer)
-    price_in = NEURONS_PER_TOKEN.get((model, "in"), NEURONS_PER_TOKEN[(LARGE_MODEL, "in")])
-    price_out = NEURONS_PER_TOKEN.get((model, "out"), NEURONS_PER_TOKEN[(LARGE_MODEL, "out")])
+    price_in = NEURONS_PER_TOKEN.get(
+        (model, "in"), NEURONS_PER_TOKEN[(LARGE_MODEL, "in")]
+    )
+    price_out = NEURONS_PER_TOKEN.get(
+        (model, "out"), NEURONS_PER_TOKEN[(LARGE_MODEL, "out")]
+    )
     spent = spent_in * price_in + spent_out * price_out
     count(spent)
     # This call's own neurons: used() also moves with the calls other jobs make meanwhile

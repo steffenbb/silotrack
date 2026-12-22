@@ -22,7 +22,7 @@ def response(status, payload=None):
     """Build a fake requests response."""
     fake = MagicMock()
     fake.status_code = status
-    fake.ok = 200 <= status < 300  # noqa: PLR2004
+    fake.ok = 200 <= status < 300
     fake.content = b"{}"
     fake.json.return_value = payload or {}
     return fake
@@ -46,7 +46,7 @@ class NowPlayingTests(TestCase):
     def silo(self, sessions_status=403, sessions=(), progress=()):
         """Patch Silo's answers to the two sources."""
 
-        def request(method, url, **kwargs):  # noqa: ARG001
+        def request(method, url, **kwargs):
             path = url.removeprefix(f"{SILO}/api/v2")
             if path == "/profiles/household/sessions":
                 return response(sessions_status, {"items": list(sessions)})
@@ -210,7 +210,7 @@ class ContinueInSiloTests(TestCase):
     def silo(self):
         """Patch Silo with a home layout, its Continue Watching items, a catalog."""
 
-        def request(method, url, **kwargs):  # noqa: ARG001
+        def request(method, url, **kwargs):
             path = url.removeprefix(f"{SILO}/api/v2")
             if path == "/home/layout":
                 return response(
@@ -275,10 +275,10 @@ class ContinueInSiloTests(TestCase):
 
     def test_open_in_silo_link(self):
         """A tracked title in the Silo library gets an Open in Silo link."""
-        from django.template import Context, Template  # noqa: PLC0415
-        from django.test import RequestFactory  # noqa: PLC0415
+        from django.template import Context, Template
+        from django.test import RequestFactory
 
-        from app.models import Item  # noqa: PLC0415
+        from app.models import Item
 
         self.silo()
         request = RequestFactory().get("/")

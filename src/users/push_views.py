@@ -33,7 +33,9 @@ def subscribe(request):
             "user_agent": request.headers.get("User-Agent", "")[:300],
         },
     )
-    return JsonResponse({"ok": True, "devices": request.user.push_subscriptions.count()})
+    return JsonResponse(
+        {"ok": True, "devices": request.user.push_subscriptions.count()}
+    )
 
 
 @require_POST
@@ -68,5 +70,7 @@ def settings_view(request):
         setattr(request.user, field, request.POST.get(field) == "on")
     request.user.save(update_fields=list(push.KINDS.values()))
     if request.headers.get("HX-Request"):
-        return HttpResponse('<span class="text-sm" style="color:#34d399;">✓ Gemt</span>')
+        return HttpResponse(
+            '<span class="text-sm" style="color:#34d399;">✓ Gemt</span>'
+        )
     return redirect(reverse("notifications"))

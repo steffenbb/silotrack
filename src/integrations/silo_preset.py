@@ -23,6 +23,7 @@ def _danish_library_ids():
     raw = os.environ.get("SILO_DANISH_LIBRARIES", "")
     return [int(x.strip()) for x in raw.split(",") if x.strip().isdigit()]
 
+
 logger = logging.getLogger(__name__)
 
 DANISH = {"field": "original_language", "op": "is", "value": "da"}
@@ -78,7 +79,11 @@ def add_popular_today(data):
     )
     if after is None:
         after = next(
-            (i for i, row in enumerate(rows) if row.get("admin") == "continue_watching"),
+            (
+                i
+                for i, row in enumerate(rows)
+                if row.get("admin") == "continue_watching"
+            ),
             -1,
         )
     rows.insert(after + 1, copy.deepcopy(POPULAR_TODAY_ROW))
@@ -100,9 +105,7 @@ NORDIC_NOIR_LANGUAGES = ("da", "sv", "no")
 
 def _rules_filter(groups, media_scope=None, sort="release_date"):
     config = {
-        "groups": [
-            {"match": match, "rules": rules} for match, rules in groups
-        ],
+        "groups": [{"match": match, "rules": rules} for match, rules in groups],
         "match": "all",
         "sort": {"field": sort, "order": "desc"},
     }
@@ -114,12 +117,22 @@ def _rules_filter(groups, media_scope=None, sort="release_date"):
 def _nordic_noir(media_scope=None):
     return _rules_filter(
         [
-            ("any", [{"field": "original_language", "op": "is", "value": language}
-                     for language in NORDIC_NOIR_LANGUAGES]),
-            ("all", [{"field": "genre", "op": "contains", "value": "Crime"},
-                     {"field": "genre", "op": "contains", "value": "Drama"},
-                     {"field": "rating_imdb", "op": "gte", "value": 6.5},
-                     NOT_TOO_FEW_VOTES]),
+            (
+                "any",
+                [
+                    {"field": "original_language", "op": "is", "value": language}
+                    for language in NORDIC_NOIR_LANGUAGES
+                ],
+            ),
+            (
+                "all",
+                [
+                    {"field": "genre", "op": "contains", "value": "Crime"},
+                    {"field": "genre", "op": "contains", "value": "Drama"},
+                    {"field": "rating_imdb", "op": "gte", "value": 6.5},
+                    NOT_TOO_FEW_VOTES,
+                ],
+            ),
         ],
         media_scope,
     )
@@ -128,45 +141,111 @@ def _nordic_noir(media_scope=None):
 # Smart lists added in December 2026: three on the start screen, the rest on
 # the library pages. Each "after" names the row title it follows.
 SMART_HOME_ROWS = [
-    ({"recipe": "custom_filter", "title": "Nordic noir",
-      "config": _nordic_noir()}, "Nordisk"),
+    (
+        {"recipe": "custom_filter", "title": "Nordic noir", "config": _nordic_noir()},
+        "Nordisk",
+    ),
 ]
 
 SMART_MOVIE_ROWS = [
-    {"recipe": "most_watched", "config": {"window": "month"},
-     "title": "Mest sete denne måned"},
-    {"recipe": "format_showcase", "config": {"format": "4k", "sort": "recent"},
-     "title": "Nyt i 4K"},
-    {"recipe": "mood_collection", "config": {"mood": "quiet_sunday"},
-     "title": "Stille søndag"},
-    {"recipe": "custom_filter", "title": "Animation for hele familien",
-     "config": _rules_filter([("all", [
-         {"field": "genre", "op": "contains", "value": "Animation"},
-         {"field": "genre", "op": "contains", "value": "Family"},
-         {"field": "rating_rt_critic", "op": "gte", "value": 70}])], "movie")},
-    {"recipe": "custom_filter", "title": "Klassikere",
-     "config": _rules_filter([("all", [
-         {"field": "year", "op": "lt", "value": 1980},
-         {"field": "rating_rt_critic", "op": "gte", "value": 85}])],
-         "movie", "rating_imdb")},
-    {"recipe": "format_showcase", "config": {"format": "dolby_vision"},
-     "title": "Dolby Vision"},
+    {
+        "recipe": "most_watched",
+        "config": {"window": "month"},
+        "title": "Mest sete denne måned",
+    },
+    {
+        "recipe": "format_showcase",
+        "config": {"format": "4k", "sort": "recent"},
+        "title": "Nyt i 4K",
+    },
+    {
+        "recipe": "mood_collection",
+        "config": {"mood": "quiet_sunday"},
+        "title": "Stille søndag",
+    },
+    {
+        "recipe": "custom_filter",
+        "title": "Animation for hele familien",
+        "config": _rules_filter(
+            [
+                (
+                    "all",
+                    [
+                        {"field": "genre", "op": "contains", "value": "Animation"},
+                        {"field": "genre", "op": "contains", "value": "Family"},
+                        {"field": "rating_rt_critic", "op": "gte", "value": 70},
+                    ],
+                )
+            ],
+            "movie",
+        ),
+    },
+    {
+        "recipe": "custom_filter",
+        "title": "Klassikere",
+        "config": _rules_filter(
+            [
+                (
+                    "all",
+                    [
+                        {"field": "year", "op": "lt", "value": 1980},
+                        {"field": "rating_rt_critic", "op": "gte", "value": 85},
+                    ],
+                )
+            ],
+            "movie",
+            "rating_imdb",
+        ),
+    },
+    {
+        "recipe": "format_showcase",
+        "config": {"format": "dolby_vision"},
+        "title": "Dolby Vision",
+    },
 ]
 
 SMART_SERIES_ROWS = [
-    {"recipe": "custom_filter", "title": "Nye afsnit denne uge",
-     "config": _rules_filter([("all", [
-         {"field": "latest_episode_added", "op": "in_last", "value": "7d"}])],
-         "series", "latest_episode_added")},
-    {"recipe": "most_watched", "config": {"window": "month"},
-     "title": "Mest sete denne måned"},
-    {"recipe": "custom_filter", "title": "Nordic noir",
-     "config": _nordic_noir("series")},
-    {"recipe": "custom_filter", "title": "Britiske serier",
-     "config": _rules_filter([("all", [
-         {"field": "country", "op": "is", "value": "GB"},
-         {"field": "rating_imdb", "op": "gte", "value": 7},
-         NOT_TOO_FEW_VOTES])], "series")},
+    {
+        "recipe": "custom_filter",
+        "title": "Nye afsnit denne uge",
+        "config": _rules_filter(
+            [
+                (
+                    "all",
+                    [{"field": "latest_episode_added", "op": "in_last", "value": "7d"}],
+                )
+            ],
+            "series",
+            "latest_episode_added",
+        ),
+    },
+    {
+        "recipe": "most_watched",
+        "config": {"window": "month"},
+        "title": "Mest sete denne måned",
+    },
+    {
+        "recipe": "custom_filter",
+        "title": "Nordic noir",
+        "config": _nordic_noir("series"),
+    },
+    {
+        "recipe": "custom_filter",
+        "title": "Britiske serier",
+        "config": _rules_filter(
+            [
+                (
+                    "all",
+                    [
+                        {"field": "country", "op": "is", "value": "GB"},
+                        {"field": "rating_imdb", "op": "gte", "value": 7},
+                        NOT_TOO_FEW_VOTES,
+                    ],
+                )
+            ],
+            "series",
+        ),
+    },
 ]
 
 
@@ -185,7 +264,8 @@ def add_smart_lists(data):
     if home is not None:
         for row in home:
             if row.get("recipe") == "trending_on_server" and row.get("title") in (
-                "Populært på denne server", POPULAR_TODAY_ROW["title"],
+                "Populært på denne server",
+                POPULAR_TODAY_ROW["title"],
             ):
                 row.update(copy.deepcopy(POPULAR_MONTH_ROW))
                 changed = True
@@ -222,7 +302,9 @@ def add_smart_lists(data):
 # On the library pages SiloTrack's rows ("Film til dig", "Fordi du så", its own
 # "Danske film" / "Danske serier" newest first ...) do these
 RETIRED_LIBRARY_ROWS = (
-    "Anbefalet til dig", "Danske film", "Danske serier",
+    "Anbefalet til dig",
+    "Danske film",
+    "Danske serier",
     # December 2026, after a look at what each row held: the same titles as
     # another row ("Nyeste film" = "Nye udgivelser", "HDR" = "Dolby Vision",
     # "Klar til binge" = "Serier du kan binge", "Trender i verden" = "Top 10
@@ -231,9 +313,19 @@ RETIRED_LIBRARY_ROWS = (
     # "Tilfældige forslag", "Tåreperser" with Fight Club). SiloTrack's
     # taste-ranked rows took their place: "Højt bedømte film til dig", "Film
     # fra 80'erne til dig", "Dokumentarer til dig" ...
-    "Nyeste film", "HDR", "Tåreperser", "Under 90 minutter", "80'erne", "90'erne",
-    "Studie i fokus", "Bedst bedømte", "Tilfældige forslag", "Dokumentarer",
-    "Trender i verden denne uge", "Klar til binge", "Dokumentarserier",
+    "Nyeste film",
+    "HDR",
+    "Tåreperser",
+    "Under 90 minutter",
+    "80'erne",
+    "90'erne",
+    "Studie i fokus",
+    "Bedst bedømte",
+    "Tilfældige forslag",
+    "Dokumentarer",
+    "Trender i verden denne uge",
+    "Klar til binge",
+    "Dokumentarserier",
 )
 RETIRED_LIBRARY_TYPES = ("recommended_for_you", "because_you_watched")
 # The film page only: Silo's filters found no films on this server ("Nordic
@@ -248,6 +340,8 @@ def retired_library_row(title, recipe, page):
         or recipe in RETIRED_LIBRARY_TYPES
         or (page == "movies" and title in RETIRED_MOVIE_ROWS)
     )
+
+
 RETIRED_HOME_ROWS = (
     # December 2026, second round: SiloTrack's rows do the same better
     # ("Til dig", "Fordi du så", "Jul i Silo", "Top 10 i dag", "Populært på
@@ -293,7 +387,8 @@ def drop_retired_rows(data):
     home = (data.get("home") or {}).get("rows")
     if home:
         kept = [
-            row for row in home
+            row
+            for row in home
             if row.get("title") not in RETIRED_HOME_ROWS
             and (row.get("admin") or row.get("recipe")) not in RETIRED_HOME_TYPES
         ]
@@ -305,8 +400,11 @@ def drop_retired_rows(data):
         if not rows:
             continue
         kept = [
-            row for row in rows
-            if not retired_library_row(row.get("title"), row.get("admin") or row.get("recipe"), kind)
+            row
+            for row in rows
+            if not retired_library_row(
+                row.get("title"), row.get("admin") or row.get("recipe"), kind
+            )
         ]
         if len(kept) != len(rows):
             page["rows"] = kept
@@ -323,29 +421,59 @@ DEFAULT_PRESET = {
         # Opdag, silo_collections) takes its place
         "hide": [*HIDE_EVERYWHERE, "generated", "hidden_gems"],
         "rows": [
-            {"admin": "continue_watching", "continue_type": "watching",
-             "title": "Fortsæt med at se"},
+            {
+                "admin": "continue_watching",
+                "continue_type": "watching",
+                "title": "Fortsæt med at se",
+            },
             {"recipe": "watchlist", "title": "Din huskeliste"},
-            {"recipe": "custom_filter", "title": "Dansk", "item_limit": 30,
-             "config": {"groups": [{"match": "all", "rules": [DANISH]}],
-                        "library_ids": [], "match": "all",
-                        "sort": {"field": "release_date", "order": "desc"}}},
-            {"recipe": "trending_on_server", "config": {"window": "24h"},
-             "title": "Det ser andre på Silo lige nu"},
+            {
+                "recipe": "custom_filter",
+                "title": "Dansk",
+                "item_limit": 30,
+                "config": {
+                    "groups": [{"match": "all", "rules": [DANISH]}],
+                    "library_ids": [],
+                    "match": "all",
+                    "sort": {"field": "release_date", "order": "desc"},
+                },
+            },
+            {
+                "recipe": "trending_on_server",
+                "config": {"window": "24h"},
+                "title": "Det ser andre på Silo lige nu",
+            },
             {"admin": "returning_shows", "title": "Nye sæsoner af dine serier"},
             {"recipe": "similar_users_liked", "title": "Folk med din smag elsker"},
-            {"recipe": "collection_posters", "title": "Samlinger",
-             "config": {"collections": []}, "copy_from_template": 0},
-            {"recipe": "collection_posters", "title": "Flere samlinger",
-             "config": {"collections": []}, "copy_from_template": 1},
-            {"recipe": "custom_filter", "title": "Nordisk",
-             "config": _language_filter(languages=NORDIC_LANGUAGES)},
+            {
+                "recipe": "collection_posters",
+                "title": "Samlinger",
+                "config": {"collections": []},
+                "copy_from_template": 0,
+            },
+            {
+                "recipe": "collection_posters",
+                "title": "Flere samlinger",
+                "config": {"collections": []},
+                "copy_from_template": 1,
+            },
+            {
+                "recipe": "custom_filter",
+                "title": "Nordisk",
+                "config": _language_filter(languages=NORDIC_LANGUAGES),
+            },
             {"admin": "critically_acclaimed", "title": "Bedst bedømte"},
-            {"recipe": "anniversaries", "config": {"milestone_years": 5},
-             "title": "Fylder rundt i år"},
+            {
+                "recipe": "anniversaries",
+                "config": {"milestone_years": 5},
+                "title": "Fylder rundt i år",
+            },
             {"recipe": "favorites", "title": "Dine favoritter"},
-            {"admin": "continue_watching", "continue_type": "listening",
-             "title": "Fortsæt med at lytte"},
+            {
+                "admin": "continue_watching",
+                "continue_type": "listening",
+                "title": "Fortsæt med at lytte",
+            },
             {"recipe": "next_in_series", "title": "Næste lydbog i serien"},
         ],
     },
@@ -364,8 +492,11 @@ DEFAULT_PRESET = {
             "rows": [
                 {"admin": "continue_watching", "title": "Fortsæt med at se"},
                 {"admin": "returning_shows", "title": "Nye sæsoner"},
-                {"admin": "custom_filter", "media_scope": "episode",
-                 "title": "Nyeste afsnit"},
+                {
+                    "admin": "custom_filter",
+                    "media_scope": "episode",
+                    "title": "Nyeste afsnit",
+                },
             ],
         },
         "default": {"hide": HIDE_EVERYWHERE, "rows": []},
@@ -386,8 +517,12 @@ DEFAULT_PRESET = {
                 "request_status": {"enabled": True, "position": "top-left"},
             },
             # fontWeight: regular, semibold or extrabold; background #RRGGBBAA
-            "style": {"shape": "pill", "borderWidth": 0, "fontWeight": "semibold",
-                      "background": "#000000B3"},
+            "style": {
+                "shape": "pill",
+                "borderWidth": 0,
+                "fontWeight": "semibold",
+                "background": "#000000B3",
+            },
         },
     },
     # The collection rows' configs, copied from an admin start screen
@@ -588,7 +723,7 @@ def _own_collection_rows(session, profile_id, params):
     except Exception:  # noqa: BLE001 - keeping them is a courtesy, not a must
         logger.info("Could not read the current rows for %s", profile_id)
         return []
-    if status != 200 or not isinstance(body, dict):  # noqa: PLR2004
+    if status != 200 or not isinstance(body, dict):
         return []
     return [
         row
@@ -602,8 +737,16 @@ def keep_own_collections(overrides, own):
     if not own:
         return overrides
     keys = (
-        "id", "section_id", "hidden", "removed", "is_user_added",
-        "section_type", "title", "featured", "item_limit", "config",
+        "id",
+        "section_id",
+        "hidden",
+        "removed",
+        "is_user_added",
+        "section_type",
+        "title",
+        "featured",
+        "item_limit",
+        "config",
     )
     present = {
         str((o.get("config") or {}).get("user_collection_id"))
@@ -656,7 +799,7 @@ def apply(session, profile_id=None, preset=None, language="da"):
             profile_id=profile_id,
             **params,
         )
-        if status != 200:  # noqa: PLR2004
+        if status != 200:
             report.append((name, False, f"read {status}: {_problem(body)}"))
             return
         overrides = build_overrides(
@@ -666,7 +809,9 @@ def apply(session, profile_id=None, preset=None, language="da"):
             preset=preset,
             language=language,
         )
-        overrides = keep_own_collections(overrides, _own_collection_rows(session, profile_id, params))
+        overrides = keep_own_collections(
+            overrides, _own_collection_rows(session, profile_id, params)
+        )
         status, body = session.put(
             "/profile/sections",
             {"overrides": overrides},
@@ -675,15 +820,24 @@ def apply(session, profile_id=None, preset=None, language="da"):
         )
         ok = status in (200, 204)
         report.append(
-            (name, ok, f"{len(overrides)} rows" if ok else f"{status}: {_problem(body)}"),
+            (
+                name,
+                ok,
+                f"{len(overrides)} rows" if ok else f"{status}: {_problem(body)}",
+            ),
         )
 
     home = preset["home"]
-    home = {**home, "rows": [r for r in home.get("rows", []) if r.get("title") not in RETIRED_HOME_ROWS]}
+    home = {
+        **home,
+        "rows": [
+            r for r in home.get("rows", []) if r.get("title") not in RETIRED_HOME_ROWS
+        ],
+    }
     put_page("home", "home", home)
 
     status, libraries = session.get("/user/libraries", profile_id=profile_id)
-    for library in (libraries or {}).get("items", []) if status == 200 else []:  # noqa: PLR2004
+    for library in (libraries or {}).get("items", []) if status == 200 else []:
         put_page(
             f"library {library.get('name')}",
             "library",
@@ -710,7 +864,7 @@ def collection_templates(session, profile_id=None):
         profile_id=profile_id,
         scope="home",
     )
-    if status != 200:  # noqa: PLR2004
+    if status != 200:
         return []
     return [
         item.get("config") or item.get("user_config") or {}
@@ -728,6 +882,6 @@ def card_overlays(session, profile_id=None):
         keys=["ui.card_overlays", "ui.card_overlays_enabled"],
         scope="profile",
     )
-    if status != 200 or not isinstance(body, dict):  # noqa: PLR2004
+    if status != 200 or not isinstance(body, dict):
         return None
     return body

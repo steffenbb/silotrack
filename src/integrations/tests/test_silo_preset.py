@@ -3,14 +3,31 @@ from django.test import SimpleTestCase
 from integrations import silo_preset
 
 HOME = [
-    {"id": "cw", "section_type": "continue_watching", "is_custom": False,
-     "config": {"continue_type": "watching"}},
-    {"id": "cl", "section_type": "continue_watching", "is_custom": False,
-     "config": {"continue_type": "listening"}},
+    {
+        "id": "cw",
+        "section_type": "continue_watching",
+        "is_custom": False,
+        "config": {"continue_type": "watching"},
+    },
+    {
+        "id": "cl",
+        "section_type": "continue_watching",
+        "is_custom": False,
+        "config": {"continue_type": "listening"},
+    },
     {"id": "ra", "section_type": "recently_added", "is_custom": False, "config": {}},
-    {"id": "gen", "section_type": "recently_released", "is_custom": False,
-     "config": {"generated_source": "home_library_recent", "filter_library_id": 43}},
-    {"id": "rec", "section_type": "recommended_for_you", "is_custom": False, "config": {}},
+    {
+        "id": "gen",
+        "section_type": "recently_released",
+        "is_custom": False,
+        "config": {"generated_source": "home_library_recent", "filter_library_id": 43},
+    },
+    {
+        "id": "rec",
+        "section_type": "recommended_for_you",
+        "is_custom": False,
+        "config": {},
+    },
     {"id": "odd", "section_type": "some_new_type", "is_custom": False, "config": {}},
     {"id": "mine", "section_type": "watchlist", "is_custom": True, "config": {}},
 ]
@@ -30,7 +47,9 @@ class BuildOverridesTests(SimpleTestCase):
         }
         overrides = silo_preset.build_overrides(HOME, preset["home"], preset=preset)
 
-        self.assertEqual([o["position"] for o in overrides], list(range(len(overrides))))
+        self.assertEqual(
+            [o["position"] for o in overrides], list(range(len(overrides)))
+        )
         first = overrides[0]
         self.assertEqual(first["section_id"], "cw")
         self.assertEqual(first["title"], "Fortsæt med at se")
@@ -62,40 +81,54 @@ class BuildOverridesTests(SimpleTestCase):
     def test_english_row_names(self):
         """English users get English names; a row's own title_en wins."""
         overrides = silo_preset.build_overrides(
-            HOME, silo_preset.DEFAULT_PRESET["home"], language="en",
+            HOME,
+            silo_preset.DEFAULT_PRESET["home"],
+            language="en",
         )
         self.assertEqual(overrides[0]["title"], "Continue watching")
         self.assertEqual(overrides[2]["title"], "Danish")
-        page = {"rows": [
-            {"recipe": "watchlist", "title": "Huskeliste", "title_en": "Saved"},
-            {"recipe": "watchlist", "title": "Ukendt række"},
-        ]}
-        titles = [o["title"] for o in silo_preset.build_overrides([], page, language="en")]
+        page = {
+            "rows": [
+                {"recipe": "watchlist", "title": "Huskeliste", "title_en": "Saved"},
+                {"recipe": "watchlist", "title": "Ukendt række"},
+            ]
+        }
+        titles = [
+            o["title"] for o in silo_preset.build_overrides([], page, language="en")
+        ]
         self.assertEqual(titles, ["Saved", "Ukendt række"])
-        titles = [o["title"] for o in silo_preset.build_overrides([], page, language="da")]
+        titles = [
+            o["title"] for o in silo_preset.build_overrides([], page, language="da")
+        ]
         self.assertEqual(titles, ["Huskeliste", "Ukendt række"])
 
     def test_every_built_in_row_has_an_english_name(self):
         """No built-in row is left in Danish for English users."""
+
         def rows(preset):
             yield from preset["home"]["rows"]
             for page in preset.get("libraries", {}).values():
                 yield from page.get("rows", [])
 
         missing = {
-            row["title"] for row in rows(silo_preset.DEFAULT_PRESET)
+            row["title"]
+            for row in rows(silo_preset.DEFAULT_PRESET)
             if row.get("title") and row["title"] not in silo_preset.EN_TITLES
         }
         self.assertEqual(missing, set())
 
     def test_collections_are_copied_from_templates(self):
         """A preset with one collection template gets one collection row."""
-        preset = {**silo_preset.DEFAULT_PRESET,
-                  "collection_templates": [{"collections": [{"library_collection_id": "7"}]}]}
+        preset = {
+            **silo_preset.DEFAULT_PRESET,
+            "collection_templates": [{"collections": [{"library_collection_id": "7"}]}],
+        }
         overrides = silo_preset.build_overrides(HOME, preset["home"], preset=preset)
         rows = [o for o in overrides if o.get("section_type") == "collection_posters"]
         self.assertEqual(len(rows), 1)
-        self.assertEqual(rows[0]["config"]["collections"][0]["library_collection_id"], "7")
+        self.assertEqual(
+            rows[0]["config"]["collections"][0]["library_collection_id"], "7"
+        )
 
     def test_danish_row_only_in_danish_libraries(self):
         """A Danish row is added to the main libraries, not to e.g. Russian TV.
@@ -103,18 +136,40 @@ class BuildOverridesTests(SimpleTestCase):
         (SiloTrack's own "Danske serier" took the preset's place; the rule stays for others.)
         """
         page = dict(silo_preset.DEFAULT_PRESET["libraries"]["series"])
-        page["rows"] = [*page["rows"], {"recipe": "custom_filter", "title": "Danske serier", "config": {},
-                                        "only_libraries": "danish_libraries"}]
+        page["rows"] = [
+            *page["rows"],
+            {
+                "recipe": "custom_filter",
+                "title": "Danske serier",
+                "config": {},
+                "only_libraries": "danish_libraries",
+            },
+        ]
         sections = [
-            {"id": "s1", "section_type": "recently_added", "is_custom": False, "config": {}},
-            {"id": "s2", "section_type": "custom_filter", "is_custom": False,
-             "config": {"media_scope": "episode"}},
-            {"id": "s3", "section_type": "custom_filter", "is_custom": False,
-             "config": {"media_scope": "series"}},
+            {
+                "id": "s1",
+                "section_type": "recently_added",
+                "is_custom": False,
+                "config": {},
+            },
+            {
+                "id": "s2",
+                "section_type": "custom_filter",
+                "is_custom": False,
+                "config": {"media_scope": "episode"},
+            },
+            {
+                "id": "s3",
+                "section_type": "custom_filter",
+                "is_custom": False,
+                "config": {"media_scope": "series"},
+            },
         ]
         preset = {**silo_preset.DEFAULT_PRESET, "danish_libraries": [20, 21]}
         main = silo_preset.build_overrides(sections, page, preset=preset, library_id=21)
-        russian = silo_preset.build_overrides(sections, page, preset=preset, library_id=41)
+        russian = silo_preset.build_overrides(
+            sections, page, preset=preset, library_id=41
+        )
 
         self.assertIn("Danske serier", [o["title"] for o in main])
         self.assertNotIn("Danske serier", [o["title"] for o in russian])
@@ -137,18 +192,30 @@ class FakeSession:
         self.puts = []
         self.own = []
 
-    def get(self, path, profile_id=None, **params):  # noqa: ARG002
+    def get(self, path, profile_id=None, **params):
         """Answer reads."""
         if path == "/profile/sections/settings":
             if params["scope"] == "home":
                 return 200, {"items": HOME}
-            return 200, {"items": [{"id": "l1", "section_type": "recently_added",
-                                    "is_custom": False, "config": {}}]}
+            return 200, {
+                "items": [
+                    {
+                        "id": "l1",
+                        "section_type": "recently_added",
+                        "is_custom": False,
+                        "config": {},
+                    }
+                ]
+            }
         if path == "/profile/sections" and params["scope"] == "home":
             return 200, {"items": self.own}
         if path == "/user/libraries":
-            return 200, {"items": [{"id": 20, "name": "Movies", "type": "movies"},
-                                   {"id": 31, "name": "Ebooks", "type": "ebooks"}]}
+            return 200, {
+                "items": [
+                    {"id": 20, "name": "Movies", "type": "movies"},
+                    {"id": 31, "name": "Ebooks", "type": "ebooks"},
+                ]
+            }
         return 404, {}
 
     def put(self, path, payload, profile_id=None, **params):
@@ -167,7 +234,10 @@ class ApplyTests(SimpleTestCase):
         session = FakeSession()
         report = silo_preset.apply(session, "p1")
 
-        pages = [(p, params.get("scope"), params.get("library_id")) for p, params, *_ in session.puts]
+        pages = [
+            (p, params.get("scope"), params.get("library_id"))
+            for p, params, *_ in session.puts
+        ]
         self.assertIn(("/profile/sections", "home", None), pages)
         self.assertIn(("/profile/sections", "library", 20), pages)
         self.assertIn(("/profile/sections", "library", 31), pages)
@@ -182,7 +252,7 @@ class ApplyTests(SimpleTestCase):
 
         failed = [step for step, ok, _detail in report if not ok]
         self.assertEqual(failed, ["ui.card_overlays"])
-        self.assertIn("bad value", dict((s, d) for s, _ok, d in report)["ui.card_overlays"])
+        self.assertIn("bad value", {s: d for s, _ok, d in report}["ui.card_overlays"])
 
 
 class OwnCollectionRowsTests(SimpleTestCase):
@@ -191,19 +261,47 @@ class OwnCollectionRowsTests(SimpleTestCase):
     def test_own_rows_survive_and_removed_ones_stay_removed(self):
         session = FakeSession()
         session.own = [
-            {"id": "a", "position": 0, "section_id": "", "title": "Mine julefilm", "removed": False,
-             "hidden": False, "is_user_added": True, "section_type": "collection",
-             "config": {"user_collection_id": "c1"}},
-            {"id": "b", "position": 5, "section_id": "", "title": "Fordi du så Druk", "removed": True,
-             "hidden": False, "is_user_added": True, "section_type": "collection",
-             "config": {"user_collection_id": "c2"}},
-            {"id": "c", "position": 1, "section_id": "x1", "title": "", "removed": False, "hidden": False},
+            {
+                "id": "a",
+                "position": 0,
+                "section_id": "",
+                "title": "Mine julefilm",
+                "removed": False,
+                "hidden": False,
+                "is_user_added": True,
+                "section_type": "collection",
+                "config": {"user_collection_id": "c1"},
+            },
+            {
+                "id": "b",
+                "position": 5,
+                "section_id": "",
+                "title": "Fordi du så Druk",
+                "removed": True,
+                "hidden": False,
+                "is_user_added": True,
+                "section_type": "collection",
+                "config": {"user_collection_id": "c2"},
+            },
+            {
+                "id": "c",
+                "position": 1,
+                "section_id": "x1",
+                "title": "",
+                "removed": False,
+                "hidden": False,
+            },
         ]
         silo_preset.apply(session, "p1")
-        home = next(payload for path, params, payload, _p in session.puts
-                    if path == "/profile/sections" and params.get("scope") == "home")["overrides"]
+        home = next(
+            payload
+            for path, params, payload, _p in session.puts
+            if path == "/profile/sections" and params.get("scope") == "home"
+        )["overrides"]
         own = [o for o in home if (o.get("config") or {}).get("user_collection_id")]
-        self.assertEqual([o["title"] for o in own], ["Mine julefilm", "Fordi du så Druk"])
+        self.assertEqual(
+            [o["title"] for o in own], ["Mine julefilm", "Fordi du så Druk"]
+        )
         self.assertTrue(own[1]["removed"])
         self.assertEqual([o["position"] for o in home], list(range(len(home))))
         self.assertEqual(home.index(own[0]), silo_preset.OWN_ROWS_AFTER)
@@ -215,18 +313,30 @@ class SmartListTests(SimpleTestCase):
     def saved(self):
         """A preset as saved before: two 24-hour popular rows."""
         return {
-            "home": {"rows": [
-                {"admin": "continue_watching", "title": "Fortsæt med at se"},
-                {"recipe": "trending_on_server", "config": {"window": "24h"},
-                 "title": "Det ser andre på Silo lige nu"},
-                {"recipe": "trending_on_server", "config": {"window": "24h"},
-                 "title": "Populært på denne server"},
-                {"recipe": "custom_filter", "title": "Nordisk", "config": {}},
-                {"recipe": "favorites", "title": "Dine favoritter"},
-            ]},
+            "home": {
+                "rows": [
+                    {"admin": "continue_watching", "title": "Fortsæt med at se"},
+                    {
+                        "recipe": "trending_on_server",
+                        "config": {"window": "24h"},
+                        "title": "Det ser andre på Silo lige nu",
+                    },
+                    {
+                        "recipe": "trending_on_server",
+                        "config": {"window": "24h"},
+                        "title": "Populært på denne server",
+                    },
+                    {"recipe": "custom_filter", "title": "Nordisk", "config": {}},
+                    {"recipe": "favorites", "title": "Dine favoritter"},
+                ]
+            },
             "libraries": {
-                "movies": {"rows": [{"admin": "random", "title": "Tilfældige forslag"}]},
-                "series": {"rows": [{"admin": "random", "title": "Tilfældige forslag"}]},
+                "movies": {
+                    "rows": [{"admin": "random", "title": "Tilfældige forslag"}]
+                },
+                "series": {
+                    "rows": [{"admin": "random", "title": "Tilfældige forslag"}]
+                },
             },
         }
 
@@ -248,7 +358,9 @@ class SmartListTests(SimpleTestCase):
         """The second popular row looks back 30 days, not 24 hours."""
         data = self.saved()
         silo_preset.add_smart_lists(data)
-        popular = [r for r in data["home"]["rows"] if r.get("recipe") == "trending_on_server"]
+        popular = [
+            r for r in data["home"]["rows"] if r.get("recipe") == "trending_on_server"
+        ]
         self.assertEqual([r["config"]["window"] for r in popular], ["24h", "30d"])
         self.assertEqual(popular[1]["title"], "Populært på Silo denne måned")
 
@@ -260,7 +372,9 @@ class SmartListTests(SimpleTestCase):
 
     def test_the_built_in_preset_has_them(self):
         """A new server starts with the same rows."""
-        titles = [row.get("title") for row in silo_preset.DEFAULT_PRESET["home"]["rows"]]
+        titles = [
+            row.get("title") for row in silo_preset.DEFAULT_PRESET["home"]["rows"]
+        ]
         self.assertIn("Nordic noir", titles)
         self.assertEqual(titles.count("Populært på denne server"), 0)
 
@@ -270,8 +384,14 @@ class RetiredRowTests(SimpleTestCase):
         home = [row.get("title") for row in silo_preset.DEFAULT_PRESET["home"]["rows"]]
         for title in silo_preset.RETIRED_HOME_ROWS:
             self.assertNotIn(title, home)
-        movies = [row.get("title") for row in silo_preset.DEFAULT_PRESET["libraries"]["movies"]["rows"]]
-        series = [row.get("title") for row in silo_preset.DEFAULT_PRESET["libraries"]["series"]["rows"]]
+        movies = [
+            row.get("title")
+            for row in silo_preset.DEFAULT_PRESET["libraries"]["movies"]["rows"]
+        ]
+        series = [
+            row.get("title")
+            for row in silo_preset.DEFAULT_PRESET["libraries"]["series"]["rows"]
+        ]
         # SiloTrack's own "Danske film" / "Danske serier" (newest first) took Silo's place
         self.assertNotIn("Danske film", movies)
         self.assertNotIn("Danske serier", series)
@@ -284,16 +404,34 @@ class RetiredRowTests(SimpleTestCase):
         self.assertIn("Nordic noir", series)
 
     def test_saved_presets_lose_the_empty_film_rows(self):
-        data = {"libraries": {
-            "movies": {"rows": [{"title": "Nordic noir"}, {"title": "Klassikere"}, {"title": "Familiefilmaften"}]},
-            "series": {"rows": [{"title": "Nordic noir"}]},
-        }}
+        data = {
+            "libraries": {
+                "movies": {
+                    "rows": [
+                        {"title": "Nordic noir"},
+                        {"title": "Klassikere"},
+                        {"title": "Familiefilmaften"},
+                    ]
+                },
+                "series": {"rows": [{"title": "Nordic noir"}]},
+            }
+        }
         self.assertTrue(silo_preset.drop_retired_rows(data))
         self.assertEqual(data["libraries"]["movies"]["rows"], [{"title": "Klassikere"}])
-        self.assertEqual(data["libraries"]["series"]["rows"], [{"title": "Nordic noir"}])
+        self.assertEqual(
+            data["libraries"]["series"]["rows"], [{"title": "Nordic noir"}]
+        )
 
     def test_saved_presets_lose_the_retired_rows(self):
-        data = {"home": {"rows": [{"title": "Dansk"}, {"title": "Feel-good"}, {"title": "Kort og godt"}]}}
+        data = {
+            "home": {
+                "rows": [
+                    {"title": "Dansk"},
+                    {"title": "Feel-good"},
+                    {"title": "Kort og godt"},
+                ]
+            }
+        }
         self.assertTrue(silo_preset.drop_retired_rows(data))
         self.assertEqual(data["home"]["rows"], [{"title": "Dansk"}])
         self.assertFalse(silo_preset.drop_retired_rows(data))
@@ -302,21 +440,35 @@ class RetiredRowTests(SimpleTestCase):
 class RetiredLibraryRowsTests(SimpleTestCase):
     def test_duplicate_silo_rows_leave_the_library_pages_only(self):
         data = {
-            "home": {"rows": [{"admin": "critically_acclaimed", "title": "Bedst bedømte"}]},
+            "home": {
+                "rows": [{"admin": "critically_acclaimed", "title": "Bedst bedømte"}]
+            },
             "libraries": {
-                "movies": {"rows": [
-                    {"admin": "continue_watching", "title": "Fortsæt med at se"},
-                    {"recipe": "format_showcase", "title": "HDR"},
-                    {"admin": "custom_filter", "title": "Bedst bedømte"},
-                ]},
-                "series": {"rows": [{"recipe": "custom_filter", "title": "Klar til binge"}]},
+                "movies": {
+                    "rows": [
+                        {"admin": "continue_watching", "title": "Fortsæt med at se"},
+                        {"recipe": "format_showcase", "title": "HDR"},
+                        {"admin": "custom_filter", "title": "Bedst bedømte"},
+                    ]
+                },
+                "series": {
+                    "rows": [{"recipe": "custom_filter", "title": "Klar til binge"}]
+                },
                 "default": {"rows": []},
             },
         }
         self.assertTrue(silo_preset.drop_retired_rows(data))
-        self.assertEqual([r["title"] for r in data["libraries"]["movies"]["rows"]], ["Fortsæt med at se"])
+        self.assertEqual(
+            [r["title"] for r in data["libraries"]["movies"]["rows"]],
+            ["Fortsæt med at se"],
+        )
         self.assertEqual(data["libraries"]["series"]["rows"], [])
-        self.assertEqual(data["home"]["rows"][0]["title"], "Bedst bedømte")  # the start screen keeps it
+        self.assertEqual(
+            data["home"]["rows"][0]["title"], "Bedst bedømte"
+        )  # the start screen keeps it
         self.assertFalse(silo_preset.drop_retired_rows(data))
-        titles = {r["title"] for r in silo_preset.SMART_MOVIE_ROWS + silo_preset.SMART_SERIES_ROWS}
+        titles = {
+            r["title"]
+            for r in silo_preset.SMART_MOVIE_ROWS + silo_preset.SMART_SERIES_ROWS
+        }
         self.assertFalse(titles & set(silo_preset.RETIRED_LIBRARY_ROWS))

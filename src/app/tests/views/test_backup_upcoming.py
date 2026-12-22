@@ -7,7 +7,6 @@ from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
@@ -34,9 +33,11 @@ class BackupTests(DanishTestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         self.admin = get_user_model().objects.create_user(
-            username="boss", password="x", is_staff=True,  # noqa: S106
+            username="boss",
+            password="x",
+            is_staff=True,
         )
-        self.user = get_user_model().objects.create_user(username="u", password="x")  # noqa: S106
+        self.user = get_user_model().objects.create_user(username="u", password="x")
 
     def test_admin_gets_a_gzip_copy(self):
         """The backup is a gzip of a working copy of the database."""
@@ -51,13 +52,20 @@ class BackupTests(DanishTestCase):
         copy = Path(self.dir) / "copy.sqlite3"
         copy.write_bytes(data)
         with sqlite3.connect(copy) as connection:
-            self.assertEqual(connection.execute("select x from t").fetchone(), ("hygge",))
+            self.assertEqual(
+                connection.execute("select x from t").fetchone(), ("hygge",)
+            )
 
     def test_core_backup_leaves_out_what_is_built_again(self):
         """?scope=core empties Silo's catalog and the task log, and keeps the rest."""
         with sqlite3.connect(self.db) as connection:
-            connection.execute("create table users_silotitle (content_id text, overview text)")
-            connection.executemany("insert into users_silotitle values (?, ?)", [(f"m{n}", "x" * 500) for n in range(200)])
+            connection.execute(
+                "create table users_silotitle (content_id text, overview text)"
+            )
+            connection.executemany(
+                "insert into users_silotitle values (?, ?)",
+                [(f"m{n}", "x" * 500) for n in range(200)],
+            )
         response = self.client.get(
             reverse("api_backup") + "?scope=core",
             HTTP_AUTHORIZATION=f"Bearer {self.admin.token}",
@@ -66,10 +74,18 @@ class BackupTests(DanishTestCase):
         copy = Path(self.dir) / "core.sqlite3"
         copy.write_bytes(gzip.decompress(b"".join(response.streaming_content)))
         with sqlite3.connect(copy) as connection:
-            self.assertEqual(connection.execute("select x from t").fetchone(), ("hygge",))
-            self.assertEqual(connection.execute("select count(*) from users_silotitle").fetchone(), (0,))
+            self.assertEqual(
+                connection.execute("select x from t").fetchone(), ("hygge",)
+            )
+            self.assertEqual(
+                connection.execute("select count(*) from users_silotitle").fetchone(),
+                (0,),
+            )
         with sqlite3.connect(self.db) as connection:  # the database itself is untouched
-            self.assertEqual(connection.execute("select count(*) from users_silotitle").fetchone(), (200,))
+            self.assertEqual(
+                connection.execute("select count(*) from users_silotitle").fetchone(),
+                (200,),
+            )
 
     def test_backup_key_works_without_a_user(self):
         """The dedicated backup key downloads the backup; a wrong one does not."""
@@ -101,23 +117,33 @@ class UpcomingTests(DanishTestCase):
 
     def test_next_episode_of_a_followed_series(self):
         """An episode of a series in progress airing soon is shown, with its day."""
-        user = get_user_model().objects.create_user(username="v", password="x")  # noqa: S106
+        user = get_user_model().objects.create_user(username="v", password="x")
         tv_item = Item.objects.create(
-            media_id="95396", source=Sources.TMDB.value, media_type=MediaTypes.TV.value,
-            title="Severance", image="img",
+            media_id="95396",
+            source=Sources.TMDB.value,
+            media_type=MediaTypes.TV.value,
+            title="Severance",
+            image="img",
         )
         season_item = Item.objects.create(
-            media_id="95396", source=Sources.TMDB.value, media_type=MediaTypes.SEASON.value,
-            season_number=2, title="Severance", image="img",
+            media_id="95396",
+            source=Sources.TMDB.value,
+            media_type=MediaTypes.SEASON.value,
+            season_number=2,
+            title="Severance",
+            image="img",
         )
         tv = TV.objects.create(item=tv_item, user=user, status=Status.IN_PROGRESS.value)
         Season.objects.filter(item=season_item, user=user).delete()
         Season.objects.get_or_create(
-            item=season_item, user=user, related_tv=tv,
+            item=season_item,
+            user=user,
+            related_tv=tv,
             defaults={"status": Status.IN_PROGRESS.value},
         )
         Event.objects.create(
-            item=season_item, content_number=5,
+            item=season_item,
+            content_number=5,
             datetime=timezone.now() + timedelta(days=1),
         )
 

@@ -78,10 +78,7 @@ def usable(users):
 def check_key(user):
     """Ask Silo whether the user's key still works; remember and return it."""
     client = silo.client_for(user)
-    if client is None:
-        result = {"state": "missing", "missing": []}
-    else:
-        result = _probe(client)
+    result = {"state": "missing", "missing": []} if client is None else _probe(client)
     result["checked_at"] = timezone.now()
     result["label"] = KEY_STATES[result["state"]]
     if result["state"] != "unknown":
@@ -121,10 +118,7 @@ def key_state(user):
 def key_states(users):
     """Remembered key checks by user id."""
     found = cache.get_many([_key_state_key(user.id) for user in users])
-    return {
-        user.id: found.get(_key_state_key(user.id))
-        for user in users
-    }
+    return {user.id: found.get(_key_state_key(user.id)) for user in users}
 
 
 def record_backup(size, by):
@@ -159,7 +153,7 @@ def backup_alarm(users):
     missing key), this is how anyone finds out. Returns how many devices
     took the warning.
     """
-    from users import push  # noqa: PLC0415
+    from users import push
 
     backup = last_backup()
     if not backup or not backup["stale"]:

@@ -30,7 +30,7 @@ _script = None
 
 
 def _redis():
-    from django_redis import get_redis_connection  # noqa: PLC0415
+    from django_redis import get_redis_connection
 
     return get_redis_connection("default")
 
@@ -60,7 +60,7 @@ def record(route, ms):
             keys=[_day_key(timezone.localdate())],
             args=[route, int(ms), SLOW_MS, KEEP_SECONDS],
         )
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.debug("Could not record page timing", exc_info=True)
 
 
@@ -71,15 +71,19 @@ def slowest(days=2, limit=15, min_count=2):
         redis = _redis()
         today = timezone.localdate()
         for offset in range(days):
-            for field, value in redis.hgetall(_day_key(today - timedelta(days=offset))).items():
+            for field, value in redis.hgetall(
+                _day_key(today - timedelta(days=offset))
+            ).items():
                 route, _, kind = field.decode().rpartition("\t")
-                row = totals.setdefault(route, {"count": 0, "total": 0, "slow": 0, "max": 0})
+                row = totals.setdefault(
+                    route, {"count": 0, "total": 0, "slow": 0, "max": 0}
+                )
                 value = int(value)
                 if kind == "max":
                     row["max"] = max(row["max"], value)
                 else:
                     row[kind] += value
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.debug("Could not read page timings", exc_info=True)
         return []
     rows = [

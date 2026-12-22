@@ -15,7 +15,11 @@ from app import stats_cache, timing
 from app.models import Item, MediaTypes, Movie, Sources, Status
 from app.tests.danish import DanishTestCase
 from integrations import silo, silo_home, silo_notifications, silo_now_playing, silo_org
-from integrations.tests.test_silo_user_features import add_episodes, add_movie, make_user
+from integrations.tests.test_silo_user_features import (
+    add_episodes,
+    add_movie,
+    make_user,
+)
 
 
 @override_settings(SILO_ONBOARDING=False)
@@ -24,24 +28,37 @@ class TitlePageNumberTests(DanishTestCase):
 
     def setUp(self):
         """A rated movie, so the rating widget gets a number."""
-        self.user = get_user_model().objects.create_user(username="anna", password="x")  # noqa: S106
+        self.user = get_user_model().objects.create_user(username="anna", password="x")
         self.client.force_login(self.user)
         item = Item.objects.create(
-            media_id="238", source=Sources.TMDB.value,
-            media_type=MediaTypes.MOVIE.value, title="Test Movie", image="i.jpg",
+            media_id="238",
+            source=Sources.TMDB.value,
+            media_type=MediaTypes.MOVIE.value,
+            title="Test Movie",
+            image="i.jpg",
         )
-        Movie.objects.bulk_create([
-            Movie(item=item, user=self.user, status=Status.COMPLETED.value, score=8.5),
-        ])
+        Movie.objects.bulk_create(
+            [
+                Movie(
+                    item=item, user=self.user, status=Status.COMPLETED.value, score=8.5
+                ),
+            ]
+        )
 
     @patch("app.providers.services.get_media_metadata")
     def test_rating_is_a_javascript_number(self, metadata):
         """8.5 stays 8.5 inside x-data, not 8,5 (a syntax error in Danish)."""
         metadata.return_value = {
-            "media_id": "238", "title": "Test Movie", "media_type": MediaTypes.MOVIE.value,
-            "source": Sources.TMDB.value, "image": "i.jpg", "overview": "",
+            "media_id": "238",
+            "title": "Test Movie",
+            "media_type": MediaTypes.MOVIE.value,
+            "source": Sources.TMDB.value,
+            "image": "i.jpg",
+            "overview": "",
         }
-        page = self.client.get(reverse("media_details", args=["tmdb", "movie", "238", "test-movie"]))
+        page = self.client.get(
+            reverse("media_details", args=["tmdb", "movie", "238", "test-movie"])
+        )
         html = page.content.decode()
         self.assertIn("rating: 8.5,", html)
         self.assertNotRegex(html, r"rating: \d+,\d")
@@ -54,13 +71,18 @@ class AdminSearchBoxTests(DanishTestCase):
 
     def setUp(self):
         """An admin and a movie to edit."""
-        self.admin = get_user_model().objects.create_superuser(username="boss", password="x")  # noqa: S106
+        self.admin = get_user_model().objects.create_superuser(
+            username="boss", password="x"
+        )
         self.client.force_login(self.admin)
         self.movie = add_movie(self.admin)
         for number in range(30):
             Item.objects.create(
-                media_id=f"x{number}", source=Sources.MANUAL.value,
-                media_type=MediaTypes.MOVIE.value, title=f"Filler {number}", image="i",
+                media_id=f"x{number}",
+                source=Sources.MANUAL.value,
+                media_type=MediaTypes.MOVIE.value,
+                title=f"Filler {number}",
+                image="i",
             )
 
     def test_movie_edit_page_has_no_title_dropdown(self):
@@ -102,7 +124,11 @@ class PageWeightTests(DanishTestCase):
         """A known unread count is in the page; nothing is fetched on load."""
         cache.set(f"silo-unread-{self.user.id}", 3)
         page = self.client.get(reverse("home")).content.decode()
-        badge = re.search(r'<span hx-get="/silo/beskeder/antal"[^>]*>(.*?)</span></span>', page, re.S)
+        badge = re.search(
+            r'<span hx-get="/silo/beskeder/antal"[^>]*>(.*?)</span></span>',
+            page,
+            re.DOTALL,
+        )
         self.assertIsNotNone(badge)
         self.assertIn(">3<", badge.group(0))
         self.assertNotIn("load,", badge.group(0))
@@ -110,12 +136,16 @@ class PageWeightTests(DanishTestCase):
     def test_unknown_unread_count_is_fetched_after_load(self):
         """Without a cached count the badge still asks after the page shows."""
         page = self.client.get(reverse("home")).content.decode()
-        self.assertIn('hx-get="/silo/beskeder/antal" hx-trigger="load, every 300s', page)
+        self.assertIn(
+            'hx-get="/silo/beskeder/antal" hx-trigger="load, every 300s', page
+        )
 
     def test_link_prefetch_rules_are_valid(self):
         """The speculation rules are valid JSON and never prefetch logout or admin."""
         page = self.client.get(reverse("home")).content.decode()
-        raw = re.search(r'<script type="speculationrules">(.*?)</script>', page, re.S).group(1)
+        raw = re.search(
+            r'<script type="speculationrules">(.*?)</script>', page, re.DOTALL
+        ).group(1)
         rules = json.loads(raw)
         excluded = rules["prefetch"][0]["where"]["and"][1]["not"]["href_matches"]
         for path in ("/logout*", "/admin/*", "/test_notification*", "/export/*"):
@@ -134,26 +164,48 @@ class NewEpisodesTests(DanishTestCase):
 
     def fake(self):
         client = MagicMock()
-        client.item.return_value = {"user_state": {"unplayed_count": 2}, "poster_url": "/p.jpg"}
+        client.item.return_value = {
+            "user_state": {"unplayed_count": 2},
+            "poster_url": "/p.jpg",
+        }
         return client
 
     def test_builds_a_card_per_series(self):
         """Every series with a next episode gets a card."""
-        with patch("integrations.silo.client_for", return_value=self.fake()), \
-                patch("integrations.silo_lists.content_id_for", side_effect=lambda c, t, i: f"series-{i}"), \
-                patch("integrations.silo_title.next_episode",
-                      return_value={"season_number": 1, "episode_number": 4, "title": "Next", "id": "e"}):
+        with (
+            patch("integrations.silo.client_for", return_value=self.fake()),
+            patch(
+                "integrations.silo_lists.content_id_for",
+                side_effect=lambda c, t, i: f"series-{i}",
+            ),
+            patch(
+                "integrations.silo_title.next_episode",
+                return_value={
+                    "season_number": 1,
+                    "episode_number": 4,
+                    "title": "Next",
+                    "id": "e",
+                },
+            ),
+        ):
             cards = silo_home.new_episodes(self.user)
-        self.assertEqual({card["title"] for card in cards}, {"Game of Thrones", "Breaking Bad"})
+        self.assertEqual(
+            {card["title"] for card in cards}, {"Game of Thrones", "Breaking Bad"}
+        )
 
     def test_an_old_row_is_shown_while_it_is_rebuilt(self):
         """Past its time the saved row is returned at once and a task rebuilds it."""
         cache.set(
             f"silo-new-episodes-{self.user.id}",
-            {"at": time.time() - silo_home.NEW_EPISODES_CACHE - 1, "cards": [{"title": "Old"}]},
+            {
+                "at": time.time() - silo_home.NEW_EPISODES_CACHE - 1,
+                "cards": [{"title": "Old"}],
+            },
         )
-        with patch("integrations.silo.client_for", return_value=self.fake()), \
-                patch("integrations.tasks.silo_refresh_new_episodes.delay") as rebuild:
+        with (
+            patch("integrations.silo.client_for", return_value=self.fake()),
+            patch("integrations.tasks.silo_refresh_new_episodes.delay") as rebuild,
+        ):
             cards = silo_home.new_episodes(self.user)
             silo_home.new_episodes(self.user)
         self.assertEqual(cards, [{"title": "Old"}])
@@ -162,7 +214,7 @@ class NewEpisodesTests(DanishTestCase):
     def test_threads_get_their_own_client(self):
         """A real client is copied per thread; its item memory is not shared."""
         client = silo.SiloClient("sa_key", "p1")
-        copy = silo_home._thread_client(client)  # noqa: SLF001
+        copy = silo_home._thread_client(client)
         self.assertIsNot(copy, client)
         self.assertEqual((copy.api_key, copy.profile_id), ("sa_key", "p1"))
 
@@ -178,8 +230,10 @@ class SiloCacheTests(DanishTestCase):
     def test_notifications_are_kept_until_marked_read(self):
         """The list is read once a minute; marking all read forgets it."""
         fake = MagicMock()
-        fake.get.return_value = {"items": [{"type": "new_episode", "series_title": "X", "read_at": None}],
-                                 "read_cutoff": "c"}
+        fake.get.return_value = {
+            "items": [{"type": "new_episode", "series_title": "X", "read_at": None}],
+            "read_cutoff": "c",
+        }
         with patch("integrations.silo.client_for", return_value=fake):
             silo_notifications.notifications(self.user)
             silo_notifications.notifications(self.user)
@@ -187,7 +241,8 @@ class SiloCacheTests(DanishTestCase):
             silo_notifications.mark_all_read(self.user)
             silo_notifications.notifications(self.user)
         self.assertEqual(
-            [c.args[0] for c in fake.get.call_args_list].count("/notifications"), 3,
+            [c.args[0] for c in fake.get.call_args_list].count("/notifications"),
+            3,
         )
 
     def test_continue_section_is_remembered_and_looked_up_again_when_moved(self):
@@ -200,7 +255,7 @@ class SiloCacheTests(DanishTestCase):
             if path == "/home/layout":
                 return layout
             calls["items"] += 1
-            if calls["items"] == 2:  # noqa: PLR2004
+            if calls["items"] == 2:
                 raise silo.SiloNotFoundError(path)
             return {"items": []}
 
@@ -216,7 +271,7 @@ class SiloCacheTests(DanishTestCase):
     def test_old_organization_list_is_shown_while_it_is_read_again(self):
         """An admin page gets the saved list at once; a task reads Silo."""
         path = "/organization/groups"
-        cache.set(silo_org._cache_key(path), {"at": 0, "answer": {"groups": ["old"]}})  # noqa: SLF001
+        cache.set(silo_org._cache_key(path), {"at": 0, "answer": {"groups": ["old"]}})
         session = silo_org.OrgSession.__new__(silo_org.OrgSession)
         with patch("integrations.tasks.silo_org_refresh.delay") as refresh:
             answer = session.get(path)
@@ -230,14 +285,17 @@ class StatisticsCacheTests(DanishTestCase):
 
     def setUp(self):
         """A user with one movie."""
-        self.user = get_user_model().objects.create_user(username="anna", password="x")  # noqa: S106
+        self.user = get_user_model().objects.create_user(username="anna", password="x")
         self.client.force_login(self.user)
         add_movie(self.user)
 
     def test_numbers_are_kept_and_forgotten_on_change(self):
         """A second visit is served from the cache; a new title clears it."""
         url = reverse("statistics") + "?start-date=all&end-date=all"
-        with patch("app.views._statistics_context", wraps=__import__("app.views").views._statistics_context) as build:  # noqa: SLF001
+        with patch(
+            "app.views._statistics_context",
+            wraps=__import__("app.views").views._statistics_context,
+        ) as build:
             self.client.get(url)
             self.client.get(url)
             self.assertEqual(build.call_count, 1)
@@ -247,7 +305,7 @@ class StatisticsCacheTests(DanishTestCase):
 
     def test_key_differs_per_user_and_language(self):
         """Two users never share numbers."""
-        other = get_user_model().objects.create_user(username="bo", password="x")  # noqa: S106
+        other = get_user_model().objects.create_user(username="bo", password="x")
         self.assertNotEqual(stats_cache.key(self.user, ""), stats_cache.key(other, ""))
 
 
@@ -257,11 +315,13 @@ class TimingTests(DanishTestCase):
 
     def setUp(self):
         """An admin; today's timings cleared."""
-        self.admin = get_user_model().objects.create_superuser(username="boss", password="x")  # noqa: S106
+        self.admin = get_user_model().objects.create_superuser(
+            username="boss", password="x"
+        )
         self.client.force_login(self.admin)
-        from django.utils import timezone  # noqa: PLC0415
+        from django.utils import timezone
 
-        timing._redis().delete(timing._day_key(timezone.localdate()))  # noqa: SLF001
+        timing._redis().delete(timing._day_key(timezone.localdate()))
 
     def test_requests_are_timed_per_route(self):
         """A page visit is counted under its URL pattern."""

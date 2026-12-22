@@ -26,11 +26,32 @@ WRAPPED_MONTHS = (12, 1)
 
 # "Did you know" tips, one per week in turn: (text, url name)
 TIPS = (
-    (gettext_noop("Statistik viser, hvad du ser mest, hvornår du ser, og hvor mange timer det blev til."), "statistics"),
-    (gettext_noop("Du kan ønske film og serier direkte fra titlens side, og følge dem under Mine ønsker."), "silo_my_requests"),
-    (gettext_noop("Kalenderen viser, hvornår næste afsnit af dine serier kommer."), "calendar"),
-    (gettext_noop("Du kan give stjerner direkte fra forsiden, lige efter du har set noget."), "home"),
-    (gettext_noop("Kom i gang-siden har de rigtige apps til dit tv og din telefon."), "getting_started"),
+    (
+        gettext_noop(
+            "Statistik viser, hvad du ser mest, hvornår du ser, og hvor mange timer det blev til."
+        ),
+        "statistics",
+    ),
+    (
+        gettext_noop(
+            "Du kan ønske film og serier direkte fra titlens side, og følge dem under Mine ønsker."
+        ),
+        "silo_my_requests",
+    ),
+    (
+        gettext_noop("Kalenderen viser, hvornår næste afsnit af dine serier kommer."),
+        "calendar",
+    ),
+    (
+        gettext_noop(
+            "Du kan give stjerner direkte fra forsiden, lige efter du har set noget."
+        ),
+        "home",
+    ),
+    (
+        gettext_noop("Kom i gang-siden har de rigtige apps til dit tv og din telefon."),
+        "getting_started",
+    ),
 )
 
 
@@ -64,7 +85,10 @@ def permission_reminders(states):
             continue
         if user.permission_mails_sent >= MAX_PERMISSION_MAILS:
             continue
-        if user.permission_mail_at and now - user.permission_mail_at < PERMISSION_MAIL_GAP:
+        if (
+            user.permission_mail_at
+            and now - user.permission_mail_at < PERMISSION_MAIL_GAP
+        ):
             continue
         with translation.override(user.ui_language):
             message = mail.send(
@@ -99,7 +123,10 @@ def week_bounds(now=None):
     """The last full Monday-to-Monday week before now."""
     now = timezone.localtime(now or timezone.now())
     this_monday = (now - timedelta(days=now.weekday())).replace(
-        hour=0, minute=0, second=0, microsecond=0,
+        hour=0,
+        minute=0,
+        second=0,
+        microsecond=0,
     )
     return this_monday - timedelta(days=7), this_monday
 
@@ -131,8 +158,8 @@ def week_stats(user, start, end):
         items[item.id] = item
     minutes = len(episodes) * wrapped.EPISODE_MINUTES
     for movie in movies:
-        details = wrapped._metadata("movie", movie.item.media_id).get("details") or {}  # noqa: SLF001
-        minutes += wrapped._minutes(details.get("runtime")) or wrapped.MOVIE_MINUTES  # noqa: SLF001
+        details = wrapped._metadata("movie", movie.item.media_id).get("details") or {}
+        minutes += wrapped._minutes(details.get("runtime")) or wrapped.MOVIE_MINUTES
     before_movies, before_episodes = _watched(user, start - timedelta(days=7), start)
     return {
         "movies": [movie.item for movie in movies[:TOP_TITLES]],
@@ -153,18 +180,25 @@ def popular(start, end):
     """The server's most watched titles of the week: [{item, viewers}]."""
     seen = set()
     for movie in Movie.objects.filter(end_date__gte=start, end_date__lt=end).values(
-        "item_id", "user_id",
+        "item_id",
+        "user_id",
     ):
         seen.add((movie["item_id"], movie["user_id"]))
     for episode in Episode.objects.filter(end_date__gte=start, end_date__lt=end).values(
-        "related_season__related_tv__item_id", "related_season__user_id",
+        "related_season__related_tv__item_id",
+        "related_season__user_id",
     ):
         seen.add(
-            (episode["related_season__related_tv__item_id"], episode["related_season__user_id"]),
+            (
+                episode["related_season__related_tv__item_id"],
+                episode["related_season__user_id"],
+            ),
         )
     counts = Counter(item_id for item_id, _user in seen)
 
-    found = Item.objects.in_bulk([item_id for item_id, _n in counts.most_common(TOP_TITLES)])
+    found = Item.objects.in_bulk(
+        [item_id for item_id, _n in counts.most_common(TOP_TITLES)]
+    )
     return [
         {"item": found[item_id], "viewers": count}
         for item_id, count in counts.most_common(TOP_TITLES)
@@ -185,7 +219,7 @@ NEW_FOR_YOU_SHOWN = 5
 
 def _new_for_you(user):
     """Up to five new Silo titles for the user, with full links, or []."""
-    from integrations import silo_new_for_you  # noqa: PLC0415
+    from integrations import silo_new_for_you
 
     try:
         cards = silo_new_for_you.new_for_you(user, days=7, limit=NEW_FOR_YOU_SHOWN)
@@ -193,7 +227,12 @@ def _new_for_you(user):
         logger.exception("New for you in the digest for %s failed", user.username)
         return []
     return [
-        {**card, "url": mail.absolute(card["url"]) if card["url"].startswith("/") else card["url"]}
+        {
+            **card,
+            "url": mail.absolute(card["url"])
+            if card["url"].startswith("/")
+            else card["url"],
+        }
         for card in cards
     ]
 
@@ -203,7 +242,7 @@ BECAUSE_SHOWN = 3
 
 def _because(user, skip=()):
     """Up to three picks from Opdag's "Fordi du så …" rows (one per row), or []."""
-    from app import discover_more  # noqa: PLC0415
+    from app import discover_more
 
     try:
         rows = discover_more.rated_rows(user)
@@ -236,15 +275,19 @@ FRIENDS_SHOWN = 6
 
 def _friends(user, start, end):
     """What friends watched in the week and what they recommended to the user."""
-    from friends import services as friends  # noqa: PLC0415
-    from friends.models import Recommendation  # noqa: PLC0415
+    from friends import services as friends
+    from friends.models import Recommendation
 
     try:
         watched = friends.friends_watched(user, start, end, limit=FRIENDS_SHOWN)
         recommended = list(
             Recommendation.objects.filter(
-                to_user=user, created_at__gte=start, created_at__lt=end,
-            ).select_related("from_user", "item").order_by("-created_at")[:FRIENDS_SHOWN],
+                to_user=user,
+                created_at__gte=start,
+                created_at__lt=end,
+            )
+            .select_related("from_user", "item")
+            .order_by("-created_at")[:FRIENDS_SHOWN],
         )
     except Exception:  # A mail goes out without this part rather than not at all
         logger.exception("Friends in the digest for %s failed", user.username)
@@ -271,11 +314,11 @@ DIGEST_BOOKS = 4
 
 def _books(user):
     """A few books from the user's "Lyt eller læs" row (made hourly; not asked for here)."""
-    from integrations import book_home  # noqa: PLC0415
+    from integrations import book_home
 
     try:
         return book_home.row(user)[:DIGEST_BOOKS]
-    except Exception:  # noqa: BLE001 - the digest goes without books
+    except Exception:
         logger.info("No books for the digest of %s", user.id, exc_info=True)
         return []
 
@@ -292,10 +335,14 @@ def _send_digest(user, start, end, server_popular=None):
     month = timezone.localtime(end).month
     context = {
         "stats": stats,
-        "popular": server_popular if server_popular is not None else popular(start, end),
+        "popular": server_popular
+        if server_popular is not None
+        else popular(start, end),
         "tip": _tip(start),
         "new_for_you": new_for_you,
-        "because": _because(user, skip={card.get("content_id") for card in new_for_you}),
+        "because": _because(
+            user, skip={card.get("content_id") for card in new_for_you}
+        ),
         "friends": _friends(user, start, end),
         "books": _books(user),
         "start": start,
@@ -318,7 +365,8 @@ def _send_digest(user, start, end, server_popular=None):
     return mail.send(
         user.email,
         MailMessage.Kind.DIGEST,
-        _("Din uge på SiloTrack: %(start)s–%(end)s") % {
+        _("Din uge på SiloTrack: %(start)s–%(end)s")
+        % {
             # The month goes on the start too when the week spans two
             "start": formats.date_format(
                 timezone.localtime(start),
@@ -374,9 +422,13 @@ def books_announcement():
     """
     if not mail.enabled():
         return 0
-    done = MailMessage.objects.filter(kind=MailMessage.Kind.BOOKS).exclude(status="failed")
+    done = MailMessage.objects.filter(kind=MailMessage.Kind.BOOKS).exclude(
+        status="failed"
+    )
     had = set(done.values_list("user_id", flat=True))
-    addresses = {address.strip().lower() for address in done.values_list("to", flat=True)}
+    addresses = {
+        address.strip().lower() for address in done.values_list("to", flat=True)
+    }
     sent = 0
     for user in _users_with_mail().order_by("id"):
         address = user.email.strip().lower()
@@ -390,7 +442,10 @@ def books_announcement():
                     MailMessage.Kind.BOOKS,
                     _("Vidste du, at Silo også har lydbøger og e-bøger?"),
                     "mail/books.html",
-                    {"name": user.first_name or user.username, "url": settings.BOOKS_URL},
+                    {
+                        "name": user.first_name or user.username,
+                        "url": settings.BOOKS_URL,
+                    },
                     user=user,
                 )
             sent += 1

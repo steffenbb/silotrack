@@ -127,7 +127,7 @@ class SteamImporter:
                     len(games),
                     self.steam_id,
                 )
-                return games  # noqa: TRY300
+                return games
 
             except requests.HTTPError as e:
                 if e.response.status_code == requests.codes.too_many_requests:

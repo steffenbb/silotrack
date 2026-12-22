@@ -11,6 +11,7 @@ TMDB uses. The page says so with a small note; it never shows an error.
 """
 
 import functools
+import itertools
 import logging
 import re
 
@@ -153,41 +154,118 @@ WORDS = {
     "twist": ["twist ending", "plot twist"],
     "romcom": ["romantic comedy"],
 }
-STOP = {"og", "med", "om", "en", "et", "noget", "til", "der", "som", "i", "på", "af", "the", "a", "an", "and", "with", "about", "film", "serie"}
+STOP = {
+    "og",
+    "med",
+    "om",
+    "en",
+    "et",
+    "noget",
+    "til",
+    "der",
+    "som",
+    "i",
+    "på",
+    "af",
+    "the",
+    "a",
+    "an",
+    "and",
+    "with",
+    "about",
+    "film",
+    "serie",
+}
 
 
 # Words in a mood search that are really filters ("kort dansk krimi fra 90'erne")
 DECADE_WORDS = {
-    "tresserne": 1960, "halvfjerdserne": 1970, "firserne": 1980, "halvfemserne": 1990,
-    "nullerne": 2000, "halvtredserne": 1950,
+    "tresserne": 1960,
+    "halvfjerdserne": 1970,
+    "firserne": 1980,
+    "halvfemserne": 1990,
+    "nullerne": 2000,
+    "halvtredserne": 1950,
 }
 TYPE_WORDS = {
-    "film": "movie", "filmen": "movie", "filmene": "movie", "movie": "movie", "movies": "movie",
-    "serie": "tv", "serien": "tv", "serier": "tv", "tv-serie": "tv", "tv-serier": "tv",
-    "miniserie": "tv", "series": "tv", "show": "tv",
+    "film": "movie",
+    "filmen": "movie",
+    "filmene": "movie",
+    "movie": "movie",
+    "movies": "movie",
+    "serie": "tv",
+    "serien": "tv",
+    "serier": "tv",
+    "tv-serie": "tv",
+    "tv-serier": "tv",
+    "miniserie": "tv",
+    "series": "tv",
+    "show": "tv",
 }
-LENGTH_WORDS = {"kort": "short", "korte": "short", "short": "short", "lang": "long", "lange": "long", "long": "long"}
+LENGTH_WORDS = {
+    "kort": "short",
+    "korte": "short",
+    "short": "short",
+    "lang": "long",
+    "lange": "long",
+    "long": "long",
+}
 LANG_WORDS = {
-    "dansk": "da", "danske": "da", "danish": "da",
-    "nordisk": "nordic", "nordiske": "nordic", "skandinavisk": "nordic", "skandinaviske": "nordic", "nordic": "nordic",
-    "engelsksproget": "en", "engelsksprogede": "en",
+    "dansk": "da",
+    "danske": "da",
+    "danish": "da",
+    "nordisk": "nordic",
+    "nordiske": "nordic",
+    "skandinavisk": "nordic",
+    "skandinaviske": "nordic",
+    "nordic": "nordic",
+    "engelsksproget": "en",
+    "engelsksprogede": "en",
 }
 COUNTRY_WORDS = {
-    "svensk": "SE", "norsk": "NO", "finsk": "FI", "islandsk": "IS", "amerikansk": "US",
-    "britisk": "GB", "engelsk": "GB", "fransk": "FR", "tysk": "DE", "italiensk": "IT", "spansk": "ES",
-    "japansk": "JP", "koreansk": "KR", "sydkoreansk": "KR", "indisk": "IN", "mexicansk": "MX",
-    "irsk": "IE", "australsk": "AU", "canadisk": "CA", "kinesisk": "CN", "polsk": "PL",
-    "hollandsk": "NL", "belgisk": "BE",
+    "svensk": "SE",
+    "norsk": "NO",
+    "finsk": "FI",
+    "islandsk": "IS",
+    "amerikansk": "US",
+    "britisk": "GB",
+    "engelsk": "GB",
+    "fransk": "FR",
+    "tysk": "DE",
+    "italiensk": "IT",
+    "spansk": "ES",
+    "japansk": "JP",
+    "koreansk": "KR",
+    "sydkoreansk": "KR",
+    "indisk": "IN",
+    "mexicansk": "MX",
+    "irsk": "IE",
+    "australsk": "AU",
+    "canadisk": "CA",
+    "kinesisk": "CN",
+    "polsk": "PL",
+    "hollandsk": "NL",
+    "belgisk": "BE",
 }
 _DECADE = re.compile(r"^(?:19|20)?(\d)0(?:['’]?erne|['’]?s)$")
 EPISODE_WORDS = {"afsnit", "episoder", "episode"}
 # Words that are a genre ("dansk true crime dokumentar"): a filter, the rest is the plot
 GENRE_WORDS = {
-    "dokumentar": "documentary", "dokumentarer": "documentary", "dokumentarfilm": "documentary",
-    "dokumentarserie": "documentary", "dokumentarserier": "documentary", "dokumentarfilmen": "documentary",
-    "documentary": "documentary", "documentaries": "documentary", "docu": "documentary",
-    "animation": "animation", "animeret": "animation", "animerede": "animation", "tegnefilm": "animation",
-    "western": "western", "westerns": "western",
+    "dokumentar": "documentary",
+    "dokumentarer": "documentary",
+    "dokumentarfilm": "documentary",
+    "dokumentarserie": "documentary",
+    "dokumentarserier": "documentary",
+    "dokumentarfilmen": "documentary",
+    "documentary": "documentary",
+    "documentaries": "documentary",
+    "docu": "documentary",
+    "animation": "animation",
+    "animeret": "animation",
+    "animerede": "animation",
+    "tegnefilm": "animation",
+    "western": "western",
+    "westerns": "western",
 }
 TYPO_CUTOFF = 0.8  # how alike a misspelt word must be to a known word ("dokumetar" -> "dokumentar")
 TYPO_MIN = 5  # shorter words are left alone: too many short words are alike
@@ -195,12 +273,27 @@ TYPO_MIN = 5  # shorter words are left alone: too many short words are alike
 
 @functools.lru_cache(maxsize=1)
 def _vocabulary():
-    from integrations import tags  # noqa: PLC0415
+    from integrations import tags
 
-    words = set(WORDS) | set(TYPE_WORDS) | set(LANG_WORDS) | set(COUNTRY_WORDS) | set(GENRE_WORDS)
+    words = (
+        set(WORDS)
+        | set(TYPE_WORDS)
+        | set(LANG_WORDS)
+        | set(COUNTRY_WORDS)
+        | set(GENRE_WORDS)
+    )
     words |= set(DECADE_WORDS) | set(LENGTH_WORDS) | EPISODE_WORDS
     words |= {str(t["label"]).lower() for t in tags.TAGS.values()}
-    words |= {"true", "crime", "krimi", "dokumentar", "historie", "kærlighed", "venskab", "familie"}
+    words |= {
+        "true",
+        "crime",
+        "krimi",
+        "dokumentar",
+        "historie",
+        "kærlighed",
+        "venskab",
+        "familie",
+    }
     return frozenset(w for w in words if " " not in w)
 
 
@@ -209,12 +302,12 @@ def fix_typos(text):
 
     Only known search words are put right: names and plot words are left as written.
     """
-    import difflib  # noqa: PLC0415
+    import difflib
 
     vocabulary = _vocabulary()
     out = []
     for word in (text or "").split():
-        bare = word.lower().strip(".,!?;:\"()")
+        bare = word.lower().strip('.,!?;:"()')
         if len(bare) >= TYPO_MIN and bare not in vocabulary and not bare.isdigit():
             close = difflib.get_close_matches(bare, vocabulary, n=1, cutoff=TYPO_CUTOFF)
             if close:
@@ -224,42 +317,113 @@ def fix_typos(text):
 
 
 def _country(word):
-    return COUNTRY_WORDS.get(word) or (COUNTRY_WORDS.get(word[:-1]) if word.endswith("e") else None)
+    return COUNTRY_WORDS.get(word) or (
+        COUNTRY_WORDS.get(word[:-1]) if word.endswith("e") else None
+    )
 
 
 # Negative-cue genre lookup (Danish & English) for "uden gys", "no romance", "ikke animation"
 EXCLUDE_GENRE_WORDS = {
     "action": "action",
-    "eventyr": "adventure", "adventure": "adventure",
-    "animation": "animation", "animeret": "animation", "animerede": "animation", "tegnefilm": "animation",
-    "komedie": "comedy", "komedier": "comedy", "comedy": "comedy",
-    "krimi": "crime", "krimier": "crime", "crime": "crime",
-    "dokumentar": "documentary", "dokumentarer": "documentary", "documentary": "documentary",
+    "eventyr": "adventure",
+    "adventure": "adventure",
+    "animation": "animation",
+    "animeret": "animation",
+    "animerede": "animation",
+    "tegnefilm": "animation",
+    "komedie": "comedy",
+    "komedier": "comedy",
+    "comedy": "comedy",
+    "krimi": "crime",
+    "krimier": "crime",
+    "crime": "crime",
+    "dokumentar": "documentary",
+    "dokumentarer": "documentary",
+    "documentary": "documentary",
     "drama": "drama",
-    "familie": "family", "børn": "family", "børnefilm": "family", "family": "family", "kids": "family",
+    "familie": "family",
+    "børn": "family",
+    "børnefilm": "family",
+    "family": "family",
+    "kids": "family",
     "fantasy": "fantasy",
-    "historie": "history", "historisk": "history", "history": "history",
-    "gys": "horror", "gyser": "horror", "gysere": "horror", "uhygge": "horror", "horror": "horror",
-    "musik": "music", "musical": "music", "music": "music",
-    "mysterie": "mystery", "mysterier": "mystery", "mystery": "mystery",
-    "romantik": "romance", "romantisk": "romance", "kærlighed": "romance", "romance": "romance",
-    "scifi": "scifi", "sci-fi": "scifi", "science fiction": "scifi",
-    "thriller": "thriller", "thrillere": "thriller",
-    "krig": "war", "krigsfilm": "war", "war": "war",
-    "western": "western", "westerns": "western",
+    "historie": "history",
+    "historisk": "history",
+    "history": "history",
+    "gys": "horror",
+    "gyser": "horror",
+    "gysere": "horror",
+    "uhygge": "horror",
+    "horror": "horror",
+    "musik": "music",
+    "musical": "music",
+    "music": "music",
+    "mysterie": "mystery",
+    "mysterier": "mystery",
+    "mystery": "mystery",
+    "romantik": "romance",
+    "romantisk": "romance",
+    "kærlighed": "romance",
+    "romance": "romance",
+    "scifi": "scifi",
+    "sci-fi": "scifi",
+    "science fiction": "scifi",
+    "thriller": "thriller",
+    "thrillere": "thriller",
+    "krig": "war",
+    "krigsfilm": "war",
+    "war": "war",
+    "western": "western",
+    "westerns": "western",
 }
 
 # Hybrid subgenre phrases -> multiple genre keys (ANDed in SQL)
 HYBRID_GENRES = (
-    (re.compile(r"\b(?:rom-?com|romantic\s+comed(?:y|ies)|romantisk(?:e)?\s+komedie(?:r)?)\b", re.I), ("romance", "comedy")),
-    (re.compile(r"\b(?:sci-?fi\s+(?:horror|gys(?:er)?))\b", re.I), ("scifi", "horror")),
-    (re.compile(r"\b(?:sci-?fi\s+thriller(?:s|e)?)\b", re.I), ("scifi", "thriller")),
-    (re.compile(r"\b(?:action[- ]?comed(?:y|ies)|actionkomedie(?:r)?)\b", re.I), ("action", "comedy")),
-    (re.compile(r"\b(?:dark\s+comed(?:y|ies)|black\s+comed(?:y|ies)|sort(?:e)?\s+komedie(?:r)?)\b", re.I), ("comedy", "drama")),
-    (re.compile(r"\b(?:horror[- ]?comed(?:y|ies)|gyserkomedie(?:r)?)\b", re.I), ("horror", "comedy")),
-    (re.compile(r"\b(?:buddy\s+cop)\b", re.I), ("action", "comedy", "crime")),
-    (re.compile(r"\b(?:crime\s+thriller(?:s)?|krimithriller(?:e|s)?)\b", re.I), ("crime", "thriller")),
-    (re.compile(r"\b(?:heist(?:\s+films?|\s+movies?)?|kupfilm)\b", re.I), ("crime", "thriller")),
+    (
+        re.compile(
+            r"\b(?:rom-?com|romantic\s+comed(?:y|ies)|romantisk(?:e)?\s+komedie(?:r)?)\b",
+            re.IGNORECASE,
+        ),
+        ("romance", "comedy"),
+    ),
+    (
+        re.compile(r"\b(?:sci-?fi\s+(?:horror|gys(?:er)?))\b", re.IGNORECASE),
+        ("scifi", "horror"),
+    ),
+    (
+        re.compile(r"\b(?:sci-?fi\s+thriller(?:s|e)?)\b", re.IGNORECASE),
+        ("scifi", "thriller"),
+    ),
+    (
+        re.compile(
+            r"\b(?:action[- ]?comed(?:y|ies)|actionkomedie(?:r)?)\b", re.IGNORECASE
+        ),
+        ("action", "comedy"),
+    ),
+    (
+        re.compile(
+            r"\b(?:dark\s+comed(?:y|ies)|black\s+comed(?:y|ies)|sort(?:e)?\s+komedie(?:r)?)\b",
+            re.IGNORECASE,
+        ),
+        ("comedy", "drama"),
+    ),
+    (
+        re.compile(
+            r"\b(?:horror[- ]?comed(?:y|ies)|gyserkomedie(?:r)?)\b", re.IGNORECASE
+        ),
+        ("horror", "comedy"),
+    ),
+    (re.compile(r"\b(?:buddy\s+cop)\b", re.IGNORECASE), ("action", "comedy", "crime")),
+    (
+        re.compile(
+            r"\b(?:crime\s+thriller(?:s)?|krimithriller(?:e|s)?)\b", re.IGNORECASE
+        ),
+        ("crime", "thriller"),
+    ),
+    (
+        re.compile(r"\b(?:heist(?:\s+films?|\s+movies?)?|kupfilm)\b", re.IGNORECASE),
+        ("crime", "thriller"),
+    ),
 )
 
 _SEED_RE = re.compile(
@@ -268,9 +432,38 @@ _SEED_RE = re.compile(
     re.IGNORECASE,
 )
 _NON_SEED_STARTERS = {
-    "er", "har", "kan", "vil", "skal", "bliver", "handler", "foregår", "viser",
-    "jeg", "vi", "du", "man", "der", "ikke", "også", "bare", "lidt", "meget", "godt",
-    "is", "are", "has", "have", "can", "will", "about", "i", "we", "you", "not", "just",
+    "er",
+    "har",
+    "kan",
+    "vil",
+    "skal",
+    "bliver",
+    "handler",
+    "foregår",
+    "viser",
+    "jeg",
+    "vi",
+    "du",
+    "man",
+    "der",
+    "ikke",
+    "også",
+    "bare",
+    "lidt",
+    "meget",
+    "godt",
+    "is",
+    "are",
+    "has",
+    "have",
+    "can",
+    "will",
+    "about",
+    "i",
+    "we",
+    "you",
+    "not",
+    "just",
 }
 _NEG_RE = re.compile(
     r"\b(?:uden|ikke|ingen|without|no|not)\s+(?:for\s+|meget\s+|alt\s+for\s+|too\s+)?(?P<term>science\s+fiction|sci-?fi|[\wæøå-]+)",
@@ -280,11 +473,23 @@ _YEAR_RANGE_RE = re.compile(
     r"\b(?:(?:mellem|between)\s+)?(19\d{2}|20\d{2})\s*(?:[-–]|og|and|til|to)\s*(19\d{2}|20\d{2})\b",
     re.IGNORECASE,
 )
-_YEAR_MIN_RE = re.compile(r"\b(?:efter|after|siden|since|fra|from)\s+(19\d{2}|20\d{2})\b", re.IGNORECASE)
-_YEAR_MAX_RE = re.compile(r"\b(?:før|before|indtil|until)\s+(19\d{2}|20\d{2})\b", re.IGNORECASE)
-_MAX_MIN_RE = re.compile(r"\b(?:under|max|maks|højst|at\s+most)\s+(\d{1,3})\s*(?:min(?:utter|utes)?)\b", re.IGNORECASE)
-_MAX_HOUR_RE = re.compile(r"\b(?:under|max|maks|højst|at\s+most)\s+(\d(?:[.,]\d)?)\s*(?:timer?|hours?)\b", re.IGNORECASE)
-_MIN_RATING_NUM_RE = re.compile(r"\b(?:mindst|over|min\.?|at\s+least|above)\s+([5-9](?:[.,]\d)?)\b", re.IGNORECASE)
+_YEAR_MIN_RE = re.compile(
+    r"\b(?:efter|after|siden|since|fra|from)\s+(19\d{2}|20\d{2})\b", re.IGNORECASE
+)
+_YEAR_MAX_RE = re.compile(
+    r"\b(?:før|before|indtil|until)\s+(19\d{2}|20\d{2})\b", re.IGNORECASE
+)
+_MAX_MIN_RE = re.compile(
+    r"\b(?:under|max|maks|højst|at\s+most)\s+(\d{1,3})\s*(?:min(?:utter|utes)?)\b",
+    re.IGNORECASE,
+)
+_MAX_HOUR_RE = re.compile(
+    r"\b(?:under|max|maks|højst|at\s+most)\s+(\d(?:[.,]\d)?)\s*(?:timer?|hours?)\b",
+    re.IGNORECASE,
+)
+_MIN_RATING_NUM_RE = re.compile(
+    r"\b(?:mindst|over|min\.?|at\s+least|above)\s+([5-9](?:[.,]\d)?)\b", re.IGNORECASE
+)
 _HIGH_RATING_RE = re.compile(
     r"\b(?:højt\s+bedømt(?:e)?|godt\s+bedømt(?:e)?|bedst\s+bedømte|highly\s+rated|top\s+rated|critically\s+acclaimed)\b",
     re.IGNORECASE,
@@ -293,17 +498,19 @@ _HIDDEN_RE = re.compile(
     r"\b(?:skjult(?:e)?\s+perle(?:r)?|undervurderet|undervurderede|ukendt(?:e)?|hidden\s+gems?|obscure|underrated|under\s+the\s+radar)\b",
     re.IGNORECASE,
 )
-_MAINSTREAM_RE = re.compile(r"\b(?:populær(?:e)?|mainstream|blockbusters?|kendt(?:e)?|popular)\b", re.IGNORECASE)
+_MAINSTREAM_RE = re.compile(
+    r"\b(?:populær(?:e)?|mainstream|blockbusters?|kendt(?:e)?|popular)\b", re.IGNORECASE
+)
 
 
 def _strip_span(text, match):
-    return (text[:match.start()] + " " + text[match.end():]).strip()
+    return (text[: match.start()] + " " + text[match.end() :]).strip()
 
 
 def resolve_seed(name, media_type=""):
     """Resolve a seed title string ("Severance", "Prisoners") to (content_id, display_title, idx) or None."""
     query = " ".join((name or "").lower().split())
-    if len(query) < 2:  # noqa: PLR2004
+    if len(query) < 2:
         return None
     store = catalog_store.get()
     if store is None:
@@ -319,7 +526,11 @@ def resolve_seed(name, media_type=""):
         )
         if exact:
             cid, title, title_da, idx = exact[0]
-            return cid, (title_da or title) if query == (title_da or "").lower() else title, idx
+            return (
+                cid,
+                (title_da or title) if query == (title_da or "").lower() else title,
+                idx,
+            )
         if len(query) < TITLE_MIN_CHARS:
             return None
         fuzzy = store.rows(
@@ -332,10 +543,10 @@ def resolve_seed(name, media_type=""):
             f"ORDER BY sim DESC, coalesce(vote_count, 0) DESC LIMIT 1",
             params,
         )
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.warning("Seed title lookup failed for %r", name, exc_info=True)
         return None
-    if not fuzzy or fuzzy[0][4] < 0.88:  # noqa: PLR2004
+    if not fuzzy or fuzzy[0][4] < 0.88:
         return None
     cid, title, title_da, idx, _sim = fuzzy[0]
     return cid, title, idx
@@ -350,10 +561,21 @@ def understand(text):
     Plain rules, so it works without Cloudflare too.
     """
     found = {
-        "type": "", "decade": None, "length": "", "lang": "", "country": "", "genre": "",
-        "extra_genres": (), "exclude_genres": (), "exclude_words": (),
-        "seed_title": "", "year_min": None, "year_max": None,
-        "max_minutes": None, "min_rating": None, "obscurity": "",
+        "type": "",
+        "decade": None,
+        "length": "",
+        "lang": "",
+        "country": "",
+        "genre": "",
+        "extra_genres": (),
+        "exclude_genres": (),
+        "exclude_words": (),
+        "seed_title": "",
+        "year_min": None,
+        "year_max": None,
+        "max_minutes": None,
+        "min_rating": None,
+        "obscurity": "",
     }
     work = " ".join((text or "").split())
 
@@ -362,12 +584,20 @@ def understand(text):
     if seed_match:
         candidate = seed_match.group("title").strip(" \"'.,!?")
         first_word = candidate.split()[0].lower() if candidate.split() else ""
-        if candidate and first_word not in _NON_SEED_STARTERS and len(candidate.split()) <= 6:  # noqa: PLR2004
+        if (
+            candidate
+            and first_word not in _NON_SEED_STARTERS
+            and len(candidate.split()) <= 6
+        ):
             found["seed_title"] = candidate
             # Keep any leading type word ("film som X" -> keep "film")
             cue = seed_match.group("cue").strip().lower()
-            prefix = cue.split()[0] if " " in cue and cue.split()[0] in TYPE_WORDS else ""
-            work = (work[:seed_match.start()] + f" {prefix} " + work[seed_match.end():]).strip()
+            prefix = (
+                cue.split()[0] if " " in cue and cue.split()[0] in TYPE_WORDS else ""
+            )
+            work = (
+                work[: seed_match.start()] + f" {prefix} " + work[seed_match.end() :]
+            ).strip()
 
     # 2. Negative cues ("uden gys", "ikke animation", "without violence", "no romance")
     excl_genres, excl_words = [], []
@@ -375,7 +605,7 @@ def understand(text):
         neg = _NEG_RE.search(work)
         if not neg:
             break
-        term = neg.group("term").lower().strip(".,!?;:\"()")
+        term = neg.group("term").lower().strip('.,!?;:"()')
         if term in EXCLUDE_GENRE_WORDS:
             gkey = EXCLUDE_GENRE_WORDS[term]
             if gkey not in excl_genres:
@@ -448,17 +678,25 @@ def understand(text):
     kept = []
     types = set()
     words = fix_typos(work).split()
-    bares = [w.lower().strip(".,!?;:\"()") for w in words]
+    bares = [w.lower().strip('.,!?;:"()') for w in words]
     skip = set()
     for n, word in enumerate(words):
         bare = bares[n]
         if n in skip:
             continue
-        ahead = n + 1  # the next word that is not a language or country ("korte danske film")
-        while ahead < len(words) and (bares[ahead] in LANG_WORDS or _country(bares[ahead])):
+        ahead = (
+            n + 1
+        )  # the next word that is not a language or country ("korte danske film")
+        while ahead < len(words) and (
+            bares[ahead] in LANG_WORDS or _country(bares[ahead])
+        ):
             ahead += 1
         after = bares[ahead] if ahead < len(words) else ""
-        if bare == "fra" and n + 1 < len(words) and (_DECADE.match(bares[n + 1]) or bares[n + 1] in DECADE_WORDS):
+        if (
+            bare == "fra"
+            and n + 1 < len(words)
+            and (_DECADE.match(bares[n + 1]) or bares[n + 1] in DECADE_WORDS)
+        ):
             continue
         country = _country(bare)
         decade = _DECADE.match(bare)
@@ -466,7 +704,7 @@ def understand(text):
             types.add(TYPE_WORDS[bare])
         elif decade:
             digit = int(decade.group(1))
-            found["decade"] = 2000 + digit * 10 if digit <= 2 else 1900 + digit * 10  # noqa: PLR2004 - 00, 10, 20
+            found["decade"] = 2000 + digit * 10 if digit <= 2 else 1900 + digit * 10
         elif bare in DECADE_WORDS:
             found["decade"] = DECADE_WORDS[bare]
         elif bare in LENGTH_WORDS and (after in TYPE_WORDS or after in EPISODE_WORDS):
@@ -494,9 +732,21 @@ def understand(text):
     understood = any(
         found[k]
         for k in (
-            "type", "decade", "length", "lang", "country", "genre",
-            "extra_genres", "exclude_genres", "exclude_words", "seed_title",
-            "year_min", "year_max", "max_minutes", "min_rating", "obscurity",
+            "type",
+            "decade",
+            "length",
+            "lang",
+            "country",
+            "genre",
+            "extra_genres",
+            "exclude_genres",
+            "exclude_words",
+            "seed_title",
+            "year_min",
+            "year_max",
+            "max_minutes",
+            "min_rating",
+            "obscurity",
         )
     )
     found["rest"] = " ".join(kept) if understood else clean(" ".join(words))
@@ -509,7 +759,7 @@ def clean(text):
 
 
 def _shortening(store):
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
     def make():
         if not store.has_table("plot_shorten"):
@@ -525,9 +775,9 @@ def _shortening(store):
 
 def _vector(text):
     """The search as a shortened plot vector, or None (then the word search is used)."""
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
-    from integrations import workers_ai  # noqa: PLC0415
+    from integrations import workers_ai
 
     store = catalog_store.get()
     if store is None:
@@ -549,9 +799,9 @@ def _vector(text):
 def _words(text):
     """The words looked for in titles, keywords and plots: two words together first ("true crime")."""
     found = []
-    plain = [w for w in re.findall(r"[\wæøå-]+", text.lower())]
-    kept = [w for w in plain if w not in STOP and len(w) >= 3]  # noqa: PLR2004
-    for first, second in zip(kept, kept[1:]):
+    plain = re.findall(r"[\wæøå-]+", text.lower())
+    kept = [w for w in plain if w not in STOP and len(w) >= 3]
+    for first, second in itertools.pairwise(kept):
         found.append(f"{first} {second}")
     for word in kept:
         found.extend(WORDS.get(word, [word]))
@@ -603,10 +853,10 @@ def seed_similar_scores(seed_id, limit=120):
         return {}
     found = []
     try:
-        from app import taste_model  # noqa: PLC0415
+        from app import taste_model
 
         found = taste_model.similar(seed_id, limit=limit)
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.warning("Seed similarity lookup failed for %r", seed_id, exc_info=True)
     if found:
         return {cid: float(score) for cid, score in found if cid != seed_id}
@@ -629,7 +879,7 @@ def seed_similar_scores(seed_id, limit=120):
             """,
             {"id": seed_id, "limit": limit},
         )
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.warning("Seed genre fallback failed for %r", seed_id, exc_info=True)
         return {}
     return {cid: round(float(score), 4) for cid, score in rows if score > 0}
@@ -671,7 +921,9 @@ def plan(text, *, seed_id="", obscurity=""):
     if vector is not None:
         size = len(vector)
         params["mood_v"] = vector
-        closeness = f"coalesce(array_inner_product(mp.v, nums($mood_v)::FLOAT[{size}]), 0)"
+        closeness = (
+            f"coalesce(array_inner_product(mp.v, nums($mood_v)::FLOAT[{size}]), 0)"
+        )
         base_where = (
             f"(t.idx IN (SELECT idx FROM c.title_plot ORDER BY array_inner_product(v, nums($mood_v)::FLOAT[{size}]) "
             f"DESC LIMIT {NEAREST}) OR ({score}) >= {WORD_ALONE})"
@@ -709,7 +961,14 @@ def plan(text, *, seed_id="", obscurity=""):
             "simple": True,
         }
     if not words:
-        return {"where": "false", "params": {}, "order": "s.exact DESC", "join": "", "join_params": {}, "simple": True}
+        return {
+            "where": "false",
+            "params": {},
+            "order": "s.exact DESC",
+            "join": "",
+            "join_params": {},
+            "simple": True,
+        }
     return {
         "where": f"({score}) > 0",
         "params": params,
@@ -746,7 +1005,9 @@ def _known_and_short(text, *, obscurity=""):
     return f"{known} - {short}"
 
 
-TITLE_ALIKE = 0.9  # how alike a title must be to the search to be offered for a misspelt name
+TITLE_ALIKE = (
+    0.9  # how alike a title must be to the search to be offered for a misspelt name
+)
 TITLE_MIN_CHARS = 4
 
 
@@ -768,7 +1029,7 @@ def closest_title(query, media_type):
             "FROM c.titles WHERE media_type = $type ORDER BY greatest(a, b) DESC, popularity DESC LIMIT 1",
             {"q": query, "type": media_type},
         )
-    except Exception:  # noqa: BLE001 - a suggestion is never worth a failed search
+    except Exception:
         logger.warning("No title suggestion for %r", query, exc_info=True)
         return ""
     if not found or max(found[0][2], found[0][3]) < TITLE_ALIKE:

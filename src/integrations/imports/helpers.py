@@ -486,7 +486,7 @@ def bulk_update_media(bulk_media_list, fields_by_media_type, user):
 
         # Media tracked by primary key to update each instance only once
         if isinstance(bulk_media, dict):
-            bulk_media = list(bulk_media.values())  # noqa: PLW2901
+            bulk_media = list(bulk_media.values())
 
         fields = fields_by_media_type.get(media_type)
         if not fields:

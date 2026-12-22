@@ -16,7 +16,7 @@ SILO = "https://silo.example"
 
 
 def make_user(name="viewer"):
-    user = get_user_model().objects.create_user(username=name, password="pw12345!")  # noqa: S106
+    user = get_user_model().objects.create_user(username=name, password="pw12345!")
     user.silo_api_key = helpers.encrypt("sa_key")
     user.silo_profile_id = "p1"
     user.save()
@@ -25,37 +25,59 @@ def make_user(name="viewer"):
 
 def add_movie(user, media_id="603", title="The Matrix", days_ago=1, score=None):
     item, _ = Item.objects.get_or_create(
-        media_id=media_id, source=Sources.TMDB.value, media_type=MediaTypes.MOVIE.value,
+        media_id=media_id,
+        source=Sources.TMDB.value,
+        media_type=MediaTypes.MOVIE.value,
         defaults={"title": title, "image": "img"},
     )
     return Movie.objects.create(
-        item=item, user=user, status=Status.COMPLETED.value, score=score,
+        item=item,
+        user=user,
+        status=Status.COMPLETED.value,
+        score=score,
         end_date=timezone.now() - timedelta(days=days_ago),
     )
 
 
 def add_episodes(user, tv_id="1399", title="Game of Thrones", count=3, days_ago=1):
     tv_item, _ = Item.objects.get_or_create(
-        media_id=tv_id, source=Sources.TMDB.value, media_type=MediaTypes.TV.value,
+        media_id=tv_id,
+        source=Sources.TMDB.value,
+        media_type=MediaTypes.TV.value,
         defaults={"title": title, "image": "img"},
     )
     season_item, _ = Item.objects.get_or_create(
-        media_id=tv_id, source=Sources.TMDB.value, media_type=MediaTypes.SEASON.value,
-        season_number=1, defaults={"title": title, "image": "img"},
+        media_id=tv_id,
+        source=Sources.TMDB.value,
+        media_type=MediaTypes.SEASON.value,
+        season_number=1,
+        defaults={"title": title, "image": "img"},
     )
     tv = TV.objects.filter(item=tv_item, user=user).first() or TV.objects.create(
-        item=tv_item, user=user, status=Status.IN_PROGRESS.value,
+        item=tv_item,
+        user=user,
+        status=Status.IN_PROGRESS.value,
     )
-    season = Season.objects.filter(item=season_item, user=user).first() or Season.objects.create(
-        item=season_item, user=user, related_tv=tv, status=Status.COMPLETED.value,
+    season = Season.objects.filter(
+        item=season_item, user=user
+    ).first() or Season.objects.create(
+        item=season_item,
+        user=user,
+        related_tv=tv,
+        status=Status.COMPLETED.value,
     )
     for number in range(1, count + 1):
         episode_item, _ = Item.objects.get_or_create(
-            media_id=tv_id, source=Sources.TMDB.value, media_type=MediaTypes.EPISODE.value,
-            season_number=1, episode_number=number, defaults={"title": title, "image": "img"},
+            media_id=tv_id,
+            source=Sources.TMDB.value,
+            media_type=MediaTypes.EPISODE.value,
+            season_number=1,
+            episode_number=number,
+            defaults={"title": title, "image": "img"},
         )
         Episode.objects.create(
-            item=episode_item, related_season=season,
+            item=episode_item,
+            related_season=season,
             end_date=timezone.now() - timedelta(days=days_ago, minutes=60 - number),
         )
     # Saving episodes recalculates the season; the test season is finished
@@ -71,10 +93,17 @@ class VersionsTests(DanishTestCase):
         summary = silo_title.versions_summary(
             {
                 "versions": [
-                    {"resolution": "2160p", "hdr": True,
-                     "audio_tracks": [{"language": "dan"}, {"language": "eng"}],
-                     "subtitle_tracks": [{"language": "da"}]},
-                    {"resolution": "1080p", "hdr": False, "audio_tracks": [{"language": "eng"}]},
+                    {
+                        "resolution": "2160p",
+                        "hdr": True,
+                        "audio_tracks": [{"language": "dan"}, {"language": "eng"}],
+                        "subtitle_tracks": [{"language": "da"}],
+                    },
+                    {
+                        "resolution": "1080p",
+                        "hdr": False,
+                        "audio_tracks": [{"language": "eng"}],
+                    },
                 ],
                 "subtitles": [{"language": "sv"}],
             },
@@ -111,7 +140,9 @@ class RequestTests(DanishTestCase):
     def test_make_request_posts_the_title(self):
         """A requestable title is posted with its TMDB details."""
         self.client_fake.get.return_value = {
-            "title": "Flow", "year": 2024, "poster_path": "/p.jpg",
+            "title": "Flow",
+            "year": 2024,
+            "poster_path": "/p.jpg",
             "availability": "missing",
             "request": {"requestable": True},
         }
@@ -128,8 +159,13 @@ class RequestTests(DanishTestCase):
     def test_my_requests_rows(self):
         """Requests are listed with Danish states and Silo links."""
         self.client_fake.requests_mine.return_value = [
-            {"title": "Flow", "state": "available", "library_content_id": "movie-tmdb-1",
-             "media_type": "movie", "poster_path": "/p.jpg"},
+            {
+                "title": "Flow",
+                "state": "available",
+                "library_content_id": "movie-tmdb-1",
+                "media_type": "movie",
+                "poster_path": "/p.jpg",
+            },
         ]
         rows = silo_title.my_requests(self.user)
         self.assertEqual(rows[0]["state_label"], "Tilgængelig")
@@ -166,7 +202,9 @@ class HomeRowTests(DanishTestCase):
         add_movie(self.user, days_ago=5)
         latest = add_movie(self.user, days_ago=1)
         prompts = silo_home.rating_prompts(self.user)
-        self.assertEqual([(p["media_type"], p["pk"]) for p in prompts], [("movie", latest.pk)])
+        self.assertEqual(
+            [(p["media_type"], p["pk"]) for p in prompts], [("movie", latest.pk)]
+        )
 
     def test_rating_one_play_settles_the_title(self):
         """Rating the latest play does not bring the older play up."""
@@ -212,10 +250,18 @@ class NotificationTests(DanishTestCase):
         """Notifications get Danish labels; unread ones are marked."""
         user = make_user()
         fake = MagicMock()
-        fake.get.return_value = {"items": [
-            {"type": "new_episode", "series_title": "Severance", "season_number": 2,
-             "episode_number": 3, "episode_id": "episode-tvdb-1-2-3", "read_at": None},
-        ]}
+        fake.get.return_value = {
+            "items": [
+                {
+                    "type": "new_episode",
+                    "series_title": "Severance",
+                    "season_number": 2,
+                    "episode_number": 3,
+                    "episode_id": "episode-tvdb-1-2-3",
+                    "read_at": None,
+                },
+            ]
+        }
         with patch("integrations.silo.client_for", return_value=fake):
             rows = silo_notifications.notifications(user)
         self.assertEqual(rows[0]["label"], "Nyt afsnit")
@@ -228,7 +274,9 @@ class NotificationTests(DanishTestCase):
         fake.get.return_value = {"items": [], "read_cutoff": "cutoff-123"}
         with patch("integrations.silo.client_for", return_value=fake):
             silo_notifications.mark_all_read(user)
-        fake.post.assert_called_once_with("/notifications/read-all", {"through": "cutoff-123"})
+        fake.post.assert_called_once_with(
+            "/notifications/read-all", {"through": "cutoff-123"}
+        )
 
 
 class PageTests(DanishTestCase):
@@ -263,8 +311,14 @@ class PageTests(DanishTestCase):
 
     def test_home_rows_and_pages(self):
         """Home rows and the Silo pages answer without Silo."""
-        for name in ("home_new_episodes", "home_rate", "home_popular",
-                     "silo_my_requests", "silo_notifications", "silo_unread_badge"):
+        for name in (
+            "home_new_episodes",
+            "home_rate",
+            "home_popular",
+            "silo_my_requests",
+            "silo_notifications",
+            "silo_unread_badge",
+        ):
             self.assertEqual(self.client.get(reverse(name)).status_code, 200, name)
         home = self.client.get(reverse("home"))
         self.assertContains(home, "home/new-episodes")
@@ -272,7 +326,9 @@ class PageTests(DanishTestCase):
 
     def test_title_panel_needs_known_type(self):
         """The panel refuses unknown media types."""
-        bad = self.client.get(reverse("silo_title_panel"), {"media_type": "game", "media_id": "1"})
+        bad = self.client.get(
+            reverse("silo_title_panel"), {"media_type": "game", "media_id": "1"}
+        )
         self.assertEqual(bad.status_code, 400)
 
 
@@ -290,8 +346,15 @@ class RequestNotificationTests(DanishTestCase):
 
         def get(path, **_params):
             if path == "/notifications":
-                return {"items": [{"type": "request.fulfilled", "read_at": None,
-                                   "reason_flags": {"request_id": "r1"}}]}
+                return {
+                    "items": [
+                        {
+                            "type": "request.fulfilled",
+                            "read_at": None,
+                            "reason_flags": {"request_id": "r1"},
+                        }
+                    ]
+                }
             return {"title": "Flow", "library_content_id": "movie-tmdb-823219"}
 
         fake.get.side_effect = get
@@ -305,9 +368,11 @@ class RequestNotificationTests(DanishTestCase):
         """A title in the event data is used directly."""
         user = make_user()
         fake = MagicMock()
-        fake.get.return_value = {"items": [
-            {"type": "request.approved", "reason_flags": {"media_title": "Dune"}},
-        ]}
+        fake.get.return_value = {
+            "items": [
+                {"type": "request.approved", "reason_flags": {"media_title": "Dune"}},
+            ]
+        }
         with patch("integrations.silo.client_for", return_value=fake):
             rows = silo_notifications.notifications(user)
         self.assertEqual(rows[0]["title"], "Dune")
@@ -319,7 +384,7 @@ class HistoryProbeTests(DanishTestCase):
 
     def test_counts_and_sources(self):
         """Finished, in progress and history entries are counted by source."""
-        from integrations import silo_sync  # noqa: PLC0415
+        from integrations import silo_sync
 
         user = make_user()
         fake = MagicMock()
@@ -329,10 +394,17 @@ class HistoryProbeTests(DanishTestCase):
                 return iter([{}] * 3)
             if path == "/progress":
                 return iter([{}])
-            return iter([
-                {"watch": {"source": "import", "watched_at": "2026-11-30T10:00:00Z"}},
-                {"watch": {"source": "playback"}},
-            ])
+            return iter(
+                [
+                    {
+                        "watch": {
+                            "source": "import",
+                            "watched_at": "2026-11-30T10:00:00Z",
+                        }
+                    },
+                    {"watch": {"source": "playback"}},
+                ]
+            )
 
         fake.paginate.side_effect = paginate
         with patch("integrations.silo.client_for", return_value=fake):

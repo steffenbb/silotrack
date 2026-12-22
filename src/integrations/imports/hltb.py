@@ -190,10 +190,10 @@ class HowLongToBeatImporter:
             return 0
 
         parts = time.split(":")
-        if len(parts) == 3:  # format: '8:35:30' # noqa: PLR2004
+        if len(parts) == 3:  # format: '8:35:30'
             hours, minutes, seconds = parts
             return int(hours) * 60 + int(minutes) + round(int(seconds) / 60)
-        if len(parts) == 2:  # format: '46:30' # noqa: PLR2004
+        if len(parts) == 2:  # format: '46:30'
             minutes, seconds = parts
             return int(minutes) + round(int(seconds) / 60)
         # format: '32' secs

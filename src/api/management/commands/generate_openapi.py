@@ -19,7 +19,7 @@ class Command(BaseCommand):
         parser.add_argument(
             "--file",
             default=None,
-            help="Output path for the schema file. Defaults to repository openapi.yaml.",  # noqa: E501
+            help="Output path for the schema file. Defaults to repository openapi.yaml.",
         )
         parser.add_argument(
             "--validate",

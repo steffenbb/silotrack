@@ -11,7 +11,7 @@ from app.models import TV, Episode, Movie, Status
 EPISODE_MINUTES = 45
 MOVIE_MINUTES = 110
 DAY_PARTS = [
-    (pgettext_lazy("you watch most at", "natten"), range(0, 6)),
+    (pgettext_lazy("you watch most at", "natten"), range(6)),
     (pgettext_lazy("you watch most at", "morgenen"), range(6, 12)),
     (pgettext_lazy("you watch most at", "eftermiddagen"), range(12, 18)),
     (pgettext_lazy("you watch most at", "aftenen"), range(18, 24)),
@@ -50,7 +50,9 @@ def build(user, start_date=None, end_date=None):
     last_movies, last_episodes = _watch_times(user, last_month_start, this_month_start)
 
     def estimate(movies, episodes):
-        return round((len(movies) * MOVIE_MINUTES + len(episodes) * EPISODE_MINUTES) / 60)
+        return round(
+            (len(movies) * MOVIE_MINUTES + len(episodes) * EPISODE_MINUTES) / 60
+        )
 
     this_hours = estimate(this_movies, this_episodes)
     last_hours = estimate(last_movies, last_episodes)
@@ -80,8 +82,16 @@ def build(user, start_date=None, end_date=None):
         "per_hour": per_hour,
         "hour_max": max(per_hour) or 1,
         "favourite_part": favourite_part,
-        "this_month": {"movies": len(this_movies), "episodes": len(this_episodes), "hours": this_hours},
-        "last_month": {"movies": len(last_movies), "episodes": len(last_episodes), "hours": last_hours},
+        "this_month": {
+            "movies": len(this_movies),
+            "episodes": len(this_episodes),
+            "hours": this_hours,
+        },
+        "last_month": {
+            "movies": len(last_movies),
+            "episodes": len(last_episodes),
+            "hours": last_hours,
+        },
         "change": this_hours - last_hours,
         "current_streak": streak,
         "finished_series": finished_series,

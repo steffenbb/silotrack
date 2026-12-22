@@ -72,11 +72,13 @@ def after_restart(booted):
     (a deploy replaces the whole server): they are stored as interrupted, and
     the old worker's run marks are taken away. Returns how many jobs.
     """
-    from django_celery_results.models import TaskResult  # noqa: PLC0415
+    from django_celery_results.models import TaskResult
 
     cache.delete_many(list(RUN_LOCKS))
     return TaskResult.objects.filter(
-        status="STARTED", date_created__lt=booted, date_created__gte=booted - RETRY_WITHIN,
+        status="STARTED",
+        date_created__lt=booted,
+        date_created__gte=booted - RETRY_WITHIN,
     ).update(status="FAILURE", result=CUT_OFF, date_done=timezone.now())
 
 
@@ -113,7 +115,7 @@ def _parse(value, default):
 
 def restart_interrupted(app):
     """Start again the safe jobs a restart cut off lately; return how many."""
-    from django_celery_results.models import TaskResult  # noqa: PLC0415
+    from django_celery_results.models import TaskResult
 
     since = timezone.now() - RETRY_WITHIN
     started = 0
@@ -124,9 +126,15 @@ def restart_interrupted(app):
     ):
         if not is_interrupted(result) or was_retried(result.task_id):
             continue
-        if TaskResult.objects.filter(
-            task_name=result.task_name, task_args=result.task_args, date_created__gt=result.date_created,
-        ).exclude(task_id=result.task_id).exists():
+        if (
+            TaskResult.objects.filter(
+                task_name=result.task_name,
+                task_args=result.task_args,
+                date_created__gt=result.date_created,
+            )
+            .exclude(task_id=result.task_id)
+            .exists()
+        ):
             continue  # it ran again since (its schedule came round)
         args = _parse(result.task_args, ()) or ()
         kwargs = _parse(result.task_kwargs, {}) or {}

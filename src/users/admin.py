@@ -23,17 +23,41 @@ SECTION_BY_PREFIX = {
     **dict.fromkeys(("first", "last", "email", "is", "date", "profile"), "Konto"),
     "silo": "Silo",
     **dict.fromkeys(
-        ("home", "tv", "season", "movie", "anime", "manga", "game", "book", "comic",
-         "boardgame", "lists", "list", "calendar"),
+        (
+            "home",
+            "tv",
+            "season",
+            "movie",
+            "anime",
+            "manga",
+            "game",
+            "book",
+            "comic",
+            "boardgame",
+            "lists",
+            "list",
+            "calendar",
+        ),
         "Medietyper",
     ),
     **dict.fromkeys(
-        ("clickable", "obfuscate", "quick", "time", "week", "language", "progress",
-         "hide", "show", "watch"),
+        (
+            "clickable",
+            "obfuscate",
+            "quick",
+            "time",
+            "week",
+            "language",
+            "progress",
+            "hide",
+            "show",
+            "watch",
+        ),
         "Visning",
     ),
     **dict.fromkeys(
-        ("notification", "release", "daily", "weekly", "permission"), "Beskeder",
+        ("notification", "release", "daily", "weekly", "permission"),
+        "Beskeder",
     ),
     **dict.fromkeys(("token", "plex", "jellyfin"), "Forbindelser"),
 }
@@ -85,7 +109,10 @@ class CustomUserAdmin(UserAdmin):
                 fieldsets.append(
                     (
                         section,
-                        {"fields": tuple(field_groups[section]), "classes": ("collapse",)},
+                        {
+                            "fields": tuple(field_groups[section]),
+                            "classes": ("collapse",),
+                        },
                     ),
                 )
 

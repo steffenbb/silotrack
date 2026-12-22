@@ -2,8 +2,8 @@ from django.conf import settings
 from django.contrib.auth import get_user_model, login
 from django.http import HttpResponse
 from django.shortcuts import render
-from django.utils.html import escape
 from django.utils import translation
+from django.utils.html import escape
 
 from app.providers import services
 
@@ -75,7 +75,9 @@ class UserLanguageMiddleware:
                 language = detected
                 if user.browser_language != detected:
                     user.browser_language = detected
-                    get_user_model().objects.filter(pk=user.pk).update(browser_language=detected)
+                    get_user_model().objects.filter(pk=user.pk).update(
+                        browser_language=detected
+                    )
             else:
                 language = user.language
         else:
@@ -133,7 +135,7 @@ class CatalogBusyMiddleware:
 
     def process_exception(self, request, exception):
         """Turn catalog_store.Busy into a retry (rows) or a short 503 (pages)."""
-        from integrations import catalog_store  # noqa: PLC0415
+        from integrations import catalog_store
 
         if not isinstance(exception, catalog_store.Busy):
             return None
@@ -147,7 +149,9 @@ class CatalogBusyMiddleware:
         if tries > BUSY_TRIES:
             return HttpResponse(
                 '<p class="text-sm text-gray-400 py-2">'
-                + escape(translation.gettext("Kunne ikke hentes lige nu. Prøv igen om lidt."))
+                + escape(
+                    translation.gettext("Kunne ikke hentes lige nu. Prøv igen om lidt.")
+                )
                 + "</p>",
             )
         query = request.GET.copy()

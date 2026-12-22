@@ -13,14 +13,13 @@ import hashlib
 import json
 import logging
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 from django.conf import settings
 from django.core.cache import cache
-
-import shutil
 
 from integrations import plot_build
 
@@ -40,7 +39,12 @@ SEEN_KEY = "silo-plots-catalog-version"
 
 def folder():
     """Where the model, the vectors and the run's notes live."""
-    path = Path(getattr(settings, "CATALOG_DIR", "") or settings.BASE_DIR / "db" / "catalog") / "plots"
+    path = (
+        Path(
+            getattr(settings, "CATALOG_DIR", "") or settings.BASE_DIR / "db" / "catalog"
+        )
+        / "plots"
+    )
     path.mkdir(parents=True, exist_ok=True)
     return path
 
@@ -62,7 +66,7 @@ def cowatch_file():
 
 def make_cowatch():
     """Work out the co-watch map again from the current catalog's links (a minute or two, at low priority)."""
-    from integrations import catalog_store, cowatch_map  # noqa: PLC0415
+    from integrations import catalog_store, cowatch_map
 
     catalog = catalog_store.current_file()
     if catalog is None:
@@ -86,14 +90,19 @@ def make_cowatch():
 
 def make_neighbours():
     """Work out the neighbours file again now (a few minutes, at low priority); its summary."""
-    from integrations import plot_neighbours  # noqa: PLC0415
+    from integrations import plot_neighbours
 
     if not vectors_file().exists():
         return {"skipped": "no plot vectors yet"}
     # The job workers' own priority (they run under nice 10), not below it: at
     # nice 19 it got next to no CPU while the workers were busy and ran past the
     # hour every night from 16 Dec (it takes 8-15 minutes with a fair share)
-    command = [sys.executable, plot_neighbours.__file__, str(vectors_file()), str(neighbours_file())]
+    command = [
+        sys.executable,
+        plot_neighbours.__file__,
+        str(vectors_file()),
+        str(neighbours_file()),
+    ]
     done = subprocess.run(  # noqa: S603 - our own script
         command,
         capture_output=True,
@@ -112,7 +121,7 @@ def text_of(title, year, genres, keywords, overview):
     """What the model reads for one title; '' when there is too little to go on."""
     overview = (overview or "").strip()
     keywords = [str(k) for k in (keywords or ())][:KEYWORDS_KEPT]
-    if not overview and len(keywords) < 3:  # noqa: PLR2004
+    if not overview and len(keywords) < 3:
         return ""
     parts = [f"{title} ({year})" if year else str(title)]
     if genres:
@@ -125,17 +134,24 @@ def text_of(title, year, genres, keywords, overview):
 
 
 def _write_texts(path):
-    from users.models import SiloTitle  # noqa: PLC0415
+    from users.models import SiloTitle
 
     count = 0
-    rows = SiloTitle.objects.values_list("content_id", "title", "year", "genres", "keywords", "overview")
+    rows = SiloTitle.objects.values_list(
+        "content_id", "title", "year", "genres", "keywords", "overview"
+    )
     with path.open("w", encoding="utf-8") as out:
         for content_id, *fields in rows.iterator(chunk_size=2000):
             text = text_of(*fields)
             if not text:
                 continue
             digest = hashlib.blake2b(text.encode(), digest_size=8).hexdigest()
-            out.write(json.dumps({"c": content_id, "h": digest, "t": text}, ensure_ascii=False) + "\n")
+            out.write(
+                json.dumps(
+                    {"c": content_id, "h": digest, "t": text}, ensure_ascii=False
+                )
+                + "\n"
+            )
             count += 1
     return count
 
@@ -188,7 +204,9 @@ def progress():
     seconds = max(1.0, found.get("updated", 0) - found.get("started", 0))
     found["per_second"] = round(found.get("embedded", 0) / seconds, 1)
     left = found.get("todo", 0) - found.get("embedded", 0)
-    found["minutes_left"] = round(left / found["per_second"] / 60) if found["per_second"] else None
+    found["minutes_left"] = (
+        round(left / found["per_second"] / 60) if found["per_second"] else None
+    )
     return found
 
 
@@ -198,9 +216,13 @@ def configured():
 
 
 def _neurons(chars):
-    from integrations import workers_ai  # noqa: PLC0415
+    from integrations import workers_ai
 
-    return chars / workers_ai.CHARS_PER_TOKEN * workers_ai.NEURONS_PER_TOKEN[workers_ai.EMBED_MODEL]
+    return (
+        chars
+        / workers_ai.CHARS_PER_TOKEN
+        * workers_ai.NEURONS_PER_TOKEN[workers_ai.EMBED_MODEL]
+    )
 
 
 def running_neurons():
@@ -216,7 +238,7 @@ def running_neurons():
 
 def _count_finished(last):
     """Add a finished run's use to the day's count, once."""
-    from integrations import workers_ai  # noqa: PLC0415
+    from integrations import workers_ai
 
     if not last.get("finished"):
         return
@@ -238,7 +260,7 @@ def _publish_behind(last):
 
 def tick():
     """The hourly look: rebuild the catalog after a run, start the next one."""
-    from integrations import catalog_store, silo_catalog, workers_ai  # noqa: PLC0415
+    from integrations import catalog_store, silo_catalog, workers_ai
 
     if running():
         return "running"
@@ -251,7 +273,13 @@ def tick():
         catalog_store.request_build()
     version = cache.get(silo_catalog.VERSION_KEY) or 0
     behind = _publish_behind(last)
-    if last and not last.get("waiting") and not last.get("failed") and not behind and cache.get(SEEN_KEY) == version:
+    if (
+        last
+        and not last.get("waiting")
+        and not last.get("failed")
+        and not behind
+        and cache.get(SEEN_KEY) == version
+    ):
         return "nothing new"
     workers_ai.probe()  # a refusal right after the reset should not stop the whole day
     if workers_ai.background_left() < MIN_NEURONS:
@@ -266,15 +294,18 @@ def tick():
 
 def _max_chars():
     """Characters a run may send: its share of what is left of today's allowance."""
-    from integrations import workers_ai  # noqa: PLC0415
+    from integrations import workers_ai
 
-    per_char = workers_ai.NEURONS_PER_TOKEN[workers_ai.EMBED_MODEL] / workers_ai.CHARS_PER_TOKEN
+    per_char = (
+        workers_ai.NEURONS_PER_TOKEN[workers_ai.EMBED_MODEL]
+        / workers_ai.CHARS_PER_TOKEN
+    )
     return int(workers_ai.background_left() / per_char)
 
 
 def start_here(last=None):
     """Work a small backlog out on this server while Cloudflare is out; True if started."""
-    from integrations import local_embed  # noqa: PLC0415
+    from integrations import local_embed
 
     waiting = (last if last is not None else status()).get("waiting")
     if not waiting or waiting > HERE_MAX_WAITING or not local_embed.ready():
@@ -290,7 +321,9 @@ def start(seconds=RUN_SECONDS, here=None):
     if running() or not configured():
         return False
     work = folder()
-    shutil.rmtree(work / "model", ignore_errors=True)  # the old local model, no longer used
+    shutil.rmtree(
+        work / "model", ignore_errors=True
+    )  # the old local model, no longer used
     texts = work / "texts.ndjson"
     _write_texts(texts)
     # A run at Cloudflare only waits on the network; one here uses both cores
@@ -310,14 +343,27 @@ def start(seconds=RUN_SECONDS, here=None):
     ]
     if Path("/usr/bin/nice").exists() or Path("/bin/nice").exists():
         command = ["nice", "-n", "15", *command]
-    with (work / "last.json.part").open("w") as out, (work / "run.log").open("a") as log:
+    with (
+        (work / "last.json.part").open("w") as out,
+        (work / "run.log").open("a") as log,
+    ):
         process = subprocess.Popen(  # noqa: S603 - our own script
-            ["/bin/sh", "-c", '"$@" && mv "$0.part" "$0"', str(work / "last.json"), *command],
+            [
+                "/bin/sh",
+                "-c",
+                '"$@" && mv "$0.part" "$0"',
+                str(work / "last.json"),
+                *command,
+            ],
             stdout=out,
             stderr=log,
             start_new_session=True,  # lives on after the job's worker ends
             env=env,
         )
     (work / "run.pid").write_text(str(process.pid))
-    logger.info("Plot vectors: run started%s (pid %s)", " on this server" if here else "", process.pid)
+    logger.info(
+        "Plot vectors: run started%s (pid %s)",
+        " on this server" if here else "",
+        process.pid,
+    )
     return True

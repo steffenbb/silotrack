@@ -16,7 +16,7 @@ class FakeClient:
         self.season_count = seasons
         self.asked = 0
 
-    def seasons(self, content_id):  # noqa: ARG002
+    def seasons(self, content_id):
         self.asked += 1
         return [{"season_number": n} for n in range(self.season_count + 1)]
 

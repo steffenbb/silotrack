@@ -146,7 +146,7 @@ def _moved(route, name):
     return path(
         route,
         admin.site.admin_view(
-            lambda request: redirect(f"admin:{name}"),
+            lambda _request: redirect(f"admin:{name}"),
         ),
     )
 
@@ -155,7 +155,9 @@ def _get_urls():
     # Every page lives under its tab: Brugere, Silo, Drift, Mere
     return [
         # Brugere
-        _page("brugere/opret/", admin_onboarding.onboarding_view, "silotrack_onboarding"),
+        _page(
+            "brugere/opret/", admin_onboarding.onboarding_view, "silotrack_onboarding"
+        ),
         _page("brugere/velkomstlinks/", admin_onboarding.links_view, "silotrack_links"),
         _page("brugere/konti/", admin_stats.users_view, "silotrack_users"),
         _page(
@@ -171,8 +173,14 @@ def _get_urls():
             admin_silo_groups.person_view,
             "silotrack_silo_person",
         ),
-        _page("silo/startskaerm/", admin_silo_preset.preset_view, "silotrack_silo_preset"),
-        _page("silo/raekker/<int:user_id>/", admin_silo_rows.rows_view, "silotrack_silo_rows"),
+        _page(
+            "silo/startskaerm/", admin_silo_preset.preset_view, "silotrack_silo_preset"
+        ),
+        _page(
+            "silo/raekker/<int:user_id>/",
+            admin_silo_rows.rows_view,
+            "silotrack_silo_rows",
+        ),
         _page(
             "silo/forbindelse/",
             admin_onboarding.connection_view,

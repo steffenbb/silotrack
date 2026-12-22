@@ -35,7 +35,9 @@ def preset_view(request):
 
     users = [
         user
-        for user in get_user_model().objects.exclude(silo_profile_id="").order_by(
+        for user in get_user_model()
+        .objects.exclude(silo_profile_id="")
+        .order_by(
             "username",
         )
         if silo_onboarding.stored_password(user)
@@ -65,7 +67,12 @@ def _runs(reports):
         report["failed"] = _failed(report)
     latest = []
     for report in reports:  # newest first
-        if latest and latest[-1]["when"] and report["when"] and latest[-1]["when"] - report["when"] > RUN_GAP:
+        if (
+            latest
+            and latest[-1]["when"]
+            and report["when"]
+            and latest[-1]["when"] - report["when"] > RUN_GAP
+        ):
             break
         latest.append(report)
     return {
@@ -80,7 +87,9 @@ def _save(request):
     try:
         data = json.loads(request.POST.get("preset", ""))
     except json.JSONDecodeError as error:
-        messages.error(request, _("That is not valid JSON: %(error)s") % {"error": error})
+        messages.error(
+            request, _("That is not valid JSON: %(error)s") % {"error": error}
+        )
         return
     if not isinstance(data, dict) or "home" not in data:
         messages.error(request, _("The preset needs at least a 'home' page."))
@@ -114,7 +123,8 @@ def _copy_from_login(request):
     SiloPreset.save_current(data)
     messages.success(
         request,
-        _("Copied from %(user)s: %(what)s.") % {"user": username, "what": ", ".join(copied)},
+        _("Copied from %(user)s: %(what)s.")
+        % {"user": username, "what": ", ".join(copied)},
     )
 
 
@@ -150,7 +160,9 @@ def _apply_all(request):
     all inside this request would hold up the web server.
     """
     queued = 0
-    for user in get_user_model().objects.filter(is_active=True).exclude(silo_profile_id=""):
+    for user in (
+        get_user_model().objects.filter(is_active=True).exclude(silo_profile_id="")
+    ):
         login = silo_onboarding.stored_password(user)
         if login is None:
             continue

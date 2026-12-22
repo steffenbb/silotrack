@@ -39,7 +39,9 @@ class InterruptedJobTests(TestCase):
         app = MagicMock()
 
         self.assertEqual(interrupted.restart_interrupted(app), 1)
-        app.send_task.assert_called_once_with("Silo: import history", args=[5], kwargs={})
+        app.send_task.assert_called_once_with(
+            "Silo: import history", args=[5], kwargs={}
+        )
         self.assertTrue(interrupted.was_retried("a"))
 
         # Not started a second time
@@ -56,8 +58,12 @@ class InterruptedJobTests(TestCase):
         cache.set("trakt-refresh-running", 1)
         cache.set("tags-check-running", "1")
         old = stored("t", "Silo: Trakt related titles", "", args="()", status="STARTED")
-        TaskResult.objects.filter(task_id="t").update(date_created=timezone.now() - timedelta(minutes=20))
-        stored("u", "Silo: tag check", "", args="()", status="STARTED")  # started by the new worker
+        TaskResult.objects.filter(task_id="t").update(
+            date_created=timezone.now() - timedelta(minutes=20)
+        )
+        stored(
+            "u", "Silo: tag check", "", args="()", status="STARTED"
+        )  # started by the new worker
         booted = timezone.now() - timedelta(minutes=1)
         TaskResult.objects.filter(task_id="u").update(date_created=timezone.now())
 
@@ -71,12 +77,16 @@ class InterruptedJobTests(TestCase):
 
         app = MagicMock()
         self.assertEqual(interrupted.restart_interrupted(app), 1)
-        app.send_task.assert_called_once_with("Silo: Trakt related titles", args=[], kwargs={})
+        app.send_task.assert_called_once_with(
+            "Silo: Trakt related titles", args=[], kwargs={}
+        )
 
     def test_a_job_that_ran_again_since_is_not_started_once_more(self):
         """When its schedule came round after the cut-off, nothing more is started."""
         stored("a", "Silo: tag check", LOST, args="()")
-        TaskResult.objects.filter(task_id="a").update(date_created=timezone.now() - timedelta(minutes=30))
+        TaskResult.objects.filter(task_id="a").update(
+            date_created=timezone.now() - timedelta(minutes=30)
+        )
         stored("b", "Silo: tag check", '"done"', args="()", status="SUCCESS")
         app = MagicMock()
         self.assertEqual(interrupted.restart_interrupted(app), 0)

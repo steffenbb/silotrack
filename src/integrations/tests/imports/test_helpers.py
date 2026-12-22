@@ -307,10 +307,10 @@ class BulkCreateOrderTests(TestCase):
         they were first added saved the new season's episode before the
         season itself and failed with "unsaved related object".
         """
-        from app.models import TV, Episode, Item, Season  # noqa: PLC0415
-        from integrations.imports import helpers as import_helpers  # noqa: PLC0415
+        from app.models import TV, Episode, Item, Season
+        from integrations.imports import helpers as import_helpers
 
-        user = get_user_model().objects.create_user(username="u", password="x")  # noqa: S106
+        user = get_user_model().objects.create_user(username="u", password="x")
 
         def item(media_type, season=None, episode=None):
             return Item.objects.create(
@@ -359,10 +359,10 @@ class BulkCreateOrderTests(TestCase):
 
     def test_episode_without_season_is_skipped_not_fatal(self):
         """An episode whose season is nowhere is left out; the rest is saved."""
-        from app.models import TV, Episode, Item, Season  # noqa: PLC0415
-        from integrations.imports import helpers as import_helpers  # noqa: PLC0415
+        from app.models import TV, Episode, Item, Season
+        from integrations.imports import helpers as import_helpers
 
-        user = get_user_model().objects.create_user(username="u", password="x")  # noqa: S106
+        user = get_user_model().objects.create_user(username="u", password="x")
 
         def item(media_type, season=None, episode=None):
             return Item.objects.create(

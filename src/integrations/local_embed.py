@@ -47,13 +47,18 @@ _model = {}
 
 def folder():
     """Where the model files live (next to the catalog, not in plots/, which a plot run clears)."""
-    base = Path(getattr(settings, "CATALOG_DIR", "") or settings.BASE_DIR / "db" / "catalog")
+    base = Path(
+        getattr(settings, "CATALOG_DIR", "") or settings.BASE_DIR / "db" / "catalog"
+    )
     return base / "models" / "bge-m3"
 
 
 def ready():
     """Whether the model files are all here."""
-    return all((folder() / name).exists() and (folder() / name).stat().st_size == size for name, size in FILES.items())
+    return all(
+        (folder() / name).exists() and (folder() / name).stat().st_size == size
+        for name, size in FILES.items()
+    )
 
 
 def download():
@@ -63,12 +68,15 @@ def download():
 
 def download_files(repo, files, target):
     """Fetch {name: size} from repo into target, resuming .part files; a short summary."""
-    import shutil  # noqa: PLC0415
+    import shutil
 
-    import requests  # noqa: PLC0415
+    import requests
 
     def done():
-        return all((target / name).exists() and (target / name).stat().st_size == size for name, size in files.items())
+        return all(
+            (target / name).exists() and (target / name).stat().st_size == size
+            for name, size in files.items()
+        )
 
     target.mkdir(parents=True, exist_ok=True)
     if done():
@@ -83,9 +91,11 @@ def download_files(repo, files, target):
         part = target / (name + ".part")
         have = part.stat().st_size if part.exists() else 0
         headers = {"Range": f"bytes={have}-"} if have else {}
-        with requests.get(repo + name, stream=True, timeout=60, headers=headers) as response:
+        with requests.get(
+            repo + name, stream=True, timeout=60, headers=headers
+        ) as response:
             response.raise_for_status()
-            mode = "ab" if have and response.status_code == 206 else "wb"  # noqa: PLR2004
+            mode = "ab" if have and response.status_code == 206 else "wb"
             with part.open(mode) as out:
                 for chunk in response.iter_content(1 << 20):
                     out.write(chunk)
@@ -140,7 +150,9 @@ class Tokenizer:
             end = start
         ids.reverse()
         # Unknown characters next to each other become one unknown token
-        return [i for n, i in enumerate(ids) if not (i == UNK and n and ids[n - 1] == UNK)]
+        return [
+            i for n, i in enumerate(ids) if not (i == UNK and n and ids[n - 1] == UNK)
+        ]
 
     def encode(self, text, limit=MAX_TOKENS):
         text = unicodedata.normalize("NFKC", text)
@@ -159,7 +171,11 @@ class _Storage:
         self.key, self.dtype = key, dtype
 
 
-_DTYPES = {"FloatStorage": np.float32, "LongStorage": np.int64, "HalfStorage": np.float16}
+_DTYPES = {
+    "FloatStorage": np.float32,
+    "LongStorage": np.int64,
+    "HalfStorage": np.float16,
+}
 
 
 def _rebuild(storage, offset, size, stride, *_rest):
@@ -170,7 +186,10 @@ class _StateDict(pickle.Unpickler):
     """Reads a torch state dict's pickle, knowing nothing else: no code from the file runs."""
 
     def find_class(self, module, name):
-        if (module, name) in {("torch._utils", "_rebuild_tensor_v2"), ("torch._utils", "_rebuild_tensor")}:
+        if (module, name) in {
+            ("torch._utils", "_rebuild_tensor_v2"),
+            ("torch._utils", "_rebuild_tensor"),
+        }:
             return _rebuild
         if module == "torch" and name in _DTYPES:
             return name
@@ -202,7 +221,10 @@ def _tensors(path):
                 raw.seek(info.header_offset)
                 head = raw.read(30)
                 name_len, extra_len = struct.unpack("<HH", head[26:30])
-                places[info.filename.rsplit("/", 1)[1]] = (info.header_offset + 30 + name_len + extra_len, info.file_size)
+                places[info.filename.rsplit("/", 1)[1]] = (
+                    info.header_offset + 30 + name_len + extra_len,
+                    info.file_size,
+                )
     data = np.memmap(path, dtype=np.uint8, mode="r")
     out = {}
     for name, (_tag, storage, offset, size, stride) in state.items():
@@ -237,7 +259,10 @@ class Encoder:
         self.words = t["embeddings.word_embeddings.weight"]
         self.positions = t["embeddings.position_embeddings.weight"]
         self.types = np.array(t["embeddings.token_type_embeddings.weight"][0])
-        self.norm = (np.array(t["embeddings.LayerNorm.weight"]), np.array(t["embeddings.LayerNorm.bias"]))
+        self.norm = (
+            np.array(t["embeddings.LayerNorm.weight"]),
+            np.array(t["embeddings.LayerNorm.bias"]),
+        )
         self.layers = []
         index = 0
         while f"encoder.layer.{index}.attention.self.query.weight" in t:
@@ -245,7 +270,11 @@ class Encoder:
             # Weights stay memory-mapped (x @ w.T reads them in place); the small biases are copied
             self.layers.append(
                 {
-                    name: (t[p + key] if key.endswith("weight") and "LayerNorm" not in key else np.array(t[p + key]))
+                    name: (
+                        t[p + key]
+                        if key.endswith("weight") and "LayerNorm" not in key
+                        else np.array(t[p + key])
+                    )
                     for name, key in (
                         ("q", "attention.self.query.weight"),
                         ("qb", "attention.self.query.bias"),
@@ -273,7 +302,11 @@ class Encoder:
         ids = np.array(self.tokenizer.encode(text), dtype=np.int64)
         length = len(ids)
         # RoBERTa counts positions from the padding id + 1
-        x = self.words[ids].astype(np.float32) + self.positions[PAD + 1 : PAD + 1 + length] + self.types
+        x = (
+            self.words[ids].astype(np.float32)
+            + self.positions[PAD + 1 : PAD + 1 + length]
+            + self.types
+        )
         x = _norm(x, *self.norm)
         size = x.shape[-1]
         head = size // HEADS
@@ -286,7 +319,11 @@ class Encoder:
             scores /= scores.sum(-1, keepdims=True)
             context = (scores @ v).transpose(1, 0, 2).reshape(length, size)
             x = _norm(x + context @ w["o"].T + w["ob"], w["n1"], w["n1b"])
-            x = _norm(x + _gelu(x @ w["i"].T + w["ib"]) @ w["f"].T + w["fb"], w["n2"], w["n2b"])
+            x = _norm(
+                x + _gelu(x @ w["i"].T + w["ib"]) @ w["f"].T + w["fb"],
+                w["n2"],
+                w["n2b"],
+            )
         first = x[0]
         return first / np.linalg.norm(first)
 

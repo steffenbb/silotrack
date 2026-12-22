@@ -37,7 +37,10 @@ def validate_apprise_url(url):
     parsed = urlsplit(url)
     scheme = (parsed.scheme or "").lower()
     base_scheme = scheme.split("+", 1)[0]
-    if scheme in DISALLOWED_APPRISE_SCHEMES or base_scheme in DISALLOWED_APPRISE_SCHEMES:
+    if (
+        scheme in DISALLOWED_APPRISE_SCHEMES
+        or base_scheme in DISALLOWED_APPRISE_SCHEMES
+    ):
         msg = _("URL scheme '%(scheme)s' is not allowed.") % {"scheme": scheme}
         raise ValidationError(msg)
 
@@ -49,7 +52,9 @@ def validate_apprise_url(url):
         return
 
     if host == "localhost" or host.endswith((".localhost", ".local", ".internal")):
-        msg = _("'%(url)s' targets a disallowed local or private address.") % {"url": url}
+        msg = _("'%(url)s' targets a disallowed local or private address.") % {
+            "url": url
+        }
         raise ValidationError(msg)
 
     try:
@@ -59,7 +64,9 @@ def validate_apprise_url(url):
 
     if ip is not None:
         if _is_private_or_reserved_ip(ip):
-            msg = _("'%(url)s' targets a disallowed local or private address.") % {"url": url}
+            msg = _("'%(url)s' targets a disallowed local or private address.") % {
+                "url": url
+            }
             raise ValidationError(msg)
         return
 

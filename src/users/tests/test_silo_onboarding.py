@@ -3,7 +3,7 @@ from unittest.mock import MagicMock, patch
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.test import TestCase, override_settings
+from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -21,7 +21,7 @@ def response(status, payload=None):
     """Build a fake requests response."""
     fake = MagicMock()
     fake.status_code = status
-    fake.ok = 200 <= status < 300  # noqa: PLR2004
+    fake.ok = 200 <= status < 300
     fake.content = b"{}"
     fake.json.return_value = payload or {}
     return fake
@@ -74,7 +74,7 @@ class FakeSilo:
             return response(200, {"items": self.keys})
         if path in ("/requests/status", "/notifications/unread-count"):
             return response(self.scope_status, {})
-        if path.startswith("/ebooks/") and 403 in (  # noqa: PLR2004
+        if path.startswith("/ebooks/") and 403 in (
             self.scope_status,
             self.ebook_status,
         ):
@@ -123,7 +123,9 @@ class SetUpTests(DanishTestCase):
         """Create the admin and a fake Silo."""
         cache.clear()
         self.admin = get_user_model().objects.create_user(
-            username="boss", password="x", is_staff=True,  # noqa: S106
+            username="boss",
+            password="x",
+            is_staff=True,
         )
         self.silo = FakeSilo()
         for target in ("integrations.silo_onboard", "integrations.silo"):
@@ -219,7 +221,9 @@ class SetUpTests(DanishTestCase):
 
     def test_connected_user_only_gets_a_link(self, import_task):
         """Someone already connected with a working key is left as they are."""
-        user = get_user_model().objects.create_user(username="other-name", password="mine")  # noqa: S106
+        user = get_user_model().objects.create_user(
+            username="other-name", password="mine"
+        )
         user.silo_api_key = helpers.encrypt("sa_old")
         user.silo_profile_id = PROFILE
         user.save()
@@ -236,7 +240,7 @@ class SetUpTests(DanishTestCase):
 
     def test_unconnected_account_is_connected_without_new_password(self, import_task):
         """An account with the same username is connected; its password stays."""
-        user = get_user_model().objects.create_user(username="Newbie", password="mine")  # noqa: S106
+        user = get_user_model().objects.create_user(username="Newbie", password="mine")
 
         with self.captureOnCommitCallbacks(execute=True):
             result = silo_onboarding.set_up(self.admin, "newbie", "secret-pass")
@@ -251,7 +255,10 @@ class SetUpTests(DanishTestCase):
     def test_password_is_not_kept_when_not_shown(self, _import_task):
         """With show_password off, no password is stored for the page."""
         result = silo_onboarding.set_up(
-            self.admin, "newbie", "secret-pass", show_password=False,
+            self.admin,
+            "newbie",
+            "secret-pass",
+            show_password=False,
         )
         self.assertEqual(result.onboarding.password, "")
 
@@ -262,7 +269,9 @@ class WelcomePageTests(DanishTestCase):
     def setUp(self):
         """Create a user and a working link."""
         super().setUp()
-        self.user = get_user_model().objects.create_user(username="newbie", password="x")  # noqa: S106
+        self.user = get_user_model().objects.create_user(
+            username="newbie", password="x"
+        )
         self.onboarding = SiloOnboarding.objects.create(
             token="tok123",
             user=self.user,
@@ -301,7 +310,9 @@ class WelcomePageTests(DanishTestCase):
 
     def test_english_browser_gets_english(self):
         """A browser that doesn't ask for Danish gets the page in English."""
-        page = self.client.get(reverse("silo_welcome", args=["tok123"]), HTTP_ACCEPT_LANGUAGE="en-GB")
+        page = self.client.get(
+            reverse("silo_welcome", args=["tok123"]), HTTP_ACCEPT_LANGUAGE="en-GB"
+        )
 
         self.assertContains(page, "Welcome to Silo")
         self.assertContains(page, "Your login details")
@@ -358,7 +369,7 @@ class ProfilesAndBulkTests(DanishTestCase):
     def setUp(self):
         """Create the admin and a fake Silo."""
         cache.clear()
-        self.admin = get_user_model().objects.create_user(username="boss", password="x")  # noqa: S106
+        self.admin = get_user_model().objects.create_user(username="boss", password="x")
         self.silo = FakeSilo()
         for target in ("integrations.silo_onboard", "integrations.silo"):
             patcher = patch(f"{target}.requests.request", side_effect=self.silo)
@@ -368,7 +379,10 @@ class ProfilesAndBulkTests(DanishTestCase):
     def test_other_profiles_get_their_own_accounts(self, _import_task):
         """With profiles on, the kid profile gets an account bound to it."""
         result = silo_onboarding.set_up(
-            self.admin, "newbie", "secret-pass", profiles=True,
+            self.admin,
+            "newbie",
+            "secret-pass",
+            profiles=True,
         )
 
         kid = get_user_model().objects.get(silo_profile_id="kid")
@@ -387,7 +401,9 @@ class ProfilesAndBulkTests(DanishTestCase):
     def test_without_profiles_only_the_main_profile(self, _import_task):
         """By default only the main profile is set up."""
         silo_onboarding.set_up(self.admin, "newbie", "secret-pass")
-        self.assertFalse(get_user_model().objects.filter(silo_profile_id="kid").exists())
+        self.assertFalse(
+            get_user_model().objects.filter(silo_profile_id="kid").exists()
+        )
 
     def test_parse_bulk(self, _import_task):
         """Lines of 'username password'; blank or one-word lines are skipped."""
@@ -412,7 +428,9 @@ class ProfilesAndBulkTests(DanishTestCase):
     def test_share_message_has_link(self, _import_task):
         """The ready-to-send message contains the link."""
         result = silo_onboarding.set_up(self.admin, "newbie", "secret-pass")
-        message = silo_onboarding.share_message(result.onboarding, "https://x/velkommen/t")
+        message = silo_onboarding.share_message(
+            result.onboarding, "https://x/velkommen/t"
+        )
         self.assertIn("https://x/velkommen/t", message)
         self.assertIn("Silo", message)
 
@@ -430,7 +448,8 @@ class SiloPasswordLoginTests(DanishTestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
         self.user = get_user_model().objects.create_user(
-            username="newbie", password="old-pass",  # noqa: S106
+            username="newbie",
+            password="old-pass",
         )
         self.user.silo_username = "newbie"
         self.user.silo_profile_id = PROFILE
@@ -492,7 +511,9 @@ class SiloPasswordLoginTests(DanishTestCase):
 
         counts = silo_onboarding.renew_keys_lacking_scopes()
 
-        self.assertEqual(counts, {"renewed": 1, "current": 0, "waiting": 1, "failed": 0})
+        self.assertEqual(
+            counts, {"renewed": 1, "current": 0, "waiting": 1, "failed": 0}
+        )
         self.user.refresh_from_db()
         self.assertEqual(helpers.decrypt(self.user.silo_api_key), "sa_new_key")
 
@@ -500,7 +521,9 @@ class SiloPasswordLoginTests(DanishTestCase):
         """Working keys with every scope make no Silo sign-in."""
         silo_onboarding.remember_password(self.user, "new-silo-pass")
         counts = silo_onboarding.renew_keys_lacking_scopes()
-        self.assertEqual(counts, {"renewed": 0, "current": 0, "waiting": 0, "failed": 0})
+        self.assertEqual(
+            counts, {"renewed": 0, "current": 0, "waiting": 0, "failed": 0}
+        )
         self.assertFalse([c for c in self.silo.calls if c[1] == "/auth/login"])
 
     def test_no_endless_renewal_without_an_ebook_scope(self):
@@ -569,7 +592,7 @@ class GettingStartedPageTests(DanishTestCase):
     @override_settings(SILO_JELLYFIN_URL="")
     def test_shows_own_jellyfin_details(self):
         """A user set up from Silo sees their Jellyfin server address."""
-        user = get_user_model().objects.create_user(username="newbie", password="x")  # noqa: S106
+        user = get_user_model().objects.create_user(username="newbie", password="x")
         SiloOnboarding.objects.create(
             token="t1",
             user=user,
@@ -587,7 +610,7 @@ class GettingStartedPageTests(DanishTestCase):
 
     def test_without_setup_shows_general_steps(self):
         """Without stored details it explains where to find them."""
-        user = get_user_model().objects.create_user(username="other", password="x")  # noqa: S106
+        user = get_user_model().objects.create_user(username="other", password="x")
         self.client.force_login(user)
 
         page = self.client.get(reverse("getting_started"))
@@ -603,14 +626,17 @@ class AdminPageTests(DanishTestCase):
 
     def setUp(self):
         """A staff user, a fake Silo and a request factory."""
-        from django.contrib.messages.storage.fallback import (  # noqa: PLC0415
+        from django.contrib.messages.storage.fallback import (
             FallbackStorage,
         )
-        from django.test import RequestFactory  # noqa: PLC0415
+        from django.test import RequestFactory
 
         cache.clear()
         self.admin = get_user_model().objects.create_user(
-            username="boss", password="x", is_staff=True, is_superuser=True,  # noqa: S106
+            username="boss",
+            password="x",
+            is_staff=True,
+            is_superuser=True,
         )
         self.silo = FakeSilo()
         for target in ("integrations.silo_onboard", "integrations.silo"):
@@ -624,14 +650,14 @@ class AdminPageTests(DanishTestCase):
             request = self.factory.post("/admin/velkomst/", data)
             request.user = self.admin
             request.session = self.client.session
-            request._messages = self.storage(request)  # noqa: SLF001
+            request._messages = self.storage(request)
             return request
 
         self.post = post
 
     def test_bulk_setup_lists_links_and_errors(self, _import_task):
         """Each line is set up; a wrong login shows its error, not a link."""
-        from app.admin_onboarding import onboarding_view  # noqa: PLC0415
+        from app.admin_onboarding import onboarding_view
 
         # The admin site's URLs are only routed when ADMIN_ENABLED is set
         with patch("app.admin_onboarding.admin.site.each_context", return_value={}):
@@ -654,12 +680,12 @@ class AdminPageTests(DanishTestCase):
 
     def test_snapshot_reads_without_writing(self, _import_task):
         """The snapshot only reads from Silo."""
-        from app import admin_onboarding  # noqa: PLC0415
+        from app import admin_onboarding
 
         link = silo_onboarding.set_up(self.admin, "newbie", "secret-pass").onboarding
         self.silo.calls.clear()
 
-        admin_onboarding._take_snapshot(  # noqa: SLF001
+        admin_onboarding._take_snapshot(
             self.post({"action": "snapshot", "onboarding_id": link.id}),
         )
 
@@ -680,7 +706,7 @@ class BackgroundPresetTests(DanishTestCase):
     def setUp(self):
         """A fake Silo that also answers the preset's pages."""
         cache.clear()
-        self.admin = get_user_model().objects.create_user(username="boss", password="x")  # noqa: S106
+        self.admin = get_user_model().objects.create_user(username="boss", password="x")
         self.silo = FakeSilo()
         for target in ("integrations.silo_onboard", "integrations.silo"):
             patcher = patch(f"{target}.requests.request", side_effect=self.silo)
@@ -702,10 +728,12 @@ class BackgroundPresetTests(DanishTestCase):
 
     def test_job_applies_and_reports(self, _import):
         """The job signs in, writes the pages and keeps a result for the admin."""
-        from integrations import tasks  # noqa: PLC0415
+        from integrations import tasks
 
         result = tasks.silo_apply_preset(
-            "newbie", helpers.encrypt("secret-pass"), [PROFILE],
+            "newbie",
+            helpers.encrypt("secret-pass"),
+            [PROFILE],
         )
 
         self.assertEqual(result, "done")
@@ -716,10 +744,13 @@ class BackgroundPresetTests(DanishTestCase):
 
     def test_rows_are_named_in_the_users_language(self, _import):
         """A profile whose SiloTrack user uses English gets English rows."""
-        from integrations import tasks  # noqa: PLC0415
+        from integrations import tasks
 
         get_user_model().objects.create_user(
-            username="newbie", password="x", silo_profile_id=PROFILE, language="en",  # noqa: S106
+            username="newbie",
+            password="x",
+            silo_profile_id=PROFILE,
+            language="en",
         )
         tasks.silo_apply_preset("newbie", helpers.encrypt("secret-pass"), [PROFILE])
 
@@ -734,7 +765,7 @@ class BackgroundPresetTests(DanishTestCase):
 
     def test_job_reports_a_refused_login(self, _import):
         """A login Silo refuses is reported, not raised."""
-        from integrations import tasks  # noqa: PLC0415
+        from integrations import tasks
 
         tasks.silo_apply_preset("newbie", helpers.encrypt("wrong"), None)
 
@@ -755,7 +786,9 @@ class HouseholdTests(DanishTestCase):
             patcher = patch(f"{target}.requests.request", side_effect=self.silo)
             patcher.start()
             self.addCleanup(patcher.stop)
-        self.user = get_user_model().objects.create_user(username="newbie", password="secret-pass")  # noqa: S106
+        self.user = get_user_model().objects.create_user(
+            username="newbie", password="secret-pass"
+        )
         self.user.silo_username = "newbie"
         self.user.silo_profile_id = PROFILE
         self.user.silo_api_key = helpers.encrypt("sa_old")
@@ -777,10 +810,14 @@ class HouseholdTests(DanishTestCase):
 
         # A second time recognises the account instead of making another
         accounts, _notes = silo_onboarding.add_household(self.user, "secret-pass")
-        self.assertEqual(accounts, [{"username": "newbie-kid", "profile": "Kid", "created": False}])
+        self.assertEqual(
+            accounts, [{"username": "newbie-kid", "profile": "Kid", "created": False}]
+        )
 
     def test_wrong_password(self, _preset, _import):
         """A wrong Silo password makes nothing."""
         with self.assertRaises(silo_onboarding.SetupError):
             silo_onboarding.add_household(self.user, "wrong")
-        self.assertFalse(get_user_model().objects.filter(silo_profile_id="kid").exists())
+        self.assertFalse(
+            get_user_model().objects.filter(silo_profile_id="kid").exists()
+        )

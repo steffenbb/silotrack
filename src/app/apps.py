@@ -9,9 +9,9 @@ class AppConfig(AppConfig):
 
     def ready(self):
         """Import signals when the app is ready."""
-        import app.signals  # noqa: F401, PLC0415
-        import app.upcoming  # noqa: F401, PLC0415  (clears Home's cached calendar)
-        from app import admin_tidy, stats_cache  # noqa: PLC0415
+        import app.signals
+        import app.upcoming  # noqa: F401  (clears Home's cached calendar)
+        from app import admin_tidy, stats_cache
 
         stats_cache.connect()
 

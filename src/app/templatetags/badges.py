@@ -8,7 +8,7 @@ register = template.Library()
 @register.simple_tag(takes_context=True)
 def friend_requests_badge(context):
     """Unanswered friend requests: one cheap count in the database."""
-    from friends import services  # noqa: PLC0415
+    from friends import services
 
     return services.requests_badge_html(context["request"].user)
 
@@ -16,7 +16,7 @@ def friend_requests_badge(context):
 @register.simple_tag(takes_context=True)
 def silo_unread_badge(context):
     """Unread Silo messages if already known, else None (fetched after load)."""
-    from integrations import silo_notifications as notes  # noqa: PLC0415
+    from integrations import silo_notifications as notes
 
     count = notes.cached_unread_count(context["request"].user)
     if count is None:

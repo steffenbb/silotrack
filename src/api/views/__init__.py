@@ -1,4 +1,4 @@
-from .backup import BackupView  # noqa: F401
+from .backup import BackupView
 from .calendar import (
     CalendarUpdateView,
     CalendarView,

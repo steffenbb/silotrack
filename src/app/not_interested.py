@@ -21,14 +21,16 @@ def keys(user):
     found = getattr(user, "_not_interested_keys", None)
     if found is None:
         found = set(
-            NotInterested.objects.filter(user=user).values_list("media_type", "tmdb_id"),
+            NotInterested.objects.filter(user=user).values_list(
+                "media_type", "tmdb_id"
+            ),
         )
-        user._not_interested_keys = found  # noqa: SLF001
+        user._not_interested_keys = found
     return found
 
 
 def _silo_content_id(user, media_type, tmdb_id):
-    from integrations import silo, silo_catalog, silo_lists  # noqa: PLC0415
+    from integrations import silo, silo_catalog, silo_lists
 
     title = silo_catalog.find(user, media_type, tmdb_id)
     if title:
@@ -44,7 +46,7 @@ def _silo_content_id(user, media_type, tmdb_id):
 
 def push_to_silo(user, media_type, tmdb_id, *, marked):
     """Set or clear Silo's mark; quietly does nothing without Silo."""
-    from integrations import silo  # noqa: PLC0415
+    from integrations import silo
 
     client = silo.client_for(user)
     if client is None:
@@ -78,7 +80,7 @@ def mark(user, media_type, tmdb_id, title="", image=""):
     except IntegrityError:
         return
     keys(user).add((media_type, str(tmdb_id)))
-    from app import taste_model, tasks  # noqa: PLC0415
+    from app import tasks, taste_model
 
     taste_model.forget_taste(user)
 
@@ -94,7 +96,7 @@ def unmark(user, media_type, tmdb_id):
     ).delete()
     keys(user).discard((media_type, str(tmdb_id)))
     if deleted:
-        from app import taste_model, tasks  # noqa: PLC0415
+        from app import tasks, taste_model
 
         taste_model.forget_taste(user)
         tasks.not_interested_to_silo.delay(user.id, media_type, str(tmdb_id), False)
@@ -102,7 +104,7 @@ def unmark(user, media_type, tmdb_id):
 
 def pull_from_silo(user):
     """Add the marks made in Silo; return how many were new."""
-    from integrations import silo  # noqa: PLC0415
+    from integrations import silo
 
     client = silo.client_for(user)
     if client is None:

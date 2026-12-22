@@ -44,7 +44,7 @@ def calendar(request):
         month, year = current_date.month, current_date.year
 
     # Calculate navigation dates
-    is_december = month == 12  # noqa: PLR2004
+    is_december = month == 12
     is_january = month == 1
 
     prev_month = 12 if is_january else month - 1

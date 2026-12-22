@@ -31,7 +31,9 @@ _GENRE_NOT = "t.idx NOT IN (SELECT idx FROM c.title_genres WHERE key IN ({}))"
 _KEYWORDS = "list_has_any(list_transform(t.keywords, lambda x: lower(x)), [{}])"
 
 # Wrestling shows' plots read as drama, survival and action: never a mood's title
-NOT_WRESTLING = "NOT regexp_matches(coalesce(t.title, ''), '^(WWE|AEW|NXT|IMPACT!)|Wrestl', 'i')"
+NOT_WRESTLING = (
+    "NOT regexp_matches(coalesce(t.title, ''), '^(WWE|AEW|NXT|IMPACT!)|Wrestl', 'i')"
+)
 
 # key: label on the chip, the description the plots are compared with, how
 # far above average a plot must be (z), and the rule used without vectors
@@ -42,7 +44,8 @@ TAGS = {
         "gentle, comforting and kind.",
         "z": 2.0,
         "fallback": _GENRE_IN.format("'comedy', 'family', 'romance'")
-        + " AND " + _GENRE_NOT.format("'horror', 'thriller', 'crime', 'war'"),
+        + " AND "
+        + _GENRE_NOT.format("'horror', 'thriller', 'crime', 'war'"),
     },
     "feelgood": {
         "label": _("Feel-good"),
@@ -51,7 +54,8 @@ TAGS = {
         "heart and a happy ending.",
         "z": 2.0,
         "fallback": _GENRE_IN.format("'comedy', 'romance', 'music'")
-        + " AND " + _GENRE_NOT.format("'horror', 'thriller', 'war', 'crime'"),
+        + " AND "
+        + _GENRE_NOT.format("'horror', 'thriller', 'war', 'crime'"),
     },
     "moerk": {
         "label": _("Mørk"),
@@ -72,7 +76,9 @@ TAGS = {
         "text": "Based on a true story: real events and real people, a biography or a historical account.",
         "group": "theme",
         "z": 2.0,
-        "fallback": _KEYWORDS.format("'based on true story', 'biography', 'based on a true story'"),
+        "fallback": _KEYWORDS.format(
+            "'based on true story', 'biography', 'based on a true story'"
+        ),
     },
     "uhygge": {
         "label": _("Uhyggelig"),
@@ -93,7 +99,9 @@ TAGS = {
         "text": "Space travel: astronauts, spaceships, alien planets and life among the stars.",
         "group": "theme",
         "z": 2.0,
-        "fallback": _KEYWORDS.format("'space', 'outer space', 'spacecraft', 'astronaut', 'space travel'"),
+        "fallback": _KEYWORDS.format(
+            "'space', 'outer space', 'spacecraft', 'astronaut', 'space travel'"
+        ),
     },
     "eventyr": {
         "label": _("Eventyr og magi"),
@@ -124,7 +132,9 @@ TAGS = {
         "text": "A sports story about athletes, training, a team, competition and the big match.",
         "group": "theme",
         "z": 2.0,
-        "fallback": _KEYWORDS.format("'sport', 'sports', 'football', 'boxing', 'basketball'"),
+        "fallback": _KEYWORDS.format(
+            "'sport', 'sports', 'football', 'boxing', 'basketball'"
+        ),
     },
     # More moods
     "romantisk": {
@@ -139,7 +149,9 @@ TAGS = {
         "check": "Comedy: made mainly to make you laugh (e.g. The Mask, The Big Lebowski, The Office). Not a drama, crime film or adventure with some jokes.",
         "text": "A hilarious comedy full of jokes, silly situations, awkward misunderstandings and big laughs.",
         "z": 2.0,
-        "fallback": _GENRE_IN.format("'comedy'") + " AND " + _GENRE_NOT.format("'horror', 'war', 'drama'"),
+        "fallback": _GENRE_IN.format("'comedy'")
+        + " AND "
+        + _GENRE_NOT.format("'horror', 'war', 'drama'"),
     },
     "nervepirrende": {
         "label": _("Nervepirrende"),
@@ -152,15 +164,20 @@ TAGS = {
         "label": _("Rørende"),
         "text": "A moving, emotional tearjerker about love, loss, grief, illness and saying goodbye.",
         "z": 2.0,
-        "fallback": _GENRE_IN.format("'drama'") + " AND " + _GENRE_IN.format("'romance', 'family'")
-        + " AND " + _GENRE_NOT.format("'comedy', 'horror', 'thriller'"),
+        "fallback": _GENRE_IN.format("'drama'")
+        + " AND "
+        + _GENRE_IN.format("'romance', 'family'")
+        + " AND "
+        + _GENRE_NOT.format("'comedy', 'horror', 'thriller'"),
     },
     "inspirerende": {
         "label": _("Inspirerende"),
         "check": "Inspiring: a true underdog story of someone overcoming hardship or the odds to reach a dream (e.g. The Pursuit of Happyness, Rocky, Hidden Figures). Not a superhero or action film.",
         "text": "An inspiring story of an underdog who overcomes the odds, follows a dream and never gives up.",
         "z": 2.0,
-        "fallback": _KEYWORDS.format("'underdog', 'inspirational', 'overcoming adversity', 'perseverance'"),
+        "fallback": _KEYWORDS.format(
+            "'underdog', 'inspirational', 'overcoming adversity', 'perseverance'"
+        ),
     },
     "actionfyldt": {
         "label": _("Actionfyldt"),
@@ -173,25 +190,33 @@ TAGS = {
         "check": "Epic: a grand saga with kingdoms or empires, great battles and a story of enormous scale (e.g. The Lord of the Rings, Gladiator, Game of Thrones).",
         "text": "A grand epic saga of kingdoms and empires, great battles, heroes and a fate spanning generations.",
         "z": 2.0,
-        "fallback": _GENRE_IN.format("'adventure'") + " AND " + _GENRE_IN.format("'war', 'history', 'fantasy'"),
+        "fallback": _GENRE_IN.format("'adventure'")
+        + " AND "
+        + _GENRE_IN.format("'war', 'history', 'fantasy'"),
     },
     "gaadefuld": {
         "label": _("Gådefuld"),
         "text": "A mind-bending puzzle full of mysteries, secrets and twists, where nothing is what it seems.",
         "z": 2.0,
-        "fallback": _KEYWORDS.format("'plot twist', 'twist ending', 'mind bending', 'nonlinear timeline', 'secret'"),
+        "fallback": _KEYWORDS.format(
+            "'plot twist', 'twist ending', 'mind bending', 'nonlinear timeline', 'secret'"
+        ),
     },
     "skaev": {
         "label": _("Skæv og finurlig"),
         "text": "A quirky, offbeat and absurd story with eccentric characters, odd humour and surreal moments.",
         "z": 2.0,
-        "fallback": _KEYWORDS.format("'absurd', 'quirky', 'surreal', 'black comedy', 'dark comedy', 'eccentric'"),
+        "fallback": _KEYWORDS.format(
+            "'absurd', 'quirky', 'surreal', 'black comedy', 'dark comedy', 'eccentric'"
+        ),
     },
     "melankolsk": {
         "label": _("Melankolsk"),
         "text": "A quiet, bittersweet and melancholic story about loneliness, longing, memories and lost time.",
         "z": 2.0,
-        "fallback": _KEYWORDS.format("'loneliness', 'melancholy', 'grief', 'regret', 'nostalgia'"),
+        "fallback": _KEYWORDS.format(
+            "'loneliness', 'melancholy', 'grief', 'regret', 'nostalgia'"
+        ),
     },
     "nostalgisk": {
         "label": _("Nostalgisk"),
@@ -199,13 +224,17 @@ TAGS = {
         "text": "A nostalgic look back at childhood and youth in the 1970s, 1980s or 1990s: summers, "
         "friends and first adventures.",
         "z": 2.0,
-        "fallback": _KEYWORDS.format("'nostalgia', '1980s', '1970s', '1990s', 'childhood'"),
+        "fallback": _KEYWORDS.format(
+            "'nostalgia', '1980s', '1970s', '1990s', 'childhood'"
+        ),
     },
     "barsk": {
         "label": _("Barsk og brutal"),
         "text": "A brutal, violent and raw story of revenge, gangs, war or survival with no mercy.",
         "z": 2.0,
-        "fallback": _KEYWORDS.format("'revenge', 'violence', 'brutality', 'gang', 'gore'"),
+        "fallback": _KEYWORDS.format(
+            "'revenge', 'violence', 'brutality', 'gang', 'gore'"
+        ),
     },
     # More themes
     "opvaekst": {
@@ -215,7 +244,9 @@ TAGS = {
         "who you are.",
         "group": "theme",
         "z": 2.0,
-        "fallback": _KEYWORDS.format("'coming of age', 'teenager', 'high school', 'growing up'"),
+        "fallback": _KEYWORDS.format(
+            "'coming of age', 'teenager', 'high school', 'growing up'"
+        ),
     },
     "familieliv": {
         "label": _("Familieliv"),
@@ -223,7 +254,9 @@ TAGS = {
         "text": "A story about family life: parents and children, siblings, marriage, divorce and home.",
         "group": "theme",
         "z": 2.0,
-        "fallback": _KEYWORDS.format("'family relationships', 'parent child relationship', 'siblings', 'marriage'"),
+        "fallback": _KEYWORDS.format(
+            "'family relationships', 'parent child relationship', 'siblings', 'marriage'"
+        ),
     },
     "venskab": {
         "label": _("Venskab"),
@@ -237,7 +270,9 @@ TAGS = {
         "text": "A supernatural story of witches, vampires, curses, psychic powers and the world beyond.",
         "group": "theme",
         "z": 2.0,
-        "fallback": _KEYWORDS.format("'supernatural', 'witch', 'vampire', 'curse', 'psychic'"),
+        "fallback": _KEYWORDS.format(
+            "'supernatural', 'witch', 'vampire', 'curse', 'psychic'"
+        ),
     },
     "fremtid": {
         "label": _("Fremtid og dystopi"),
@@ -245,7 +280,9 @@ TAGS = {
         "text": "A future world: a dystopian society, robots, artificial intelligence or life after the apocalypse.",
         "group": "theme",
         "z": 2.0,
-        "fallback": _KEYWORDS.format("'dystopia', 'post-apocalyptic future', 'artificial intelligence', 'robot', 'future'"),
+        "fallback": _KEYWORDS.format(
+            "'dystopia', 'post-apocalyptic future', 'artificial intelligence', 'robot', 'future'"
+        ),
     },
     "tidsrejser": {
         "label": _("Tidsrejser"),
@@ -291,7 +328,9 @@ TAGS = {
         "text": "Spies and secret agents on undercover missions: espionage, double agents and conspiracies.",
         "group": "theme",
         "z": 2.0,
-        "fallback": _KEYWORDS.format("'spy', 'espionage', 'secret agent', 'cia', 'undercover'"),
+        "fallback": _KEYWORDS.format(
+            "'spy', 'espionage', 'secret agent', 'cia', 'undercover'"
+        ),
     },
     "natur": {
         "label": _("Natur og overlevelse"),
@@ -299,10 +338,17 @@ TAGS = {
         "text": "Survival in the wild: wilderness, mountains, the ocean, a storm and nature's power.",
         "group": "theme",
         "z": 2.0,
-        "fallback": _KEYWORDS.format("'survival', 'wilderness', 'nature', 'mountain', 'ocean'"),
+        "fallback": _KEYWORDS.format(
+            "'survival', 'wilderness', 'nature', 'mountain', 'ocean'"
+        ),
         # The plots alone also find "Survivor Series" (wrestling) and city action films
-        "guard": "(" + _GENRE_IN.format("'adventure', 'documentary', 'drama', 'family', 'animation'") + " OR "
-        + _KEYWORDS.format("'survival', 'wilderness', 'nature', 'mountain', 'ocean', 'jungle', 'arctic'") + ")",
+        "guard": "("
+        + _GENRE_IN.format("'adventure', 'documentary', 'drama', 'family', 'animation'")
+        + " OR "
+        + _KEYWORDS.format(
+            "'survival', 'wilderness', 'nature', 'mountain', 'ocean', 'jungle', 'arctic'"
+        )
+        + ")",
     },
     "mad": {
         "label": _("Mad"),
@@ -342,14 +388,17 @@ TAGS = {
         "with no violence, scary scenes or bad language.",
         "z": 2.0,
         "fallback": _GENRE_IN.format("'family', 'animation'")
-        + " AND " + _GENRE_NOT.format("'horror', 'thriller', 'crime', 'war'"),
+        + " AND "
+        + _GENRE_NOT.format("'horror', 'thriller', 'crime', 'war'"),
     },
     "voksen": {
         "label": _("Kun for voksne"),
         "check": "For adults only: graphic violence, explicit sex, hard drugs or deeply disturbing content are a major part of it (e.g. The Wolf of Wall Street, Requiem for a Dream). Not a family, superhero or PG-13 adventure.",
         "text": "A mature story for adults only, with graphic violence, sex, drugs, abuse or disturbing scenes.",
         "z": 2.0,
-        "fallback": _GENRE_IN.format("'horror', 'war'") + " AND " + _GENRE_NOT.format("'family', 'animation'"),
+        "fallback": _GENRE_IN.format("'horror', 'war'")
+        + " AND "
+        + _GENRE_NOT.format("'family', 'animation'"),
     },
     "magi": {
         "label": _("Magi"),
@@ -363,7 +412,9 @@ TAGS = {
         "text": "Monsters and creatures: zombies, vampires, werewolves, giant beasts or aliens hunting people.",
         "group": "theme",
         "z": 2.0,
-        "fallback": _KEYWORDS.format("'monster', 'zombie', 'vampire', 'werewolf', 'creature'"),
+        "fallback": _KEYWORDS.format(
+            "'monster', 'zombie', 'vampire', 'werewolf', 'creature'"
+        ),
     },
     "overlevelse": {
         "label": _("Overlevelse"),
@@ -371,7 +422,9 @@ TAGS = {
         "text": "A fight to survive: stranded, lost in the wild, at sea or after a disaster, against all odds.",
         "group": "theme",
         "z": 2.0,
-        "fallback": _KEYWORDS.format("'survival', 'stranded', 'shipwreck', 'wilderness'"),
+        "fallback": _KEYWORDS.format(
+            "'survival', 'stranded', 'shipwreck', 'wilderness'"
+        ),
     },
     "katastrofe": {
         "label": _("Katastrofe"),
@@ -379,7 +432,9 @@ TAGS = {
         "text": "A disaster story: earthquakes, floods, storms, volcanoes, a sinking ship or the end of the world.",
         "group": "theme",
         "z": 2.0,
-        "fallback": _KEYWORDS.format("'disaster', 'natural disaster', 'apocalypse', 'earthquake', 'tsunami'"),
+        "fallback": _KEYWORDS.format(
+            "'disaster', 'natural disaster', 'apocalypse', 'earthquake', 'tsunami'"
+        ),
     },
     "haevn": {
         "label": _("Hævn"),
@@ -395,7 +450,9 @@ TAGS = {
         "text": "Politics and power: elections, governments, presidents, ministers, scandals and intrigue.",
         "group": "theme",
         "z": 2.0,
-        "fallback": _KEYWORDS.format("'politics', 'election', 'politician', 'president', 'government'"),
+        "fallback": _KEYWORDS.format(
+            "'politics', 'election', 'politician', 'president', 'government'"
+        ),
     },
     "kunst": {
         "label": _("Kunst"),
@@ -403,7 +460,9 @@ TAGS = {
         "text": "A story about art and artists: painters, writers, actors, dancers and the creative life.",
         "group": "theme",
         "z": 2.0,
-        "fallback": _KEYWORDS.format("'artist', 'painter', 'writer', 'dancer', 'ballet'"),
+        "fallback": _KEYWORDS.format(
+            "'artist', 'painter', 'writer', 'dancer', 'ballet'"
+        ),
     },
     "atmosfaerisk": {
         "label": _("Atmosfærisk"),
@@ -419,7 +478,9 @@ TAGS = {
         "text": "A visually stunning film with breathtaking images, beautiful cinematography, grand landscapes "
         "and spectacular effects.",
         "z": 2.0,
-        "fallback": _KEYWORDS.format("'visually stunning', 'stylized', 'beautiful cinematography'"),
+        "fallback": _KEYWORDS.format(
+            "'visually stunning', 'stylized', 'beautiful cinematography'"
+        ),
     },
     "satirisk": {
         "label": _("Satirisk"),
@@ -427,7 +488,9 @@ TAGS = {
         "text": "A satire and black comedy that mocks politics, the rich, the media and society with sharp, "
         "dark humour.",
         "z": 2.0,
-        "fallback": _KEYWORDS.format("'satire', 'black comedy', 'dark comedy', 'political satire', 'parody'"),
+        "fallback": _KEYWORDS.format(
+            "'satire', 'black comedy', 'dark comedy', 'political satire', 'parody'"
+        ),
     },
     "psykologisk": {
         "label": _("Psykologisk"),
@@ -436,7 +499,9 @@ TAGS = {
         "and what is real and what is not.",
         "group": "theme",
         "z": 2.4,  # the plot alone reaches it too easily (Batman as mafia, Interstellar as aliens)
-        "fallback": _KEYWORDS.format("'psychological thriller', 'mental illness', 'paranoia', 'obsession', 'mind game'"),
+        "fallback": _KEYWORDS.format(
+            "'psychological thriller', 'mental illness', 'paranoia', 'obsession', 'mind game'"
+        ),
     },
     "bander": {
         "label": _("Bander og mafia"),
@@ -445,7 +510,9 @@ TAGS = {
         "and betrayal in the underworld.",
         "group": "theme",
         "z": 2.6,  # the plot alone reaches it too easily (Batman as mafia, Interstellar as aliens)
-        "fallback": _KEYWORDS.format("'mafia', 'gangster', 'organized crime', 'drug cartel', 'gang'"),
+        "fallback": _KEYWORDS.format(
+            "'mafia', 'gangster', 'organized crime', 'drug cartel', 'gang'"
+        ),
     },
     "rumvaesner": {
         "label": _("Rumvæsner"),
@@ -454,7 +521,9 @@ TAGS = {
         "visitors and creatures from outer space.",
         "group": "theme",
         "z": 2.6,  # the plot alone reaches it too easily (Batman as mafia, Interstellar as aliens)
-        "fallback": _KEYWORDS.format("'alien', 'alien invasion', 'extraterrestrial', 'ufo', 'first contact'"),
+        "fallback": _KEYWORDS.format(
+            "'alien', 'alien invasion', 'extraterrestrial', 'ufo', 'first contact'"
+        ),
     },
     # No chip of its own: it widens Opdag's Christmas theme (discover.christmas_where)
     "jul": {
@@ -471,126 +540,493 @@ TAGS = {
 # short of the bar still get it, and titles without a plot vector get tags at all.
 EVIDENCE = {
     "hyggelig": (
-        "heartwarming", "feel-good", "cozy", "cosy", "wholesome", "small town", "touching", "cute", "comfort",
-        "sweet", "charming", "village life",
+        "heartwarming",
+        "feel-good",
+        "cozy",
+        "cosy",
+        "wholesome",
+        "small town",
+        "touching",
+        "cute",
+        "comfort",
+        "sweet",
+        "charming",
+        "village life",
     ),
-    "feelgood": ("feel-good", "feel good", "feel-good movie", "heartwarming", "uplifting", "happy ending", "cheerful"),
-    "moerk": ("dark", "bleak", "disturbing", "neo-noir", "film noir", "film-noir", "gritty", "nihilism", "depressing"),
+    "feelgood": (
+        "feel-good",
+        "feel good",
+        "feel-good movie",
+        "heartwarming",
+        "uplifting",
+        "happy ending",
+        "cheerful",
+    ),
+    "moerk": (
+        "dark",
+        "bleak",
+        "disturbing",
+        "neo-noir",
+        "film noir",
+        "film-noir",
+        "gritty",
+        "nihilism",
+        "depressing",
+    ),
     "tankevaekkende": (
-        "thought-provoking", "philosophical", "social commentary", "intelligent", "existentialism", "philosophy",
-        "moral dilemma", "ethics", "identity", "meaning of life",
+        "thought-provoking",
+        "philosophical",
+        "social commentary",
+        "intelligent",
+        "existentialism",
+        "philosophy",
+        "moral dilemma",
+        "ethics",
+        "identity",
+        "meaning of life",
     ),
     "sandhistorie": (
-        "based on true story", "based on a true story", "true story", "biography", "biographical", "biopic",
+        "based on true story",
+        "based on a true story",
+        "true story",
+        "biography",
+        "biographical",
+        "biopic",
         "based on real events",
     ),
-    "uhygge": ("horror", "creepy", "scary", "haunted house", "ghosts", "slasher", "possession", "trakt:horror"),
-    "krimi": (
-        "detective", "murder investigation", "serial killer", "police investigation", "whodunit", "murder mystery",
-        "police detective", "private detective", "investigation", "cold case", "nordic noir", "police procedural",
+    "uhygge": (
+        "horror",
+        "creepy",
+        "scary",
+        "haunted house",
+        "ghosts",
+        "slasher",
+        "possession",
+        "trakt:horror",
     ),
-    "rummet": ("space", "outer space", "spacecraft", "astronaut", "space travel", "spaceship", "space opera"),
-    "eventyr": ("fantasy world", "quest", "fairy tale", "sword and sorcery", "mythology"),
-    "dyr": ("dog", "cat", "horse", "animal", "wildlife", "talking animals", "animals", "anthropomorphism"),
-    "musik": ("musical", "music", "musician", "singer", "rock and roll", "concert", "trakt:musical"),
+    "krimi": (
+        "detective",
+        "murder investigation",
+        "serial killer",
+        "police investigation",
+        "whodunit",
+        "murder mystery",
+        "police detective",
+        "private detective",
+        "investigation",
+        "cold case",
+        "nordic noir",
+        "police procedural",
+    ),
+    "rummet": (
+        "space",
+        "outer space",
+        "spacecraft",
+        "astronaut",
+        "space travel",
+        "spaceship",
+        "space opera",
+    ),
+    "eventyr": (
+        "fantasy world",
+        "quest",
+        "fairy tale",
+        "sword and sorcery",
+        "mythology",
+    ),
+    "dyr": (
+        "dog",
+        "cat",
+        "horse",
+        "animal",
+        "wildlife",
+        "talking animals",
+        "animals",
+        "anthropomorphism",
+    ),
+    "musik": (
+        "musical",
+        "music",
+        "musician",
+        "singer",
+        "rock and roll",
+        "concert",
+        "trakt:musical",
+    ),
     "sport": (
-        "sport", "sports", "football", "boxing", "basketball", "baseball", "soccer", "olympics", "trakt:sports",
+        "sport",
+        "sports",
+        "football",
+        "boxing",
+        "basketball",
+        "baseball",
+        "soccer",
+        "olympics",
+        "trakt:sports",
         "trakt:sporting-event",
     ),
-    "romantisk": ("romance", "romantic comedy", "love story", "romantic", "falling in love", "chick flick"),
-    "sjov": ("funny", "hilarious", "slapstick", "witty", "humorous", "parody", "spoof", "stand-up comedy"),
+    "romantisk": (
+        "romance",
+        "romantic comedy",
+        "love story",
+        "romantic",
+        "falling in love",
+        "chick flick",
+    ),
+    "sjov": (
+        "funny",
+        "hilarious",
+        "slapstick",
+        "witty",
+        "humorous",
+        "parody",
+        "spoof",
+        "stand-up comedy",
+    ),
     "nervepirrende": (
-        "tense", "suspense", "suspenseful", "intense", "edge of your seat", "cat and mouse", "race against time",
-        "hostage", "manhunt", "trakt:suspense",
+        "tense",
+        "suspense",
+        "suspenseful",
+        "intense",
+        "edge of your seat",
+        "cat and mouse",
+        "race against time",
+        "hostage",
+        "manhunt",
+        "trakt:suspense",
     ),
     "roerende": (
-        "emotional", "touching", "tearjerker", "bittersweet", "sad", "moving", "tear jerker", "grief", "terminal illness",
+        "emotional",
+        "touching",
+        "tearjerker",
+        "bittersweet",
+        "sad",
+        "moving",
+        "tear jerker",
+        "grief",
+        "terminal illness",
         "loss of loved one",
     ),
     "inspirerende": (
-        "underdog", "inspirational", "overcoming adversity", "perseverance", "inspiring", "against all odds",
+        "underdog",
+        "inspirational",
+        "overcoming adversity",
+        "perseverance",
+        "inspiring",
+        "against all odds",
     ),
     "actionfyldt": ("action", "car chase", "martial arts", "shootout", "action hero"),
-    "episk": ("epic", "epic battle", "sword and sandal", "grand scale", "epic fantasy", "saga", "war epic"),
+    "episk": (
+        "epic",
+        "epic battle",
+        "sword and sandal",
+        "grand scale",
+        "epic fantasy",
+        "saga",
+        "war epic",
+    ),
     "gaadefuld": (
-        "plot twist", "twist ending", "mind bending", "mindfuck", "nonlinear timeline", "nonlinear", "puzzle",
+        "plot twist",
+        "twist ending",
+        "mind bending",
+        "mindfuck",
+        "nonlinear timeline",
+        "nonlinear",
+        "puzzle",
         "enigmatic",
     ),
-    "skaev": ("absurd", "quirky", "surreal", "black comedy", "dark comedy", "eccentric", "weird", "surrealism"),
-    "melankolsk": ("loneliness", "melancholy", "grief", "regret", "melancholic", "bittersweet", "depressing"),
-    "nostalgisk": ("nostalgia", "nostalgic", "1980s", "1970s", "1990s", "childhood", "childhood memories"),
-    "barsk": ("revenge", "violence", "brutality", "gang", "gore", "violent", "brutal", "gritty", "torture"),
-    "opvaekst": ("coming of age", "teenager", "high school", "growing up", "teen", "teen movie", "adolescence"),
+    "skaev": (
+        "absurd",
+        "quirky",
+        "surreal",
+        "black comedy",
+        "dark comedy",
+        "eccentric",
+        "weird",
+        "surrealism",
+    ),
+    "melankolsk": (
+        "loneliness",
+        "melancholy",
+        "grief",
+        "regret",
+        "melancholic",
+        "bittersweet",
+        "depressing",
+    ),
+    "nostalgisk": (
+        "nostalgia",
+        "nostalgic",
+        "1980s",
+        "1970s",
+        "1990s",
+        "childhood",
+        "childhood memories",
+    ),
+    "barsk": (
+        "revenge",
+        "violence",
+        "brutality",
+        "gang",
+        "gore",
+        "violent",
+        "brutal",
+        "gritty",
+        "torture",
+    ),
+    "opvaekst": (
+        "coming of age",
+        "teenager",
+        "high school",
+        "growing up",
+        "teen",
+        "teen movie",
+        "adolescence",
+    ),
     "familieliv": (
-        "family relationships", "parent child relationship", "siblings", "marriage", "family drama",
-        "father son relationship", "mother daughter relationship", "dysfunctional family",
+        "family relationships",
+        "parent child relationship",
+        "siblings",
+        "marriage",
+        "family drama",
+        "father son relationship",
+        "mother daughter relationship",
+        "dysfunctional family",
     ),
     "venskab": (
-        "friendship", "best friend", "friends", "buddy", "unlikely friendship", "male friendship", "female friendship",
-        "buddy comedy", "childhood friends",
+        "friendship",
+        "best friend",
+        "friends",
+        "buddy",
+        "unlikely friendship",
+        "male friendship",
+        "female friendship",
+        "buddy comedy",
+        "childhood friends",
     ),
     "overnaturligt": (
-        "supernatural", "witch", "vampire", "curse", "psychic", "ghosts", "paranormal", "demon", "supernatural power",
-        "afterlife", "medium",
+        "supernatural",
+        "witch",
+        "vampire",
+        "curse",
+        "psychic",
+        "ghosts",
+        "paranormal",
+        "demon",
+        "supernatural power",
+        "afterlife",
+        "medium",
     ),
     "fremtid": (
-        "dystopia", "post-apocalyptic future", "artificial intelligence", "dystopian",
+        "dystopia",
+        "post-apocalyptic future",
+        "artificial intelligence",
+        "dystopian",
         "cyberpunk",
     ),
-    "tidsrejser": ("time travel", "time loop", "time machine", "time paradox", "time traveler", "alternate timeline"),
-    "superhelte": ("superhero", "superpowers", "based on comic", "marvel", "dc comics", "super power", "trakt:superhero"),
-    "historisk": (
-        "period piece", "historical", "history", "19th century", "18th century", "medieval", "costume drama",
-        "period drama", "historical drama", "historical fiction", "17th century", "16th century", "ancient rome",
+    "tidsrejser": (
+        "time travel",
+        "time loop",
+        "time machine",
+        "time paradox",
+        "time traveler",
+        "alternate timeline",
     ),
-    "krig": ("war", "world war ii", "world war i", "vietnam war", "war film", "trakt:war"),
+    "superhelte": (
+        "superhero",
+        "superpowers",
+        "based on comic",
+        "marvel",
+        "dc comics",
+        "super power",
+        "trakt:superhero",
+    ),
+    "historisk": (
+        "period piece",
+        "historical",
+        "history",
+        "19th century",
+        "18th century",
+        "medieval",
+        "costume drama",
+        "period drama",
+        "historical drama",
+        "historical fiction",
+        "17th century",
+        "16th century",
+        "ancient rome",
+    ),
+    "krig": (
+        "war",
+        "world war ii",
+        "world war i",
+        "vietnam war",
+        "war film",
+        "trakt:war",
+    ),
     "kup": ("heist", "robbery", "bank robbery", "thief", "con artist", "caper"),
     "spioner": ("spy", "espionage", "secret agent", "cia", "mi6", "kgb"),
     "natur": (
-        "survival", "wilderness", "nature", "mountain", "ocean", "nature documentary", "wildlife", "jungle", "arctic",
+        "survival",
+        "wilderness",
+        "nature",
+        "mountain",
+        "ocean",
+        "nature documentary",
+        "wildlife",
+        "jungle",
+        "arctic",
         "national park",
     ),
-    "mad": ("cooking", "chef", "restaurant", "food", "cooking competition", "baking", "cooking show", "cuisine"),
+    "mad": (
+        "cooking",
+        "chef",
+        "restaurant",
+        "food",
+        "cooking competition",
+        "baking",
+        "cooking show",
+        "cuisine",
+    ),
     "rejser": ("road trip", "travel", "road movie", "trakt:road"),
-    "jura": ("courtroom", "lawyer", "trial", "court case", "courtroom drama", "legal drama", "attorney", "legal thriller"),
+    "jura": (
+        "courtroom",
+        "lawyer",
+        "trial",
+        "court case",
+        "courtroom drama",
+        "legal drama",
+        "attorney",
+        "legal thriller",
+    ),
     "hospital": ("hospital", "nurse", "medical drama", "surgeon"),
     "boernevenlig": ("pixar", "family film", "talking animals", "children's film"),
-    "voksen": ("nudity (topless)", "nudity (full frontal)", "sex", "erotic", "drugs", "graphic violence"),
+    "voksen": (
+        "nudity (topless)",
+        "nudity (full frontal)",
+        "sex",
+        "erotic",
+        "drugs",
+        "graphic violence",
+    ),
     "magi": ("magic", "wizard", "witch", "dragon", "sorcery", "magical", "spell"),
-    "monstre": ("monster", "zombie", "vampire", "werewolf", "creature", "zombies", "kaiju"),
-    "overlevelse": ("survival", "stranded", "shipwreck", "wilderness", "survival horror", "post-apocalyptic"),
-    "katastrofe": ("disaster", "natural disaster", "apocalypse", "earthquake", "tsunami", "disaster movie", "trakt:disaster"),
+    "monstre": (
+        "monster",
+        "zombie",
+        "vampire",
+        "werewolf",
+        "creature",
+        "zombies",
+        "kaiju",
+    ),
+    "overlevelse": (
+        "survival",
+        "stranded",
+        "shipwreck",
+        "wilderness",
+        "survival horror",
+        "post-apocalyptic",
+    ),
+    "katastrofe": (
+        "disaster",
+        "natural disaster",
+        "apocalypse",
+        "earthquake",
+        "tsunami",
+        "disaster movie",
+        "trakt:disaster",
+    ),
     "haevn": ("revenge", "vengeance", "revenge plot"),
     "politik": (
-        "politics", "election", "politician", "president", "government", "political", "political thriller",
-        "prime minister", "political corruption", "white house", "parliament",
+        "politics",
+        "election",
+        "politician",
+        "president",
+        "government",
+        "political",
+        "political thriller",
+        "prime minister",
+        "political corruption",
+        "white house",
+        "parliament",
     ),
     "kunst": ("artist", "painter", "dancer", "ballet", "painting"),
     "atmosfaerisk": (
-        "atmospheric", "moody", "dreamlike", "neo-noir", "slow burn", "eerie", "haunting", "melancholic", "hypnotic",
+        "atmospheric",
+        "moody",
+        "dreamlike",
+        "neo-noir",
+        "slow burn",
+        "eerie",
+        "haunting",
+        "melancholic",
+        "hypnotic",
     ),
     "visuel": (
-        "visually stunning", "visually appealing", "stylized", "beautiful cinematography",
-        "beautifully shot", "great visuals",
+        "visually stunning",
+        "visually appealing",
+        "stylized",
+        "beautiful cinematography",
+        "beautifully shot",
+        "great visuals",
     ),
     "satirisk": (
-        "satire", "satirical", "political satire", "parody", "spoof",
-        "social satire", "mockumentary",
+        "satire",
+        "satirical",
+        "political satire",
+        "parody",
+        "spoof",
+        "social satire",
+        "mockumentary",
     ),
     "psykologisk": (
-        "psychological thriller", "psychological", "psychology", "mental illness", "paranoia",
-        "mind game", "split personality", "dissociative identity disorder", "psychopath",
-        "unreliable narrator", "schizophrenia",
+        "psychological thriller",
+        "psychological",
+        "psychology",
+        "mental illness",
+        "paranoia",
+        "mind game",
+        "split personality",
+        "dissociative identity disorder",
+        "psychopath",
+        "unreliable narrator",
+        "schizophrenia",
     ),
     "bander": (
-        "mafia", "gangster", "organized crime", "drug cartel", "gang", "street gang", "mob boss", "yakuza",
-        "triad", "drug lord", "cartel", "crime family", "mobster",
+        "mafia",
+        "gangster",
+        "organized crime",
+        "drug cartel",
+        "gang",
+        "street gang",
+        "mob boss",
+        "yakuza",
+        "triad",
+        "drug lord",
+        "cartel",
+        "crime family",
+        "mobster",
     ),
     "rumvaesner": (
-        "alien", "aliens", "alien invasion", "extraterrestrial", "ufo", "first contact", "alien life-form",
-        "alien contact", "alien abduction",
+        "alien",
+        "aliens",
+        "alien invasion",
+        "extraterrestrial",
+        "ufo",
+        "first contact",
+        "alien life-form",
+        "alien contact",
+        "alien abduction",
     ),
-    "jul": ("christmas", "santa claus", "christmas eve", "christmas party", "trakt:holiday", "xmas", "christmas tree"),
+    "jul": (
+        "christmas",
+        "santa claus",
+        "christmas eve",
+        "christmas party",
+        "trakt:holiday",
+        "xmas",
+        "christmas tree",
+    ),
 }
 
 
@@ -604,9 +1040,13 @@ MOOD_CHIPS = [key for key in CHIPS if TAGS[key].get("group", "mood") == "mood"]
 THEME_CHIPS = [key for key in CHIPS if TAGS[key].get("group") == "theme"]
 BORDER = (1.4, 2.6)  # z of a close call (the catalog keeps tags from 1.4)
 CHECK_VOTES = 300  # titles at least this many have rated get their tags checked
-POPULAR_VOTES = 1000  # ...and on these, also the close calls below the bar (they may be missing)
+POPULAR_VOTES = (
+    1000  # ...and on these, also the close calls below the bar (they may be missing)
+)
 CHECKS_PER_RUN = 2400  # one label per question: under a neuron each (Workers Paid: the queue clears in about a day)
-CHECK_RESERVE = 1200  # neurons of the background share left for new titles' plot vectors
+CHECK_RESERVE = (
+    1200  # neurons of the background share left for new titles' plot vectors
+)
 CHECK_THREADS = 8
 LOCAL_CHECKS_PER_RUN = 15  # ~11 s each on one core: about three minutes an hour
 LOCAL_CHECKS_KEY = "tags-local-checks-{day}"
@@ -615,12 +1055,16 @@ LOCAL_CHECKS_KEY = "tags-local-checks-{day}"
 # (Inferno in Hospital, Lucy in Voksen) at about 15 neurons a question.
 REVIEW_PLACES = 60  # Workers Paid: the larger model looks over more of what Opdag shows
 REVIEWS_PER_RUN = 80
-UNANSWERED_KEY = "tags-check-unanswered-2"  # {"content_id tag": tries without a yes or no}
+UNANSWERED_KEY = (
+    "tags-check-unanswered-2"  # {"content_id tag": tries without a yes or no}
+)
 CHECK_TRIES = 3  # then the label is set aside instead of asked every run
 NOT_ASKED = object()
 # Past the well-known titles: every other title's tags, best known first, on a daily share of
 # the free allowance only (never the month's paid pool), so the rest stays for searches.
-REST_SHARE = 0.35  # of the day's included neurons (10,000: 3,500 a day, about 4,000 labels)
+REST_SHARE = (
+    0.35  # of the day's included neurons (10,000: 3,500 a day, about 4,000 labels)
+)
 REST_FLOOR = 1500  # free neurons always left for searches and the other background work
 REST_PER_RUN = 600  # labels a run, so a day's share spreads over the hours
 REST_SPENT_KEY = "tags-rest-neurons-{day}"
@@ -637,7 +1081,7 @@ BUILT_KEY = "tags-checks-at-last-build"
 
 
 def _folder():
-    from integrations import plots  # noqa: PLC0415
+    from integrations import plots
 
     return plots.folder()
 
@@ -686,15 +1130,18 @@ def _first_round():
 
 
 def _definition_hash():
-    from integrations import workers_ai  # noqa: PLC0415
+    from integrations import workers_ai
 
-    text = json.dumps({k: [t["text"], t["z"]] for k, t in TAGS.items()}, sort_keys=True) + workers_ai.EMBED_MODEL
+    text = (
+        json.dumps({k: [t["text"], t["z"]] for k, t in TAGS.items()}, sort_keys=True)
+        + workers_ai.EMBED_MODEL
+    )
     return hashlib.sha1(text.encode()).hexdigest()[:16]  # noqa: S324 - not for security
 
 
 def ensure_vectors():
     """Have the tags' vectors on file (one small call when the descriptions change); the path or None."""
-    from integrations import workers_ai  # noqa: PLC0415
+    from integrations import workers_ai
 
     path = vectors_file()
     wanted = _definition_hash()
@@ -712,7 +1159,12 @@ def ensure_vectors():
     except workers_ai.Unavailable as error:
         logger.info("Tag vectors not made now: %s", error)
         return path if found else None
-    body = {"hash": wanted, "tags": {k: {"v": v, "z": TAGS[k]["z"]} for k, v in zip(keys, vectors, strict=True)}}
+    body = {
+        "hash": wanted,
+        "tags": {
+            k: {"v": v, "z": TAGS[k]["z"]} for k, v in zip(keys, vectors, strict=True)
+        },
+    }
     _write(path, body)
     return path
 
@@ -749,7 +1201,7 @@ def _save_checks(current, reviewed=None):
 
 def available():
     """Whether the current catalog file has tags."""
-    from integrations import catalog_store  # noqa: PLC0415
+    from integrations import catalog_store
 
     info = catalog_store.info() or {}
     return bool(info.get("plot_tags", info.get("tags")))
@@ -785,45 +1237,80 @@ STRICT_SYSTEM = (
 )
 
 
-def _ask(title, year, overview, keys, chat=None, *, genres=None, strict=True, again=False):
-    from integrations import workers_ai  # noqa: PLC0415
+def _ask(
+    title, year, overview, keys, chat=None, *, genres=None, strict=True, again=False
+):
+    from integrations import workers_ai
 
     chat = chat or workers_ai.chat
-    labels = "\n".join(f"- {k}: {TAGS[k].get('check') or TAGS[k]['text']}" for k in keys)
+    labels = "\n".join(
+        f"- {k}: {TAGS[k].get('check') or TAGS[k]['text']}" for k in keys
+    )
     kind = f"\nGenres: {', '.join(genres)}" if genres else ""
     user = f"Title: {title} ({year or '?'}){kind}\nDescription: {(overview or '')[:900]}\n\nLabels:\n{labels}"
     if again:
         # On well-known titles a small model may list its own genres instead
         shape = ", ".join(f'"{k}": true or false' for k in keys)
-        user += f"\n\nAnswer only these labels, not genres. Reply exactly like {{{shape}}}."
-    answer = chat(STRICT_SYSTEM if strict else SYSTEM, user, max_tokens=20 + 12 * len(keys))
-    match = re.search(r"\{.*\}", answer, re.S)
+        user += (
+            f"\n\nAnswer only these labels, not genres. Reply exactly like {{{shape}}}."
+        )
+    answer = chat(
+        STRICT_SYSTEM if strict else SYSTEM, user, max_tokens=20 + 12 * len(keys)
+    )
+    match = re.search(r"\{.*\}", answer, re.DOTALL)
     try:
         found = json.loads(match.group(0)) if match else None
     except ValueError:
         found = None
     if not isinstance(found, dict):
         if not again:
-            return _ask(title, year, overview, keys, chat, genres=genres, strict=strict, again=True)
+            return _ask(
+                title,
+                year,
+                overview,
+                keys,
+                chat,
+                genres=genres,
+                strict=strict,
+                again=True,
+            )
         _log_unread(title, keys, answer)
         return None
     # The model may spell a label its own way ("atmosfærisk", "Atmospheric" for atmosfaerisk)
     plain = {_plain_key(k): v for k, v in found.items()}
-    result = {k: plain[_plain_key(k)] for k in keys if isinstance(plain.get(_plain_key(k)), bool)}
+    result = {
+        k: plain[_plain_key(k)]
+        for k in keys
+        if isinstance(plain.get(_plain_key(k)), bool)
+    }
     answers = [v for v in found.values() if isinstance(v, bool)]
     if len(keys) == 1 and not result and len(answers) == 1:
         result = {keys[0]: answers[0]}  # one label asked, one answer given
     if not result:
         if not again:
-            return _ask(title, year, overview, keys, chat, genres=genres, strict=strict, again=True)
+            return _ask(
+                title,
+                year,
+                overview,
+                keys,
+                chat,
+                genres=genres,
+                strict=strict,
+                again=True,
+            )
         _log_unread(title, keys, answer)
     return result
 
 
 def _log_unread(title, keys, answer):
     """A few answers with no yes or no go to the log, so a pattern can be seen."""
-    if cache.add(UNREAD_LOGGED_KEY, 0, 10 * 60) or cache.incr(UNREAD_LOGGED_KEY) <= UNREAD_LOG_MAX:
-        logger.info("Tag check: no yes or no for %s %s: %r", title, keys, (answer or "")[:300])
+    if (
+        cache.add(UNREAD_LOGGED_KEY, 0, 10 * 60)
+        or cache.incr(UNREAD_LOGGED_KEY) <= UNREAD_LOG_MAX
+    ):
+        logger.info(
+            "Tag check: no yes or no for %s %s: %r", title, keys, (answer or "")[:300]
+        )
 
 
 UNREAD_LOGGED_KEY = "tags-check-unread-logged"
@@ -846,7 +1333,7 @@ def check_close_calls(limit=CHECKS_PER_RUN):
     calls that fell just below the bar. Cloudflare's model when the day's
     allowance has room, else the small one on this server, a few a run.
     """
-    from integrations import catalog_store  # noqa: PLC0415
+    from integrations import catalog_store
 
     store = catalog_store.get()
     if store is None or not available():
@@ -864,7 +1351,7 @@ RUNNING_KEY = "tags-check-running"
 
 
 def _check_with(store, limit):
-    from integrations import local_llm, workers_ai  # noqa: PLC0415
+    from integrations import local_llm, workers_ai
 
     if workers_ai.background_left() > CHECK_RESERVE:
         # New labels first: second looks are only worth the allowance that is left
@@ -879,7 +1366,7 @@ def _check_with(store, limit):
             return 0
         asked = _check(store, min(limit, LOCAL_CHECKS_PER_RUN), chat)
     if asked:
-        day = LOCAL_CHECKS_KEY.format(day=workers_ai._today())  # noqa: SLF001
+        day = LOCAL_CHECKS_KEY.format(day=workers_ai._today())
         cache.add(day, 0, 2 * 24 * 60 * 60)
         cache.incr(day, asked)
     return asked
@@ -887,14 +1374,14 @@ def _check_with(store, limit):
 
 def rest_spent_today():
     """Neurons the check of the less-known titles used today."""
-    from integrations import workers_ai  # noqa: PLC0415
+    from integrations import workers_ai
 
-    return float(cache.get(REST_SPENT_KEY.format(day=workers_ai._today())) or 0)  # noqa: SLF001
+    return float(cache.get(REST_SPENT_KEY.format(day=workers_ai._today())) or 0)
 
 
 def rest_left():
     """Neurons the check of the less-known titles may still use today (free allowance only)."""
-    from integrations import workers_ai  # noqa: PLC0415
+    from integrations import workers_ai
 
     if not workers_ai.configured() or workers_ai.out_until():
         return 0.0
@@ -906,33 +1393,42 @@ def rest_left():
 
 def _check_rest(store):
     """Once the well-known titles are done: the other titles' tags, within rest_left()."""
-    from integrations import workers_ai  # noqa: PLC0415
+    from integrations import workers_ai
 
     left = rest_left()
     if left < 1:
         return 0
     before = workers_ai.used()
-    asked = _check(store, min(REST_PER_RUN, int(left)), None, votes=0, ceiling=before + left)
+    asked = _check(
+        store, min(REST_PER_RUN, int(left)), None, votes=0, ceiling=before + left
+    )
     spent = max(0.0, workers_ai.used() - before)
-    key = REST_SPENT_KEY.format(day=workers_ai._today())  # noqa: SLF001
+    key = REST_SPENT_KEY.format(day=workers_ai._today())
     cache.set(key, rest_spent_today() + spent, 2 * 24 * 60 * 60)
     if asked:
-        logger.info("Tag check of less-known titles: %s labels for %.0f neurons", asked, spent)
+        logger.info(
+            "Tag check of less-known titles: %s labels for %.0f neurons", asked, spent
+        )
     return asked
 
 
 def sprinting():
-    from django.utils import timezone  # noqa: PLC0415
+    from django.utils import timezone
 
     return timezone.localdate().isoformat() <= SPRINT_DAY
 
 
 def sprint():
     """On SPRINT_DAY: the less-known titles' tags as fast as Cloudflare answers; how many were asked."""
-    from integrations import catalog_store, workers_ai  # noqa: PLC0415
+    from integrations import catalog_store, workers_ai
 
     store = catalog_store.get()
-    if not sprinting() or store is None or not available() or not workers_ai.configured():
+    if (
+        not sprinting()
+        or store is None
+        or not available()
+        or not workers_ai.configured()
+    ):
         return 0
     if not cache.add(RUNNING_KEY, "sprint", 30 * 60):
         return 0
@@ -945,13 +1441,26 @@ def sprint():
             cache.set(RUNNING_KEY, "sprint", 30 * 60)
             before = workers_ai.used()
             asked = _check(
-                store, SPRINT_CHUNK, None, votes=0, ceiling=before + SPRINT_NEURONS - spent,
-                threads=SPRINT_THREADS, rebuild_after=SPRINT_REBUILD_AFTER,
+                store,
+                SPRINT_CHUNK,
+                None,
+                votes=0,
+                ceiling=before + SPRINT_NEURONS - spent,
+                threads=SPRINT_THREADS,
+                rebuild_after=SPRINT_REBUILD_AFTER,
             )
-            cache.set(SPRINT_SPENT_KEY, spent + max(0.0, workers_ai.used() - before), 7 * 24 * 60 * 60)
+            cache.set(
+                SPRINT_SPENT_KEY,
+                spent + max(0.0, workers_ai.used() - before),
+                7 * 24 * 60 * 60,
+            )
             total += asked
-            logger.info("Tag check sprint: %s labels (%s today), %.0f neurons so far", asked, total,
-                        float(cache.get(SPRINT_SPENT_KEY) or 0))
+            logger.info(
+                "Tag check sprint: %s labels (%s today), %.0f neurons so far",
+                asked,
+                total,
+                float(cache.get(SPRINT_SPENT_KEY) or 0),
+            )
             if not asked:
                 break
     finally:
@@ -1003,14 +1512,14 @@ _PICK_SQL = """
 
 def _pick(title, year, overview, genres, chat=None):
     """The tag keys the model picks for a title (at most PICK_MOST)."""
-    from integrations import workers_ai  # noqa: PLC0415
+    from integrations import workers_ai
 
     chat = chat or workers_ai.chat
     shelves = "\n".join(f"- {k}: {TAGS[k]['text']}" for k in TAGS)
     kind = f"\nGenres: {', '.join(genres)}" if genres else ""
     user = f"Title: {title} ({year or '?'}){kind}\nDescription: {(overview or '')[:900]}\n\nShelves:\n{shelves}"
     answer = chat(PICK_SYSTEM, user, max_tokens=60)
-    match = re.search(r"\{.*\}", answer or "", re.S)
+    match = re.search(r"\{.*\}", answer or "", re.DOTALL)
     try:
         found = json.loads(match.group(0)) if match else None
     except ValueError:
@@ -1029,12 +1538,17 @@ def _pick(title, year, overview, genres, chat=None):
 
 def pick_untagged():
     """Titles with no tag: let the model pick shelves, then check each; how many titles were done."""
-    from concurrent.futures import ThreadPoolExecutor  # noqa: PLC0415
+    from concurrent.futures import ThreadPoolExecutor
 
-    from integrations import catalog_store, workers_ai  # noqa: PLC0415
+    from integrations import catalog_store, workers_ai
 
     store = catalog_store.get()
-    if store is None or not available() or not workers_ai.configured() or cache.get(PICK_DONE_KEY):
+    if (
+        store is None
+        or not available()
+        or not workers_ai.configured()
+        or cache.get(PICK_DONE_KEY)
+    ):
         return 0
     if not cache.add(PICK_RUNNING_KEY, "1", 30 * 60):
         return 0
@@ -1047,21 +1561,27 @@ def pick_untagged():
             cache.set(PICK_RUNNING_KEY, "1", 30 * 60)
             found = picks()
             asked_before = current_checks()
-            rows = store.rows(_PICK_SQL, {"votes": PICK_VOTES, "done": list(found), "limit": PICK_CHUNK})
+            rows = store.rows(
+                _PICK_SQL,
+                {"votes": PICK_VOTES, "done": list(found), "limit": PICK_CHUNK},
+            )
             if not rows:
                 cache.set(PICK_DONE_KEY, "1", 7 * 24 * 60 * 60)
                 break
             before = workers_ai.used()
             ceiling = before + PICK_NEURONS - spent
 
-            def one(row):
+            def one(row, ceiling=ceiling, asked_before=asked_before):
                 content_id, title, year, overview, genres = row
                 if workers_ai.used() >= ceiling:
                     return content_id, None
                 try:
                     keys = _pick(title, year, overview, genres)
                     if keys is None:
-                        return content_id, {}  # no usable reply: don't ask about it again
+                        return (
+                            content_id,
+                            {},
+                        )  # no usable reply: don't ask about it again
                     verdicts = {}
                     for key in keys:
                         if key in asked_before.get(content_id, {}):
@@ -1083,15 +1603,24 @@ def pick_untagged():
                 if verdicts is not None:
                     found[content_id] = verdicts
                     done += 1
-            cache.set(PICK_SPENT_KEY, spent + max(0.0, workers_ai.used() - before), 30 * 24 * 60 * 60)
+            cache.set(
+                PICK_SPENT_KEY,
+                spent + max(0.0, workers_ai.used() - before),
+                30 * 24 * 60 * 60,
+            )
             if done:
                 _write(_picks_file(), found)
                 _save_checks(current_checks())
             total += done
             since_build += done
             tagged = sum(1 for cid, v in answers if v and any(v.values()))
-            logger.info("Tag picks: %s titles (%s got a tag), %s so far, %.0f neurons", done, tagged, total,
-                        float(cache.get(PICK_SPENT_KEY) or 0))
+            logger.info(
+                "Tag picks: %s titles (%s got a tag), %s so far, %.0f neurons",
+                done,
+                tagged,
+                total,
+                float(cache.get(PICK_SPENT_KEY) or 0),
+            )
             if since_build >= PICK_REBUILD_EVERY:
                 catalog_store.request_build()
                 since_build = 0
@@ -1122,17 +1651,19 @@ def _known_file():
 
 def _known_spare():
     """Background neurons (the day's and the month's pool) new plot vectors and the Danish texts don't need."""
-    from integrations import danish_plots, workers_ai  # noqa: PLC0415
+    from integrations import danish_plots, workers_ai
 
-    danish_left = max(0.0, danish_plots.DAILY_NEURONS - float(danish_plots.spent_today() or 0))
+    danish_left = max(
+        0.0, danish_plots.DAILY_NEURONS - float(danish_plots.spent_today() or 0)
+    )
     return workers_ai.background_left() - CHECK_RESERVE - danish_left
 
 
 def pick_known(limit=KNOWN_CHUNK, chat=None):
     """Well-known untagged titles: the larger model picks their shelves; how many titles were done."""
-    from concurrent.futures import ThreadPoolExecutor  # noqa: PLC0415
+    from concurrent.futures import ThreadPoolExecutor
 
-    from integrations import catalog_store, workers_ai  # noqa: PLC0415
+    from integrations import catalog_store, workers_ai
 
     store = catalog_store.get()
     if store is None or not available() or not workers_ai.configured():
@@ -1140,11 +1671,17 @@ def pick_known(limit=KNOWN_CHUNK, chat=None):
     if not cache.add(PICK_RUNNING_KEY, "1", 30 * 60):
         return 0
     if chat is None:
+
         def chat(system, user, max_tokens=60):
-            return workers_ai.ask(workers_ai.TEXT_MODEL, system, user, max_tokens, 40, "tag-pick-known")[0]
+            return workers_ai.ask(
+                workers_ai.TEXT_MODEL, system, user, max_tokens, 40, "tag-pick-known"
+            )[0]
+
     try:
         done = _read(_known_file())
-        rows = store.rows(_PICK_SQL, {"votes": KNOWN_VOTES, "done": list(done), "limit": limit})
+        rows = store.rows(
+            _PICK_SQL, {"votes": KNOWN_VOTES, "done": list(done), "limit": limit}
+        )
         found = picks()
         tagged = asked = 0
 
@@ -1178,7 +1715,12 @@ def pick_known(limit=KNOWN_CHUNK, chat=None):
             _save_checks(current_checks())
             cache.delete(COVERAGE_KEY)
         if asked:
-            logger.info("Known-title picks: %s titles, %s got a tag, %s done in all", asked, tagged, len(done))
+            logger.info(
+                "Known-title picks: %s titles, %s got a tag, %s done in all",
+                asked,
+                tagged,
+                len(done),
+            )
         return asked
     finally:
         cache.delete(PICK_RUNNING_KEY)
@@ -1186,20 +1728,30 @@ def pick_known(limit=KNOWN_CHUNK, chat=None):
 
 def known_progress():
     """For the health page: well-known titles the larger model has picked shelves for, and how many got one."""
-    from integrations import catalog_store  # noqa: PLC0415
+    from integrations import catalog_store
 
     done = _read(_known_file())
-    found = {"done": len(done), "tagged": sum(1 for keys in done.values() if keys), "sample": []}
+    found = {
+        "done": len(done),
+        "tagged": sum(1 for keys in done.values() if keys),
+        "sample": [],
+    }
     picked = [cid for cid, keys in done.items() if keys]
     store = catalog_store.get() if picked else None
     if store is not None:
         # A spread over the pass (best-known first), so its picks can be judged by eye
         ids = picked[:: max(1, len(picked) // KNOWN_SAMPLE)][:KNOWN_SAMPLE]
-        titles = dict(store.rows(
-            "SELECT content_id, title FROM c.titles WHERE content_id IN (SELECT unnest(strs($ids)))", {"ids": ids},
-        ))
+        titles = dict(
+            store.rows(
+                "SELECT content_id, title FROM c.titles WHERE content_id IN (SELECT unnest(strs($ids)))",
+                {"ids": ids},
+            )
+        )
         found["sample"] = [
-            {"title": titles.get(cid, cid), "tags": [TAGS[k].get("label", k) for k in done[cid] if k in TAGS]}
+            {
+                "title": titles.get(cid, cid),
+                "tags": [TAGS[k].get("label", k) for k in done[cid] if k in TAGS],
+            }
             for cid in ids
         ]
     return found
@@ -1207,9 +1759,9 @@ def known_progress():
 
 def local_checks_today():
     """Titles the model on this server checked today (health page)."""
-    from integrations import workers_ai  # noqa: PLC0415
+    from integrations import workers_ai
 
-    return cache.get(LOCAL_CHECKS_KEY.format(day=workers_ai._today())) or 0  # noqa: SLF001
+    return cache.get(LOCAL_CHECKS_KEY.format(day=workers_ai._today())) or 0
 
 
 QUEUE_KEY = "tags-check-queue"
@@ -1217,7 +1769,7 @@ QUEUE_KEY = "tags-check-queue"
 
 def queue():
     """For the health page: labels asked one at a time, how many said no, how many wait (cached 30 min)."""
-    from integrations import catalog_store  # noqa: PLC0415
+    from integrations import catalog_store
 
     found = cache.get(QUEUE_KEY)
     if found is not None:
@@ -1228,20 +1780,28 @@ def queue():
     current = current_checks()
     verdicts = [yes for found in current.values() for yes in found.values()]
     waiting = store.rows(
-        f"SELECT count(*) FROM ({_WAITING_SQL.replace('LIMIT $limit', '')})",  # noqa: S608 - our own SQL
+        f"SELECT count(*) FROM ({_WAITING_SQL.replace('LIMIT $limit', '')})",
         _waiting_params(current, 0),
     )[0][0]
-    rest = store.rows(
-        f"SELECT count(*) FROM ({_WAITING_SQL.replace('LIMIT $limit', '')})",  # noqa: S608 - our own SQL
-        _waiting_params(current, 0, votes=0),
-    )[0][0] - waiting
+    rest = (
+        store.rows(
+            f"SELECT count(*) FROM ({_WAITING_SQL.replace('LIMIT $limit', '')})",
+            _waiting_params(current, 0, votes=0),
+        )[0][0]
+        - waiting
+    )
     second = [yes for found in reviews().values() for yes in found.values()]
     found = {
-        "asked": len(verdicts), "no": sum(1 for yes in verdicts if not yes), "waiting": waiting,
-        "rest": max(0, rest), "rest_today": round(rest_spent_today()),
-        "picked": len(picked := picks()), "picked_tagged": sum(1 for v in picked.values() if any(v.values())),
+        "asked": len(verdicts),
+        "no": sum(1 for yes in verdicts if not yes),
+        "waiting": waiting,
+        "rest": max(0, rest),
+        "rest_today": round(rest_spent_today()),
+        "picked": len(picked := picks()),
+        "picked_tagged": sum(1 for v in picked.values() if any(v.values())),
         "pick_neurons": round(float(cache.get(PICK_SPENT_KEY) or 0)),
-        "reviewed": len(second), "overruled": sum(1 for yes in second if not yes),
+        "reviewed": len(second),
+        "overruled": sum(1 for yes in second if not yes),
     }
     cache.set(QUEUE_KEY, found, 30 * 60)
     return found
@@ -1269,7 +1829,7 @@ _COVERAGE_SQL = """
 
 def coverage():
     """For the health page: titles with no tag kept, and why (cached an hour)."""
-    from integrations import catalog_store  # noqa: PLC0415
+    from integrations import catalog_store
 
     found = cache.get(COVERAGE_KEY)
     if found is not None:
@@ -1277,7 +1837,17 @@ def coverage():
     store = catalog_store.get()
     if store is None:
         return None
-    names = ("titles", "untagged", "movies", "series", "known", "some_votes", "few_votes", "no_plot", "all_said_no")
+    names = (
+        "titles",
+        "untagged",
+        "movies",
+        "series",
+        "known",
+        "some_votes",
+        "few_votes",
+        "no_plot",
+        "all_said_no",
+    )
     found = dict(zip(names, store.rows(_COVERAGE_SQL, {})[0], strict=True))
     cache.set(COVERAGE_KEY, found, 60 * 60)
     return found
@@ -1302,11 +1872,22 @@ _WAITING_SQL = """
 
 
 def _waiting_params(current, limit, votes=CHECK_VOTES):
-    unanswered = [key for key, tries in (cache.get(UNANSWERED_KEY) or {}).items() if tries >= CHECK_TRIES]
+    unanswered = [
+        key
+        for key, tries in (cache.get(UNANSWERED_KEY) or {}).items()
+        if tries >= CHECK_TRIES
+    ]
     params = {
-        "votes": votes, "popular": POPULAR_VOTES, "bar": min(t["z"] for t in TAGS.values()),
+        "votes": votes,
+        "popular": POPULAR_VOTES,
+        "bar": min(t["z"] for t in TAGS.values()),
         "keys": list(TAGS),
-        "done": [f"{cid} {tag}" for layer in (current, picks()) for cid, found in layer.items() for tag in found]
+        "done": [
+            f"{cid} {tag}"
+            for layer in (current, picks())
+            for cid, found in layer.items()
+            for tag in found
+        ]
         + unanswered,
     }
     return params | {"limit": limit} if limit else params
@@ -1334,18 +1915,32 @@ _REVIEW_SQL = """
 
 def _review(store, limit):
     """Let the larger model look again at the small one's yes on each tag's top titles."""
-    from integrations import workers_ai  # noqa: PLC0415
+    from integrations import workers_ai
 
     current = current_checks()
     reviewed = reviews()
-    rows = store.rows(_REVIEW_SQL, {
-        "keys": list(TAGS), "places": REVIEW_PLACES, "limit": limit,
-        "yes": [f"{cid} {tag}" for cid, found in current.items() for tag, yes in found.items() if yes],
-        "done": [f"{cid} {tag}" for cid, found in reviewed.items() for tag in found],
-    })
+    rows = store.rows(
+        _REVIEW_SQL,
+        {
+            "keys": list(TAGS),
+            "places": REVIEW_PLACES,
+            "limit": limit,
+            "yes": [
+                f"{cid} {tag}"
+                for cid, found in current.items()
+                for tag, yes in found.items()
+                if yes
+            ],
+            "done": [
+                f"{cid} {tag}" for cid, found in reviewed.items() for tag in found
+            ],
+        },
+    )
 
     def chat(system, user, max_tokens=80):
-        return workers_ai.ask(workers_ai.TEXT_MODEL, system, user, max_tokens, 40, "tag-review")[0]
+        return workers_ai.ask(
+            workers_ai.TEXT_MODEL, system, user, max_tokens, 40, "tag-review"
+        )[0]
 
     asked = 0
     for content_id, title, year, overview, genres, tag in rows:
@@ -1367,17 +1962,24 @@ def _review(store, limit):
     return asked
 
 
-def _check(store, limit, chat, votes=CHECK_VOTES, ceiling=None, threads=CHECK_THREADS,
-           rebuild_after=REBUILD_AFTER_CHECKS):
-    from concurrent.futures import ThreadPoolExecutor  # noqa: PLC0415
+def _check(
+    store,
+    limit,
+    chat,
+    votes=CHECK_VOTES,
+    ceiling=None,
+    threads=CHECK_THREADS,
+    rebuild_after=REBUILD_AFTER_CHECKS,
+):
+    from concurrent.futures import ThreadPoolExecutor
 
-    from integrations import catalog_store, workers_ai  # noqa: PLC0415
+    from integrations import catalog_store, workers_ai
 
     current = current_checks()
     rows = _waiting(store, limit, votes)
 
     def ask(row):
-        content_id, title, year, overview, genres, tag = row
+        _content_id, title, year, overview, genres, tag = row
         if chat is None and workers_ai.background_left() <= CHECK_RESERVE:
             return row, NOT_ASKED
         if ceiling is not None and workers_ai.used() >= ceiling:
@@ -1412,7 +2014,9 @@ def _check(store, limit, chat, votes=CHECK_VOTES, ceiling=None, threads=CHECK_TH
             unanswered[key] = unanswered.get(key, 0) + 1
             missed += 1
     if missed:
-        logger.info("Tag check: %s of %s answers had no yes or no", missed, len(answers))
+        logger.info(
+            "Tag check: %s of %s answers had no yes or no", missed, len(answers)
+        )
         cache.set(UNANSWERED_KEY, unanswered, 60 * 24 * 60 * 60)
         cache.delete(QUEUE_KEY)
     if asked:
@@ -1426,7 +2030,7 @@ def _check(store, limit, chat, votes=CHECK_VOTES, ceiling=None, threads=CHECK_TH
 
 def summary(examples=3):
     """For the health page: per tag, how many titles have it and a few well-known ones."""
-    from integrations import catalog_store  # noqa: PLC0415
+    from integrations import catalog_store
 
     store = catalog_store.get()
     if store is None or not available():
@@ -1439,6 +2043,12 @@ def summary(examples=3):
         """,
     )
     return [
-        {"tag": tag, "label": TAGS.get(tag, {}).get("label", tag), "count": n, "checked": c, "examples": (names or [])[:examples]}
+        {
+            "tag": tag,
+            "label": TAGS.get(tag, {}).get("label", tag),
+            "count": n,
+            "checked": c,
+            "examples": (names or [])[:examples],
+        }
         for tag, n, c, names in rows
     ]

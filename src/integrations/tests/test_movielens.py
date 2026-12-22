@@ -31,7 +31,7 @@ def write_csvs(folder):
                 out.writerow([user, film, rng.choice([4.5, 5.0]), when])
             for film in other:
                 out.writerow([user, film, rng.choice([1.0, 1.5, 2.0]), 10**6])
-            if user <= 6:  # noqa: PLR2004
+            if user <= 6:
                 out.writerow([user, 7, 4.0, 1])
     with open(folder / "links.csv", "w", newline="") as handle:
         out = csv.writer(handle)
@@ -57,7 +57,7 @@ class BuildTests(TestCase):
             write_csvs(folder)
             info = movielens_build.build(str(folder), str(folder / "out.duckdb"))
             self.assertEqual(info["with_neighbours"], 6)  # 7 has too few ratings
-            import duckdb  # noqa: PLC0415
+            import duckdb
 
             con = duckdb.connect(str(folder / "out.duckdb"), read_only=True)
             near = dict(con.execute("SELECT tmdb, neighbours FROM films").fetchall())
@@ -65,17 +65,25 @@ class BuildTests(TestCase):
             self.assertEqual(set(near["101"][:2]), {"102", "103"})
             self.assertEqual(set(near["105"][:2]), {"104", "106"})
             self.assertEqual(near["107"], [])
-            rating, votes = con.execute("SELECT rating, votes FROM films WHERE tmdb = '107'").fetchone()
+            rating, votes = con.execute(
+                "SELECT rating, votes FROM films WHERE tmdb = '107'"
+            ).fetchone()
             self.assertEqual((round(rating, 1), votes), (8.0, 6))
             tags = dict(con.execute("SELECT tmdb, tags FROM films").fetchall())
             self.assertIn("twist ending", tags["101"])
             self.assertNotIn("boring", tags["101"])
-            self.assertEqual(con.execute("SELECT count(*) FROM factors").fetchone()[0], 6)
+            self.assertEqual(
+                con.execute("SELECT count(*) FROM factors").fetchone()[0], 6
+            )
             self.assertEqual(info["with_ease"], 6)  # 7 has too few ratings here too
             ease = dict(con.execute("SELECT tmdb, neighbours FROM ease").fetchall())
-            self.assertEqual(set(ease["101"][:2]), {"102", "103"})  # liked by the same crowd
+            self.assertEqual(
+                set(ease["101"][:2]), {"102", "103"}
+            )  # liked by the same crowd
             nexts = dict(con.execute("SELECT tmdb, nexts FROM next").fetchall())
-            self.assertEqual(nexts["101"][0], "102")  # what crowd A watched next, in its order
+            self.assertEqual(
+                nexts["101"][0], "102"
+            )  # what crowd A watched next, in its order
             self.assertEqual(nexts["102"][0], "103")
             self.assertNotIn("103", nexts)  # the last one: nothing after it
             self.assertNotIn("104", nexts)  # typed in at once: no order to learn
@@ -94,10 +102,16 @@ class FetchTests(TestCase):
                 raise requests.ConnectionError("certificate")
             Path(target).write_text(Path(target).name)
 
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(movielens, "_get", side_effect=fake_get):
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            mock.patch.object(movielens, "_get", side_effect=fake_get),
+        ):
             with mock.patch.dict(movielens.FILES, files):
                 self.assertEqual(movielens.fetch(Path(tmp)), "mirror")
-            with mock.patch.dict(movielens.FILES, {**files, "tags.csv": sha("other")}), self.assertRaises(RuntimeError):
+            with (
+                mock.patch.dict(movielens.FILES, {**files, "tags.csv": sha("other")}),
+                self.assertRaises(RuntimeError),
+            ):
                 movielens.fetch(Path(tmp))
 
 
@@ -163,7 +177,9 @@ class CatalogTests(TestCase):
         linked = [cid for cid, _ in taste_model.linked("m1")]
         self.assertEqual(set(linked[:2]), {"m2", "m3"})
         # The newer film is placed among crowd A: neighbours of its own, and among theirs
-        self.assertTrue({cid for cid, _ in taste_model.linked("m99")} >= {"m1", "m2", "m3"})
+        self.assertTrue(
+            {cid for cid, _ in taste_model.linked("m99")} >= {"m1", "m2", "m3"}
+        )
         self.assertIn("m99", [cid for cid, _ in taste_model.linked("m2")])
         self.assertNotIn("m99", [cid for cid, _ in taste_model.linked("m5")])
         store = catalog_store.get()
@@ -173,30 +189,49 @@ class CatalogTests(TestCase):
         self.assertGreater(rows["m7"], rows["m99"])
         tags = dict(store.rows("SELECT content_id, ml_tags FROM c.titles"))
         self.assertIn("twist ending", tags["m1"])
-        self.assertNotIn("mads mikkelsen", tags["m1"])  # the cast's names are terms already
+        self.assertNotIn(
+            "mads mikkelsen", tags["m1"]
+        )  # the cast's names are terms already
 
     def test_rated_like_you(self):
         self.build_with_movielens()
         store = catalog_store.get()
-        self.assertEqual(store.rows("SELECT count(*) FROM c.title_ml")[0][0], 7)  # 1-6, and 99 placed among them
-        self.assertEqual(taste_model.rated_taste([("m1", 1.0), ("m2", 1.0)]), {})  # too few to tell
-        found = taste_model.rated_taste([("m1", 1.0), ("m2", 1.0), ("m3", 0.8), ("m5", -1.0), ("m6", -1.0)])
-        import numpy as np  # noqa: PLC0415
+        self.assertEqual(
+            store.rows("SELECT count(*) FROM c.title_ml")[0][0], 7
+        )  # 1-6, and 99 placed among them
+        self.assertEqual(
+            taste_model.rated_taste([("m1", 1.0), ("m2", 1.0)]), {}
+        )  # too few to tell
+        found = taste_model.rated_taste(
+            [("m1", 1.0), ("m2", 1.0), ("m3", 0.8), ("m5", -1.0), ("m6", -1.0)]
+        )
+        import numpy as np
 
         vectors = taste_model.plot_vectors(["m99", "m4"], table="title_ml")
         centre = np.asarray(found["pos"][0])
         # The newer film sits with crowd A, whom this user loves; crowd B's film does not
-        self.assertGreater(float(vectors["m99"] @ centre), float(vectors["m4"] @ centre))
+        self.assertGreater(
+            float(vectors["m99"] @ centre), float(vectors["m4"] @ centre)
+        )
         self.assertIn("neg", found)
 
     def test_title_pages_show_the_other_ratings(self):
-        from app import views  # noqa: PLC0415
+        from app import views
 
-        SiloTitle.objects.filter(content_id="m1").update(trakt_rating=8.04, trakt_votes=1200)
-        SiloTitle.objects.filter(content_id="m2").update(trakt_rating=9.0, trakt_votes=3)  # too few votes
+        SiloTitle.objects.filter(content_id="m1").update(
+            trakt_rating=8.04, trakt_votes=1200
+        )
+        SiloTitle.objects.filter(content_id="m2").update(
+            trakt_rating=9.0, trakt_votes=3
+        )  # too few votes
         self.build_with_movielens()
-        found = views._other_scores("movie", "101")  # noqa: SLF001
-        self.assertEqual([(f["source"], f["score"], f["count"]) for f in found][0], ("Trakt", 8.0, 1200))
+        found = views._other_scores("movie", "101")
+        self.assertEqual(
+            next((f["source"], f["score"], f["count"]) for f in found),
+            ("Trakt", 8.0, 1200),
+        )
         self.assertEqual(found[1]["source"], "MovieLens")
-        self.assertEqual([f["source"] for f in views._other_scores("movie", "102")], ["MovieLens"])  # noqa: SLF001
-        self.assertEqual(views._other_scores("movie", "199"), [])  # noqa: SLF001 - newer than MovieLens
+        self.assertEqual(
+            [f["source"] for f in views._other_scores("movie", "102")], ["MovieLens"]
+        )
+        self.assertEqual(views._other_scores("movie", "199"), [])

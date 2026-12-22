@@ -11,10 +11,10 @@ logger = logging.getLogger(__name__)
 class ApiJsonErrorMiddleware:
     """Convert HTML error responses for API paths into JSON responses."""
 
-    def __init__(self, get_response):  # noqa: D107
+    def __init__(self, get_response):
         self.get_response = get_response
 
-    def __call__(self, request):  # noqa: D102
+    def __call__(self, request):
         response = self.get_response(request)
         path = self._get_request_path(request)
 

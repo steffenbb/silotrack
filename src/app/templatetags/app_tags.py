@@ -671,20 +671,20 @@ def seconds_to_duration(seconds):
     if not seconds:
         return None
     total_minutes = seconds // 60
-    if total_minutes < 30:  # noqa: PLR2004
+    if total_minutes < 30:
         return f"{max(5, round(total_minutes / 5) * 5)}m"
     hours, minutes = divmod(total_minutes, 60)
     if hours == 0:
-        return "30m" if minutes < 45 else "1h"  # noqa: PLR2004
-    if minutes >= 45:  # noqa: PLR2004
+        return "30m" if minutes < 45 else "1h"
+    if minutes >= 45:
         return f"{hours + 1}h"
-    return f"{hours}h" if minutes < 15 else f"{hours}h 30m"  # noqa: PLR2004
+    return f"{hours}h" if minutes < 15 else f"{hours}h 30m"
 
 
 @register.simple_tag
 def push_public_key():
     """The server's public key for push subscriptions (base64url)."""
-    from users import push  # noqa: PLC0415
+    from users import push
 
     return push.public_key()
 
@@ -692,7 +692,7 @@ def push_public_key():
 @register.simple_tag(takes_context=True)
 def page_cache_key(context):
     """Key for page parts kept in the browser (static/js/home_cache.js)."""
-    from app.views import home_cache_key  # noqa: PLC0415
+    from app.views import home_cache_key
 
     return home_cache_key(context["request"])
 
@@ -706,9 +706,19 @@ _SIDEBAR_EXACT = {
     "requests": ("silo_my_requests",),
     "latest": ("latest_tracked",),
     "stats": ("statistics",),
-    "settings": ("account", "notifications", "integrations", "import_data", "export_data"),
+    "settings": (
+        "account",
+        "notifications",
+        "integrations",
+        "import_data",
+        "export_data",
+    ),
 }
-_SIDEBAR_PREFIX = {"discover": ("/opdag", "/person/"), "friends": ("/venner",), "stats": ("/wrapped",)}
+_SIDEBAR_PREFIX = {
+    "discover": ("/opdag", "/person/"),
+    "friends": ("/venner",),
+    "stats": ("/wrapped",),
+}
 
 
 @register.simple_tag
@@ -735,7 +745,7 @@ def get_item(mapping, key):
 @register.filter
 def row_line(heading):
     """The short line written for a row's heading (app.ai_text), or ""; never waits for the model."""
-    from app import ai_text  # noqa: PLC0415
+    from app import ai_text
 
     try:
         return ai_text.row_description(heading, write=False) or ""
