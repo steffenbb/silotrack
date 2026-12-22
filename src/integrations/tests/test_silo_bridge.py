@@ -9,7 +9,7 @@ from django.urls import reverse
 from integrations import tasks
 from integrations.imports import helpers
 
-SECRET = "bridge-secret"  # noqa: S105
+SECRET = "bridge-secret"
 
 
 @override_settings(SILO_BRIDGE_SECRET=SECRET, SILO_URL="https://silo.example")
@@ -19,13 +19,13 @@ class SiloBridgeEndpointTests(TestCase):
     def setUp(self):
         """Create one connected and one unconnected user."""
         user_model = get_user_model()
-        self.connected = user_model.objects.create_user(username="a", password="x")  # noqa: S106
+        self.connected = user_model.objects.create_user(username="a", password="x")
         self.connected.silo_api_key = helpers.encrypt("sa_key_a")
         self.connected.silo_profile_id = "p1"
         self.connected.silo_profile_name = "Alex"
         self.connected.jellyfin_mark_played_enabled = True
         self.connected.save()
-        self.other = user_model.objects.create_user(username="b", password="x")  # noqa: S106
+        self.other = user_model.objects.create_user(username="b", password="x")
 
     def auth(self, secret=SECRET):
         """Return the header the bridge sends."""
@@ -161,7 +161,7 @@ class SiloBridgeEndpointTests(TestCase):
         user_model = get_user_model()
         ids = [self.connected.id]
         for name in ("c", "d", "e", "f", "g"):
-            user = user_model.objects.create_user(username=name, password="x")  # noqa: S106
+            user = user_model.objects.create_user(username=name, password="x")
             user.silo_api_key = helpers.encrypt(f"sa_key_{name}")
             user.silo_profile_id = f"p-{name}"
             user.save()
@@ -183,21 +183,22 @@ class RejectedKeyTests(TestCase):
     def setUp(self):
         """One connected user."""
         cache.clear()
-        self.user = get_user_model().objects.create_user(username="r", password="x")  # noqa: S106
+        self.user = get_user_model().objects.create_user(username="r", password="x")
         self.user.silo_api_key = helpers.encrypt("sa_old")
         self.user.silo_profile_id = "p1"
         self.user.save()
 
     def listed(self):
         response = self.client.get(
-            reverse("silo_bridge_users"), HTTP_AUTHORIZATION=f"Bearer {SECRET}",
+            reverse("silo_bridge_users"),
+            HTTP_AUTHORIZATION=f"Bearer {SECRET}",
         )
         return [user["user_id"] for user in response.json()["users"]]
 
     @patch("integrations.silo_sync.import_from_silo")
     def test_refused_key_is_skipped_until_a_new_one_is_saved(self, mock_import):
         """After Silo refuses the key, syncs and the bridge skip it; a new key is tried."""
-        from integrations import silo  # noqa: PLC0415
+        from integrations import silo
 
         mock_import.side_effect = silo.SiloAuthError("refused")
         tasks.silo_sync_recent()
@@ -226,21 +227,26 @@ class BackupAlarmTests(TestCase):
     @patch("users.push.deliver", return_value=1)
     def test_stale_backup_pushes_admins_once_a_day(self, mock_deliver):
         """A stale backup warns each admin once; a fresh one warns nobody."""
-        from datetime import timedelta  # noqa: PLC0415
+        from datetime import timedelta
 
-        from django.utils import timezone  # noqa: PLC0415
+        from django.utils import timezone
 
-        from integrations import silo_health  # noqa: PLC0415
+        from integrations import silo_health
 
         cache.clear()
         user_model = get_user_model()
-        admin = user_model.objects.create_user(username="adm", password="x", is_superuser=True)  # noqa: S106
-        other = user_model.objects.create_user(username="usr", password="x")  # noqa: S106
+        admin = user_model.objects.create_user(
+            username="adm", password="x", is_superuser=True
+        )
+        other = user_model.objects.create_user(username="usr", password="x")
 
         silo_health.record_backup(10, "test")
         self.assertEqual(silo_health.backup_alarm([admin, other]), 0)
 
-        cache.set(silo_health.BACKUP_KEY, {"at": timezone.now() - timedelta(days=3), "bytes": 10, "by": "t"})
+        cache.set(
+            silo_health.BACKUP_KEY,
+            {"at": timezone.now() - timedelta(days=3), "bytes": 10, "by": "t"},
+        )
         self.assertEqual(silo_health.backup_alarm([admin, other]), 1)
         self.assertEqual(mock_deliver.call_args.args[0], admin)
         self.assertIn("72 timer", mock_deliver.call_args.args[1]["body"])

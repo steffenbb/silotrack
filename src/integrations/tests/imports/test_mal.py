@@ -101,7 +101,7 @@ class ImportMALNewMode(TestCase):
         self.credentials = {"username": "test", "password": "12345"}
         self.user = get_user_model().objects.create_user(**self.credentials)
 
-    def anime(self, status, watched, score=0, rewatching=False, rewatched=0):  # noqa: FBT002
+    def anime(self, status, watched, score=0, rewatching=False, rewatched=0):
         """Return a MyAnimeList anime list entry."""
         return {
             "node": {
@@ -295,4 +295,4 @@ class ImportMALNewMode(TestCase):
         self.assertTrue(
             all(anime.status == Status.COMPLETED.value for anime in entries),
         )
-        self.assertTrue(all(anime.progress == 26 for anime in entries))  # noqa: PLR2004
+        self.assertTrue(all(anime.progress == 26 for anime in entries))

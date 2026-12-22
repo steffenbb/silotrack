@@ -7,7 +7,7 @@ from datetime import timedelta
 from unittest import mock
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase, override_settings
+from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -42,18 +42,28 @@ class FakeResponse:
         return self._data
 
 
-@override_settings(RESEND_API_KEY="re_test", RESEND_WEBHOOK_SECRET=SECRET, SITE_URL="https://t.example")
+@override_settings(
+    RESEND_API_KEY="re_test", RESEND_WEBHOOK_SECRET=SECRET, SITE_URL="https://t.example"
+)
 class MailTests(DanishTestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(
-            username="anna", password="x", email="anna@example.com",
+            username="anna",
+            password="x",
+            email="anna@example.com",
         )
 
     def _send(self):
-        with mock.patch("users.mail.requests.post", return_value=FakeResponse()) as post:
+        with mock.patch(
+            "users.mail.requests.post", return_value=FakeResponse()
+        ) as post:
             message = mail.send(
-                "anna@example.com", "test", "Hej", "mail/permissions.html",
-                {"login_url": "https://t.example/login/", "max_mails": 3}, user=self.user,
+                "anna@example.com",
+                "test",
+                "Hej",
+                "mail/permissions.html",
+                {"login_url": "https://t.example/login/", "max_mails": 3},
+                user=self.user,
             )
         return message, post
 
@@ -76,12 +86,17 @@ class MailTests(DanishTestCase):
         url = reverse("mail_webhook")
         for kind in ("email.delivered", "email.sent"):
             body = json.dumps({"type": kind, "data": {"email_id": "re_123"}}).encode()
-            response = self.client.post(url, body, content_type="application/json", **_sign(body))
+            response = self.client.post(
+                url, body, content_type="application/json", **_sign(body)
+            )
             self.assertEqual(response.status_code, 200)
         message.refresh_from_db()
         self.assertEqual(message.status, "delivered")
         body = json.dumps(
-            {"type": "email.bounced", "data": {"email_id": "re_123", "bounce": {"message": "No such user"}}},
+            {
+                "type": "email.bounced",
+                "data": {"email_id": "re_123", "bounce": {"message": "No such user"}},
+            },
         ).encode()
         self.client.post(url, body, content_type="application/json", **_sign(body))
         message.refresh_from_db()
@@ -92,19 +107,27 @@ class MailTests(DanishTestCase):
         body = b'{"type": "email.delivered", "data": {"email_id": "re_123"}}'
         headers = _sign(body)
         headers["HTTP_SVIX_SIGNATURE"] = "v1,AAAA"
-        response = self.client.post(reverse("mail_webhook"), body, content_type="application/json", **headers)
+        response = self.client.post(
+            reverse("mail_webhook"), body, content_type="application/json", **headers
+        )
         self.assertEqual(response.status_code, 400)
         old = _sign(body, stamp=int(time.time()) - 3600)
-        response = self.client.post(reverse("mail_webhook"), body, content_type="application/json", **old)
+        response = self.client.post(
+            reverse("mail_webhook"), body, content_type="application/json", **old
+        )
         self.assertEqual(response.status_code, 400)
 
     def test_reset_password_sets_it_and_mails_a_new_link(self):
         admin = get_user_model().objects.create_superuser("boss", password="x")
         old = SiloOnboarding.objects.create(
-            token="old", user=self.user, silo_username="anna",
+            token="old",
+            user=self.user,
+            silo_username="anna",
             expires_at=timezone.now() + timedelta(days=3),
         )
-        with mock.patch("users.mail.requests.post", return_value=FakeResponse()) as post:
+        with mock.patch(
+            "users.mail.requests.post", return_value=FakeResponse()
+        ) as post:
             link, sent = silo_onboarding.reset_password(admin, self.user, "NyKode-1234")
         self.user.refresh_from_db()
         old.refresh_from_db()
@@ -118,10 +141,15 @@ class MailTests(DanishTestCase):
 
     def test_welcome_mail_leaves_silotrack_to_the_welcome_page(self):
         link = SiloOnboarding.objects.create(
-            token="tok", user=self.user, silo_username="anna", account_created=True,
+            token="tok",
+            user=self.user,
+            silo_username="anna",
+            account_created=True,
             expires_at=timezone.now() + timedelta(days=7),
         )
-        with mock.patch("users.mail.requests.post", return_value=FakeResponse()) as post:
+        with mock.patch(
+            "users.mail.requests.post", return_value=FakeResponse()
+        ) as post:
             silo_onboarding.mail_link(link)
         html = post.call_args.kwargs["json"]["html"]
         self.assertIn("Åbn din velkomstside", html)
@@ -134,7 +162,9 @@ class MailTests(DanishTestCase):
         admin = get_user_model().objects.create_superuser("boss", password="x")
         self.client.force_login(admin)
         url = reverse("admin:silotrack_account", args=[self.user.id])
-        with mock.patch("users.mail.requests.post", return_value=FakeResponse()) as post:
+        with mock.patch(
+            "users.mail.requests.post", return_value=FakeResponse()
+        ) as post:
             response = self.client.post(url, {"action": "send_digest"}, follow=True)
         self.assertContains(response, "Ugens overblik er sendt til anna@example.com")
         self.assertEqual(post.call_count, 1)
@@ -148,8 +178,14 @@ class MailTests(DanishTestCase):
         page = self.client.get(url)
         self.assertContains(page, "Har ikke fået en velkomstmail")
         users_page = self.client.get(reverse("admin:silotrack_users"))
-        self.assertContains(users_page, '<span class="th-chip warn th-plain">Ingen velkomstmail</span>', count=2)
-        with mock.patch("users.mail.requests.post", return_value=FakeResponse()) as post:
+        self.assertContains(
+            users_page,
+            '<span class="th-chip warn th-plain">Ingen velkomstmail</span>',
+            count=2,
+        )
+        with mock.patch(
+            "users.mail.requests.post", return_value=FakeResponse()
+        ) as post:
             response = self.client.post(url, {"action": "welcome"}, follow=True)
         self.assertContains(response, "Velkomstmailen er sendt til anna@example.com")
         self.assertContains(response, "Har fået en velkomstmail")
@@ -160,12 +196,18 @@ class MailTests(DanishTestCase):
         self.assertIn(link.token, post.call_args.kwargs["json"]["html"])
 
         users_page = self.client.get(reverse("admin:silotrack_users"))
-        self.assertContains(users_page, '<span class="th-chip warn th-plain">Ingen velkomstmail</span>', count=1)
+        self.assertContains(
+            users_page,
+            '<span class="th-chip warn th-plain">Ingen velkomstmail</span>',
+            count=1,
+        )
 
         # Again: the old link stops, a new one is sent
         with mock.patch("users.mail.requests.post", return_value=FakeResponse()):
             self.client.post(url, {"action": "welcome"})
-        self.assertEqual(SiloOnboarding.objects.filter(user=self.user, revoked=False).count(), 1)
+        self.assertEqual(
+            SiloOnboarding.objects.filter(user=self.user, revoked=False).count(), 1
+        )
 
     @override_settings(ROOT_URLCONF="app.tests.admin_urls")
     def test_welcome_mail_in_the_chosen_language(self):
@@ -173,7 +215,9 @@ class MailTests(DanishTestCase):
         self.client.force_login(admin)
         url = reverse("admin:silotrack_account", args=[self.user.id])
         self.assertContains(self.client.get(url), "Som nu (automatisk, lige nu dansk)")
-        with mock.patch("users.mail.requests.post", return_value=FakeResponse()) as post:
+        with mock.patch(
+            "users.mail.requests.post", return_value=FakeResponse()
+        ) as post:
             self.client.post(url, {"action": "welcome", "language": "en"})
         self.user.refresh_from_db()
         self.assertEqual(self.user.language, "en")
@@ -199,9 +243,15 @@ class MailTests(DanishTestCase):
             silo_onboarding.reset_password(None, self.user, "kort")
 
     def test_permission_reminders_at_most_three_a_month_apart(self):
-        with mock.patch("users.mail.requests.post", return_value=FakeResponse()) as post:
-            self.assertEqual(mail_jobs.permission_reminders({self.user.id: "limited"}), 1)
-            self.assertEqual(mail_jobs.permission_reminders({self.user.id: "limited"}), 0)
+        with mock.patch(
+            "users.mail.requests.post", return_value=FakeResponse()
+        ) as post:
+            self.assertEqual(
+                mail_jobs.permission_reminders({self.user.id: "limited"}), 1
+            )
+            self.assertEqual(
+                mail_jobs.permission_reminders({self.user.id: "limited"}), 0
+            )
             for _round in range(4):
                 self.user.refresh_from_db()
                 self.user.permission_mail_at = timezone.now() - timedelta(days=31)
@@ -214,7 +264,9 @@ class MailTests(DanishTestCase):
 
     def test_weekly_digest_once_a_week_with_wrapped_in_december(self):
         december = timezone.make_aware(timezone.datetime(2026, 12, 7, 9, 0))
-        with mock.patch("users.mail.requests.post", return_value=FakeResponse()) as post:
+        with mock.patch(
+            "users.mail.requests.post", return_value=FakeResponse()
+        ) as post:
             self.assertEqual(mail_jobs.weekly_digest(december), 1)
             self.assertEqual(mail_jobs.weekly_digest(december), 0)
         html = post.call_args.kwargs["json"]["html"]
@@ -224,12 +276,18 @@ class MailTests(DanishTestCase):
 
     def test_weekly_digest_shows_new_titles_for_the_user(self):
         card = {
-            "title": "Mindhunter", "year": 2017, "image": "https://silo/p.jpg",
-            "url": "/details/tmdb/tv/3/mindhunter", "silo_url": "https://silo/item/m",
-            "kind": "serie", "reason": "krimi",
+            "title": "Mindhunter",
+            "year": 2017,
+            "image": "https://silo/p.jpg",
+            "url": "/details/tmdb/tv/3/mindhunter",
+            "silo_url": "https://silo/item/m",
+            "kind": "serie",
+            "reason": "krimi",
         }
         with (
-            mock.patch("integrations.silo_new_for_you.new_for_you", return_value=[card]) as new,
+            mock.patch(
+                "integrations.silo_new_for_you.new_for_you", return_value=[card]
+            ) as new,
             mock.patch("users.mail.requests.post", return_value=FakeResponse()) as post,
         ):
             mail_jobs.weekly_digest()
@@ -240,19 +298,29 @@ class MailTests(DanishTestCase):
 
     def test_weekly_digest_goes_out_when_new_titles_fail(self):
         with (
-            mock.patch("integrations.silo_new_for_you.new_for_you", side_effect=RuntimeError),
+            mock.patch(
+                "integrations.silo_new_for_you.new_for_you", side_effect=RuntimeError
+            ),
             mock.patch("users.mail.requests.post", return_value=FakeResponse()) as post,
         ):
             self.assertEqual(mail_jobs.weekly_digest(), 1)
-        self.assertNotIn("Nyt på serveren til dig", post.call_args.kwargs["json"]["html"])
+        self.assertNotIn(
+            "Nyt på serveren til dig", post.call_args.kwargs["json"]["html"]
+        )
 
     def test_weekly_digest_shows_picks_from_recent_watches(self):
-        from types import SimpleNamespace  # noqa: PLC0415
+        from types import SimpleNamespace
 
-        pick = SimpleNamespace(title=SimpleNamespace(
-            content_id="m9", title="Zodiac", year=2007, image="https://silo/z.jpg",
-            url="/details/tmdb/movie/9/zodiac", play_url="https://silo/watch/m9",
-        ))
+        pick = SimpleNamespace(
+            title=SimpleNamespace(
+                content_id="m9",
+                title="Zodiac",
+                year=2007,
+                image="https://silo/z.jpg",
+                url="/details/tmdb/movie/9/zodiac",
+                play_url="https://silo/watch/m9",
+            )
+        )
         rows = [{"seed": SimpleNamespace(title="Se7en"), "cards": [pick]}]
         with (
             mock.patch("app.discover_more.rated_rows", return_value=rows),

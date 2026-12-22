@@ -63,7 +63,7 @@ class SiloListsTests(TestCase):
     def setUp(self):
         """Create a connected user who tracks The Matrix."""
         cache.clear()
-        self.user = get_user_model().objects.create_user(username="v", password="x")  # noqa: S106
+        self.user = get_user_model().objects.create_user(username="v", password="x")
         self.user.silo_api_key = helpers.encrypt("sa_key")
         self.user.silo_profile_id = PROFILE
         self.user.save()
@@ -170,19 +170,23 @@ class SiloListsTests(TestCase):
 
     def test_taken_off_the_silo_watchlist_is_taken_off_planning(self, _metadata):
         """A planned title Silo has but no longer on its watchlist leaves Planning; others stay."""
-        from datetime import timedelta  # noqa: PLC0415
+        from datetime import timedelta
 
-        from django.utils import timezone  # noqa: PLC0415
+        from django.utils import timezone
 
         self.silo(FakeSilo(watchlist=[SERIES_CARD]))
         movie = self.track_matrix(status=Status.PLANNING.value)
-        Movie.objects.filter(id=movie.id).update(created_at=timezone.now() - timedelta(hours=2))
+        Movie.objects.filter(id=movie.id).update(
+            created_at=timezone.now() - timedelta(hours=2)
+        )
 
         counts = silo_lists.pull(self.user)
 
         self.assertEqual(counts.get("unplanned"), 1)
         self.assertFalse(Movie.objects.filter(user=self.user).exists())
-        self.assertTrue(TV.objects.filter(user=self.user, status=Status.PLANNING.value).exists())
+        self.assertTrue(
+            TV.objects.filter(user=self.user, status=Status.PLANNING.value).exists()
+        )
 
     def test_just_planned_or_rated_titles_stay_planned(self, _metadata):
         """Planned in the last hour, or rated: not taken off."""

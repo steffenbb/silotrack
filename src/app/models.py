@@ -214,7 +214,9 @@ class Item(CalendarTriggerMixin, models.Model):
             items_to_process = [self]
 
         if delay:
-            events.tasks.reload_calendar.delay(items_to_process=items_to_process)
+            events.tasks.reload_calendar.delay(
+                item_ids=[item.id for item in items_to_process]
+            )
         else:
             events.tasks.reload_calendar(items_to_process=items_to_process)
 
@@ -425,7 +427,9 @@ class MediaManager(models.Manager):
     ):
         """Get a home media list for a specific status grouped by media type."""
         list_by_type = {}
-        media_types = self._get_media_types_to_process(user, specific_media_type, status)
+        media_types = self._get_media_types_to_process(
+            user, specific_media_type, status
+        )
 
         for media_type in media_types:
             # Get base media list for the requested status
@@ -435,7 +439,10 @@ class MediaManager(models.Manager):
                 status_filter=status,
                 sort_filter=None,
             )
-            if status == Status.PLANNING.value and media_type == MediaTypes.SEASON.value:
+            if (
+                status == Status.PLANNING.value
+                and media_type == MediaTypes.SEASON.value
+            ):
                 media_list = self._planned_seasons(user, media_list)
 
             if not media_list:
@@ -491,7 +498,9 @@ class MediaManager(models.Manager):
         if not seasons:
             return seasons
         tv_status = dict(
-            TV.objects.filter(user=user, id__in={s.related_tv_id for s in seasons}).values_list("id", "status"),
+            TV.objects.filter(
+                user=user, id__in={s.related_tv_id for s in seasons}
+            ).values_list("id", "status"),
         )
         released = self._released_seasons(seasons)
         kept = []
@@ -509,7 +518,8 @@ class MediaManager(models.Manager):
         now = timezone.now()
         out = set(
             events.models.Event.objects.filter(
-                item_id__in=[s.item_id for s in seasons], datetime__lte=now,
+                item_id__in=[s.item_id for s in seasons],
+                datetime__lte=now,
             ).values_list("item_id", flat=True),
         )
         return {s.id for s in seasons if s.item_id in out}
@@ -1126,6 +1136,9 @@ class TV(Media):
                 fields=["user", "item"],
                 name="%(app_label)s_%(class)s_unique_item_user",
             ),
+        ]
+        indexes = [
+            models.Index(fields=["user", "status"]),
         ]
 
     @tracker  # postpone field reset until after the save
@@ -1943,6 +1956,10 @@ class Episode(models.Model):
             "-end_date",
             "-created_at",
         ]
+        indexes = [
+            models.Index(fields=["related_season", "end_date"]),
+            models.Index(fields=["end_date"]),
+        ]
 
     def __str__(self):
         """Return the season and episode number."""
@@ -2059,6 +2076,14 @@ class Movie(Media):
 
     tracker = FieldTracker()
 
+    class Meta(Media.Meta):
+        """Meta options for the model."""
+
+        indexes = [
+            models.Index(fields=["user", "status"]),
+            models.Index(fields=["user", "end_date"]),
+        ]
+
 
 class Game(Media):
     """Model for games."""
@@ -2151,7 +2176,9 @@ class FollowedPerson(models.Model):
         """One follow per person."""
 
         constraints = [
-            models.UniqueConstraint(fields=["user", "person_id"], name="one_follow_per_person"),
+            models.UniqueConstraint(
+                fields=["user", "person_id"], name="one_follow_per_person"
+            ),
         ]
         ordering = ["name"]
 
@@ -2178,7 +2205,12 @@ class PersonTitleAlert(models.Model):
         """One alert per title."""
 
         constraints = [
-            models.UniqueConstraint(fields=["user", "content_id"], name="one_person_alert_per_title"),
+            models.UniqueConstraint(
+                fields=["user", "content_id"], name="one_person_alert_per_title"
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["user", "dismissed", "created_at"]),
         ]
 
     def __str__(self):
@@ -2205,7 +2237,9 @@ class TasteTag(models.Model):
         """One pick per tag."""
 
         constraints = [
-            models.UniqueConstraint(fields=["user", "tag"], name="one_taste_tag_per_user"),
+            models.UniqueConstraint(
+                fields=["user", "tag"], name="one_taste_tag_per_user"
+            ),
         ]
 
     def __str__(self):
@@ -2257,7 +2291,9 @@ class HomeDismissal(models.Model):
         """One dismissal per card."""
 
         constraints = [
-            models.UniqueConstraint(fields=["user", "kind", "key"], name="one_dismissal_per_card"),
+            models.UniqueConstraint(
+                fields=["user", "kind", "key"], name="one_dismissal_per_card"
+            ),
         ]
 
     def __str__(self):
@@ -2320,7 +2356,9 @@ class Adaptation(models.Model):
         """One row per book and title."""
 
         constraints = [
-            models.UniqueConstraint(fields=["work_key", "tmdb_id", "kind"], name="one_adaptation"),
+            models.UniqueConstraint(
+                fields=["work_key", "tmdb_id", "kind"], name="one_adaptation"
+            ),
         ]
         indexes = [models.Index(fields=["tmdb_id", "kind"])]
 

@@ -18,12 +18,12 @@ class AutoLoginMiddlewareTest(TestCase):
         self.factory = RequestFactory()
         self.existing_active_user = UserModel.objects.create_user(
             username="active_user",
-            password="active_user_password",  # noqa: S106
+            password="active_user_password",
             is_active=True,
         )
         self.existing_inactive_user = UserModel.objects.create_user(
             username="inactive_user",
-            password="inactive_user_password",  # noqa: S106
+            password="inactive_user_password",
             is_active=False,
         )
 

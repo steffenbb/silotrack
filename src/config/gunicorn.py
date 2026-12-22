@@ -14,8 +14,8 @@ worker_class = "gthread"
 # more catalog query slots (integrations.catalog_store) use the cores instead.
 threads = int(os.environ.get("GUNICORN_THREADS", "12"))
 timeout = 200
-max_requests = 500
-max_requests_jitter = 10
+max_requests = int(os.environ.get("GUNICORN_MAX_REQUESTS", "10000"))
+max_requests_jitter = int(os.environ.get("GUNICORN_MAX_REQUESTS_JITTER", "1000"))
 
 accesslog = "-"
 errorlog = "-"
@@ -28,7 +28,7 @@ def pre_fork(server, worker):  # noqa: ARG001
 
 def post_fork(server, worker):  # noqa: ARG001
     """In the web process a slow catalog query gives up instead of holding every thread."""
-    from integrations import catalog_store  # noqa: PLC0415
+    from integrations import catalog_store
 
     catalog_store.SLOT_WAIT = float(os.environ.get("CATALOG_SLOT_WAIT", "15"))
     catalog_store.QUERY_LIMIT = float(os.environ.get("CATALOG_QUERY_LIMIT", "40"))

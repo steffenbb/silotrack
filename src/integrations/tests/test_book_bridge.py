@@ -7,7 +7,7 @@ from django.urls import reverse
 
 from app.models import Book, Item, Sources, Status
 
-SECRET = "book-secret"  # noqa: S105
+SECRET = "book-secret"
 
 HIT = {
     "media_id": 4242,
@@ -39,7 +39,9 @@ class BookBridgeTests(TestCase):
     def setUp(self):
         """Create a user connected to Silo as 'Alex'."""
         cache.clear()
-        self.user = get_user_model().objects.create_user(username="alex_u", password="x")  # noqa: S106
+        self.user = get_user_model().objects.create_user(
+            username="alex_u", password="x"
+        )
         self.user.silo_username = "Alex"
         self.user.save()
 
@@ -80,7 +82,7 @@ class BookBridgeTests(TestCase):
 
     def test_wrong_secret(self, *_):
         """A wrong or missing secret is refused."""
-        self.assertEqual(self.post(self.body(), secret="nope").status_code, 401)  # noqa: S106
+        self.assertEqual(self.post(self.body(), secret="nope").status_code, 401)
         self.assertEqual(self.post(self.body(), secret="").status_code, 401)
 
     def test_progress_by_isbn(self, search, _meta):
@@ -154,7 +156,7 @@ class BookBridgeTests(TestCase):
 
     def test_username_fallback(self, *_):
         """An account without a Silo name matches by its own username."""
-        other = get_user_model().objects.create_user(username="Mette", password="x")  # noqa: S106
+        other = get_user_model().objects.create_user(username="Mette", password="x")
         body = self.body()
         body["silo_username"] = "mette"
         self.post(body)
@@ -171,7 +173,7 @@ class BookBridgeTests(TestCase):
         """'Alex Example' finds the account named alex-example."""
         other = get_user_model().objects.create_user(
             username="alex-example",
-            password="x",  # noqa: S106
+            password="x",
         )
         body = self.body()
         body["silo_username"] = "Alex Example"
@@ -181,8 +183,8 @@ class BookBridgeTests(TestCase):
     def test_ambiguous_loose_name(self, *_):
         """A loose name that fits two accounts is not guessed."""
         user_model = get_user_model()
-        user_model.objects.create_user(username="ann-b", password="x")  # noqa: S106
-        user_model.objects.create_user(username="annb", password="x")  # noqa: S106
+        user_model.objects.create_user(username="ann-b", password="x")
+        user_model.objects.create_user(username="annb", password="x")
         body = self.body()
         body["silo_username"] = "Ann B"
         self.assertFalse(self.post(body).json()["tracked"])
@@ -197,7 +199,9 @@ class BookPlanTests(TestCase):
     def setUp(self):
         """Create a user connected to Silo as 'Alex'."""
         cache.clear()
-        self.user = get_user_model().objects.create_user(username="alex_u", password="x")  # noqa: S106
+        self.user = get_user_model().objects.create_user(
+            username="alex_u", password="x"
+        )
         self.user.silo_username = "Alex"
         self.user.save()
 
@@ -220,7 +224,7 @@ class BookPlanTests(TestCase):
 
     def test_wrong_secret(self, *_):
         """Without the shared secret nothing happens."""
-        self.assertEqual(self.post(secret="nope").status_code, 401)  # noqa: S106
+        self.assertEqual(self.post(secret="nope").status_code, 401)
         self.assertFalse(Book.objects.exists())
 
     def test_plan_and_unplan(self, *_):
@@ -259,10 +263,12 @@ class SiloKeyTests(TestCase):
 
     def setUp(self):
         """Create a reader connected to Silo with a key and a profile."""
-        from integrations.imports import helpers  # noqa: PLC0415
+        from integrations.imports import helpers
 
         cache.clear()
-        self.user = get_user_model().objects.create_user(username="alex_u", password="x")  # noqa: S106
+        self.user = get_user_model().objects.create_user(
+            username="alex_u", password="x"
+        )
         self.user.silo_username = "Alex"
         self.user.silo_api_key = helpers.encrypt("sa_test_key")
         self.user.silo_profile_id = "p1"

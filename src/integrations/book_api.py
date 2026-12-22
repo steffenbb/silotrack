@@ -13,8 +13,8 @@ from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
-from django.contrib.auth.decorators import login_not_required
 from django.contrib.auth import get_user_model
+from django.contrib.auth.decorators import login_not_required
 from django.core.cache import cache
 from django.http import HttpResponse, JsonResponse
 from django.urls import reverse
@@ -69,7 +69,9 @@ def seen_reader(user):
     key = f"bookreader:seen:{user.id}"
     if cache.get(key):
         return
-    BookReader.objects.update_or_create(user=user, defaults={"last_seen": timezone.now()})
+    BookReader.objects.update_or_create(
+        user=user, defaults={"last_seen": timezone.now()}
+    )
     cache.set(key, 1, READER_TOUCH)
 
 
@@ -98,7 +100,7 @@ def parse_rating(value):
         score = Decimal(str(value)).quantize(Decimal("0.1"))
     except (InvalidOperation, ValueError):
         return None
-    if score < 0 or score > 10:  # noqa: PLR2004
+    if score < 0 or score > 10:
         return None
     return score
 
@@ -107,7 +109,7 @@ def _guarded(view):
     """Bearer secret, then the reader from `user=`; 401 or an empty answer."""
 
     def wrapped(request, *args, **kwargs):
-        if not book_bridge._authorized(request):  # noqa: SLF001
+        if not book_bridge._authorized(request):
             return HttpResponse(status=401)
         return view(request, *args, **kwargs)
 
@@ -156,7 +158,7 @@ def _book_info(item, link=None):
         return link.author or None, link.isbn or None
     if item.source == "hardcover":
         try:
-            from app.providers import services  # noqa: PLC0415
+            from app.providers import services
 
             details = services.get_media_metadata(
                 MediaTypes.BOOK.value,
@@ -170,7 +172,9 @@ def _book_info(item, link=None):
             author = ", ".join(str(a) for a in author if a)
         isbn = details.get("isbn")
         if isinstance(isbn, list):
-            isbn = next((i for i in isbn if len(str(i)) == 13), isbn[0] if isbn else None)  # noqa: PLR2004
+            isbn = next(
+                (i for i in isbn if len(str(i)) == 13), isbn[0] if isbn else None
+            )
         return author or None, (str(isbn) if isbn else None)
     return None, None
 
@@ -209,7 +213,7 @@ def friends(request):
 
 @_guarded
 @require_POST
-def recommend(request):  # noqa: PLR0911
+def recommend(request):
     """Recommend a book to a friend; the same item progress would make."""
     body = _body(request)
     if body is None:
@@ -245,7 +249,9 @@ def recommend(request):  # noqa: PLR0911
     )
     if not created:
         if recommendation.dismissed_at is None:
-            return JsonResponse({"ok": False, "reason": "already recommended"}, status=409)
+            return JsonResponse(
+                {"ok": False, "reason": "already recommended"}, status=409
+            )
         recommendation.note = note or recommendation.note
         recommendation.created_at = timezone.now()
         recommendation.dismissed_at = None
@@ -255,7 +261,7 @@ def recommend(request):  # noqa: PLR0911
 
 
 def _notify(user, friend, item, note):
-    from users import push  # noqa: PLC0415
+    from users import push
 
     name = friend_services.display_name(user)
     with translation.override(getattr(friend, "ui_language", None) or "da"):
@@ -287,7 +293,9 @@ def recommendations(request):
     )
     links = {
         link.item_id: link
-        for link in BookLink.objects.filter(item_id__in=[r.item_id for r in found]).order_by("updated_at")
+        for link in BookLink.objects.filter(
+            item_id__in=[r.item_id for r in found]
+        ).order_by("updated_at")
     }
     items = []
     for rec in found:
@@ -296,7 +304,10 @@ def recommendations(request):
         items.append(
             {
                 "id": rec.id,
-                "from": {"id": rec.from_user_id, "name": friend_services.display_name(rec.from_user)},
+                "from": {
+                    "id": rec.from_user_id,
+                    "name": friend_services.display_name(rec.from_user),
+                },
                 "note": rec.note,
                 "created_at": ms(rec.created_at),
                 "book": {
@@ -334,17 +345,23 @@ def dismiss_recommendation(request, recommendation_id):
 def ratings(request):
     """The reader's own score and friends' scores for up to 50 books."""
     user = _reader(request)
-    ids = [i.strip() for i in (request.GET.get("book_ids") or "").split(",") if i.strip()]
+    ids = [
+        i.strip() for i in (request.GET.get("book_ids") or "").split(",") if i.strip()
+    ]
     if len(ids) > RATINGS_MAX_IDS:
         return HttpResponse(f"At most {RATINGS_MAX_IDS} book_ids", status=400)
     result = {book_id: {"mine": None, "friends": []} for book_id in ids}
     if user is None or not ids:
         return JsonResponse({"ratings": result})
     by_item = {}
-    for book_id, item_id in BookLink.objects.filter(book_id__in=ids).values_list("book_id", "item_id"):
+    for book_id, item_id in BookLink.objects.filter(book_id__in=ids).values_list(
+        "book_id", "item_id"
+    ):
         by_item.setdefault(item_id, []).append(book_id)
     sharing = [
-        friend for friend in friend_services.friends_of(user) if friend.share_with_friends
+        friend
+        for friend in friend_services.friends_of(user)
+        if friend.share_with_friends
     ]
     names = {friend.id: friend_services.display_name(friend) for friend in sharing}
     scored = Book.objects.filter(
@@ -382,7 +399,9 @@ def finished(request):
         )
         links = {
             link.item_id: link
-            for link in BookLink.objects.filter(item_id__in=[b.item_id for b in books]).order_by("updated_at")
+            for link in BookLink.objects.filter(
+                item_id__in=[b.item_id for b in books]
+            ).order_by("updated_at")
         }
         items = []
         seen = set()
@@ -423,7 +442,7 @@ def _page(request):
 
 def _after(since):
     """The rows after a cursor: epoch ms, or the "<microseconds>:<id>" we hand out as next_since."""
-    from django.db.models import Q  # noqa: PLC0415
+    from django.db.models import Q
 
     text = str(since or "")
     if ":" in text:
@@ -439,13 +458,16 @@ def _after(since):
 def _cursor(row):
     """Where the next page starts: exact, so rows changed in the same millisecond are not lost."""
     stamp = row.updated_at
-    micros = int(stamp.replace(tzinfo=stamp.tzinfo or UTC).timestamp()) * 1_000_000 + stamp.microsecond
+    micros = (
+        int(stamp.replace(tzinfo=stamp.tzinfo or UTC).timestamp()) * 1_000_000
+        + stamp.microsecond
+    )
     return f"{micros}:{row.id}"
 
 
 def title_page(tmdb_id, kind, title):
     """Our title page for a TMDB title."""
-    from django.utils.text import slugify  # noqa: PLC0415
+    from django.utils.text import slugify
 
     return absolute(
         reverse("media_details", args=["tmdb", kind, tmdb_id, slugify(title) or "-"]),
@@ -462,7 +484,7 @@ def adaptations(request):
     )
     more = len(rows) > limit
     rows = rows[:limit]
-    from integrations import adaptations as adapt  # noqa: PLC0415
+    from integrations import adaptations as adapt
 
     in_silo = adapt.in_silo({(row.tmdb_id, row.kind) for row in rows})
     return JsonResponse(
@@ -560,4 +582,3 @@ def people_authors(request):
             "next_since": _cursor(rows[-1]) if more and rows else None,
         },
     )
-

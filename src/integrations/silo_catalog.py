@@ -29,7 +29,6 @@ from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.dateparse import parse_datetime
 from django.utils.text import slugify
-
 from requests.adapters import HTTPAdapter
 
 from integrations import silo
@@ -131,14 +130,16 @@ class Title:
     overview_en: str
     title_da: str = ""
     overview_da: str = ""
-    quality: float | None = None  # the catalog's TMDB and Trakt ratings together (catalog_build)
+    quality: float | None = (
+        None  # the catalog's TMDB and Trakt ratings together (catalog_build)
+    )
 
     def __setstate__(self, state):
         """Read a title saved before newer fields existed (cached rows): those stay empty."""
         names = [f.name for f in fields(self)]
         for name, value in zip(names, state, strict=False):
             object.__setattr__(self, name, value)
-        for field in fields(self)[len(state):]:
+        for field in fields(self)[len(state) :]:
             object.__setattr__(self, field.name, field.default)
 
     @property
@@ -221,7 +222,7 @@ def _card_fields(card):
 
 def _store(cards):
     """Save the cards' titles; return their content ids."""
-    from users.models import SiloTitle  # noqa: PLC0415
+    from users.models import SiloTitle
 
     fields = {}
     for card in cards:
@@ -266,7 +267,7 @@ def refresh_user(user, *, full=False):
     resumable: it saves what it has every few pages, so suggestions start
     early and a restart carries on from there.
     """
-    from users.models import SiloVisible  # noqa: PLC0415
+    from users.models import SiloVisible
 
     client = silo.client_for(user)
     if client is None:
@@ -275,7 +276,9 @@ def refresh_user(user, *, full=False):
     if not visible.full_at:
         return _first_read(client, user, visible)
     if full:
-        cards = client.paginate("/catalog", type="video", sort="title", skip_total="true")
+        cards = client.paginate(
+            "/catalog", type="video", sort="title", skip_total="true"
+        )
         ids = []
         batch = []
         for card in cards:
@@ -341,7 +344,7 @@ def _first_read(client, user, visible):
             save(cursor)
             if pages == FIRST_READ_SAVE_PAGES:
                 # The first titles already make suggestions possible
-                from integrations import catalog_store  # noqa: PLC0415
+                from integrations import catalog_store
 
                 catalog_store.request_build(urgent=True)
     visible.full_at = timezone.now()
@@ -352,7 +355,7 @@ def _first_read(client, user, visible):
 
 def forget_gone():
     """Forget titles nobody has seen in Silo for a while."""
-    from users.models import SiloTitle  # noqa: PLC0415
+    from users.models import SiloTitle
 
     gone, _ = SiloTitle.objects.filter(
         last_seen_at__lt=timezone.now() - FORGET_AFTER,
@@ -364,14 +367,14 @@ def forget_gone():
 
 def ensure(user):
     """Start reading the user's Silo catalog if it has never been read."""
-    from users.models import SiloVisible  # noqa: PLC0415
+    from users.models import SiloVisible
 
     if silo.client_for(user) is None:
         return
     if SiloVisible.objects.filter(user=user, full_at__isnull=False).exists():
         return
     if cache.add(BUILDING_KEY.format(user_id=user.id), "1", 30 * 60):
-        from integrations import tasks  # noqa: PLC0415
+        from integrations import tasks
 
         tasks.silo_catalog_user.delay(user.id)
 
@@ -408,14 +411,18 @@ def _tmdb_get(url, params):
     global _tmdb_session  # noqa: PLW0603
     if _tmdb_session is None:
         _tmdb_session = requests.Session()
-        _tmdb_session.mount("https://", HTTPAdapter(max_retries=2, pool_maxsize=ENRICH_THREADS * 2))
+        _tmdb_session.mount(
+            "https://", HTTPAdapter(max_retries=2, pool_maxsize=ENRICH_THREADS * 2)
+        )
     for _attempt in range(2):
         _pace.wait()
-        response = _tmdb_session.get(url, params=params, timeout=settings.REQUEST_TIMEOUT)
-        if response.status_code == 429:  # noqa: PLR2004
+        response = _tmdb_session.get(
+            url, params=params, timeout=settings.REQUEST_TIMEOUT
+        )
+        if response.status_code == 429:
             time.sleep(int(response.headers.get("Retry-After", 5)) + 1)
             continue
-        if response.status_code == 404:  # noqa: PLR2004
+        if response.status_code == 404:
             return None
         response.raise_for_status()
         return response.json()
@@ -429,24 +436,27 @@ def _tmdb_details(media_type, tmdb_id):
     {} when TMDB does not know the title; None when asking failed (it is
     asked again another day).
     """
-    from app.providers import tmdb  # noqa: PLC0415
+    from app.providers import tmdb
 
     kind = "movie" if media_type == "movie" else "tv"
     try:
         response = _tmdb_get(
             f"{tmdb.base_url}/{kind}/{tmdb_id}",
-            {**tmdb.base_params, "append_to_response": "credits,recommendations,translations,keywords"},
+            {
+                **tmdb.base_params,
+                "append_to_response": "credits,recommendations,translations,keywords",
+            },
         )
     except Exception as error:  # noqa: BLE001 - one title must not stop the rest
         logger.info("TMDB details for %s %s: %s", kind, tmdb_id, error)
         return None
     if response is None:
         return {}
-    credits = response.get("credits") or {}
+    tmdb_credits = response.get("credits") or {}
     if kind == "movie":
         directors = [
             [str(person["id"]), person.get("name") or ""]
-            for person in credits.get("crew") or []
+            for person in tmdb_credits.get("crew") or []
             if person.get("job") == "Director"
         ]
     else:
@@ -457,12 +467,18 @@ def _tmdb_details(media_type, tmdb_id):
     collection = response.get("belongs_to_collection") or {}
     danish = _danish(response, kind)
     keywords = response.get("keywords") or {}
-    keywords = [k.get("name") for k in keywords.get("keywords") or keywords.get("results") or [] if k.get("name")]
+    keywords = [
+        k.get("name")
+        for k in keywords.get("keywords") or keywords.get("results") or []
+        if k.get("name")
+    ]
     found = {
         "tmdb_language": response.get("original_language") or "",
         "title_da": danish.get("title", "")[:500],
         "overview_da": danish.get("overview", ""),
-        "image": tmdb.get_image_url(response.get("poster_path")) if response.get("poster_path") else "",
+        "image": tmdb.get_image_url(response.get("poster_path"))
+        if response.get("poster_path")
+        else "",
         "backdrop": (
             f"https://image.tmdb.org/t/p/w1280{response['backdrop_path']}"
             if response.get("backdrop_path")
@@ -473,17 +489,21 @@ def _tmdb_details(media_type, tmdb_id):
         "collection_id": str(collection.get("id") or ""),
         "collection_name": (collection.get("name") or "")[:300],
         "countries": [
-            c.get("iso_3166_1") for c in response.get("production_countries") or [] if c.get("iso_3166_1")
+            c.get("iso_3166_1")
+            for c in response.get("production_countries") or []
+            if c.get("iso_3166_1")
         ][:4]
         or list(response.get("origin_country") or [])[:4],
         "directors": directors[:4],
         "cast": [
             [str(person["id"]), person.get("name") or ""]
-            for person in (credits.get("cast") or [])[:CAST_KEPT]
+            for person in (tmdb_credits.get("cast") or [])[:CAST_KEPT]
         ],
         "recommends": [
             f"{item.get('media_type') or kind}:{item['id']}"
-            for item in ((response.get("recommendations") or {}).get("results") or [])[:RECOMMENDS_KEPT]
+            for item in ((response.get("recommendations") or {}).get("results") or [])[
+                :RECOMMENDS_KEPT
+            ]
             if item.get("id") and (item.get("media_type") or kind) in ("movie", "tv")
         ],
     }
@@ -503,12 +523,17 @@ def _danish(response, kind):
         if item.get("iso_639_1") == "da":
             data = item.get("data") or {}
             found = {
-                "title": (data.get("title") if kind == "movie" else data.get("name")) or "",
+                "title": (data.get("title") if kind == "movie" else data.get("name"))
+                or "",
                 "overview": (data.get("overview") or "").strip(),
             }
             break
     if response.get("original_language") == "da" and not found.get("title"):
-        original = response.get("original_title") if kind == "movie" else response.get("original_name")
+        original = (
+            response.get("original_title")
+            if kind == "movie"
+            else response.get("original_name")
+        )
         found = {"title": original or "", "overview": found.get("overview", "")}
     return found
 
@@ -522,13 +547,16 @@ def _enrich_one(row):
 
 def _wanted_first():
     """Content ids of titles someone on SiloTrack tracks or picked: filled in first."""
-    from app.models import TV, Movie, TastePick  # noqa: PLC0415
-    from users.models import SiloTitle  # noqa: PLC0415
+    from app.models import TV, Movie, TastePick
+    from users.models import SiloTitle
 
     by_type = {"movie": set(), "tv": set()}
     for model_class, media_type in ((Movie, "movie"), (TV, "tv")):
         by_type[media_type].update(
-            str(m) for m in model_class.objects.filter(item__source="tmdb").values_list("item__media_id", flat=True)
+            str(m)
+            for m in model_class.objects.filter(item__source="tmdb").values_list(
+                "item__media_id", flat=True
+            )
         )
     for media_type, tmdb_id in TastePick.objects.values_list("media_type", "tmdb_id"):
         if media_type in by_type:
@@ -566,7 +594,7 @@ def _clock():
 
 def waiting_count():
     """How many titles still wait to be filled in from TMDB."""
-    from users.models import SiloTitle  # noqa: PLC0415
+    from users.models import SiloTitle
 
     return _waiting(SiloTitle.objects).count()
 
@@ -574,13 +602,15 @@ def waiting_count():
 def _waiting(titles):
     """Titles never filled in, or filled in before TMDB's links (or keywords) were read too."""
     return titles.filter(
-        Q(enriched_at__isnull=True) | Q(links_at__isnull=True) | Q(translated_at__isnull=True)
+        Q(enriched_at__isnull=True)
+        | Q(links_at__isnull=True)
+        | Q(translated_at__isnull=True)
         | Q(keywords_at__isnull=True),
     )
 
 
 def _enrich(limit, seconds):
-    from users.models import SiloTitle  # noqa: PLC0415
+    from users.models import SiloTitle
 
     deadline = _clock() + seconds if seconds else None
 
@@ -591,9 +621,17 @@ def _enrich(limit, seconds):
     # a newer field (TMDB's links, the Danish texts), most voted first
     waiting = sorted(
         (
-            (enriched is None, added or timezone.now() - timedelta(days=36500), votes, cid)
+            (
+                enriched is None,
+                added or timezone.now() - timedelta(days=36500),
+                votes,
+                cid,
+            )
             for cid, added, enriched, votes in _waiting(SiloTitle.objects).values_list(
-                "content_id", "added_at", "enriched_at", "vote_count",
+                "content_id",
+                "added_at",
+                "enriched_at",
+                "vote_count",
             )
             if cid not in failed
         ),
@@ -604,7 +642,9 @@ def _enrich(limit, seconds):
     ids = [w[3] for w in waiting if w[3] in wanted][:limit]
     ids += [w[3] for w in waiting if w[3] not in wanted][: limit - len(ids)]
     if len(ids) < limit:
-        ids += _danish_again(min(limit - len(ids), DANISH_AGAIN_PER_RUN), wanted, failed)
+        ids += _danish_again(
+            min(limit - len(ids), DANISH_AGAIN_PER_RUN), wanted, failed
+        )
     if not ids:
         return 0
     done = _fill_in(ids, deadline, failed)
@@ -622,21 +662,28 @@ DANISH_AGAIN_PER_RUN = 1500
 
 
 def _danish_again(limit, wanted, failed):
-    from users.models import SiloTitle  # noqa: PLC0415
+    from users.models import SiloTitle
 
     if limit <= 0:
         return []
     stale = SiloTitle.objects.filter(
-        overview_da="", translated_at__lt=timezone.now() - DANISH_AGAIN_AFTER,
+        overview_da="",
+        translated_at__lt=timezone.now() - DANISH_AGAIN_AFTER,
     ).exclude(content_id__in=list(failed))
-    first = list(stale.filter(content_id__in=wanted).values_list("content_id", flat=True)[:limit])
-    rest = stale.exclude(content_id__in=first).order_by("-vote_count").values_list("content_id", flat=True)
+    first = list(
+        stale.filter(content_id__in=wanted).values_list("content_id", flat=True)[:limit]
+    )
+    rest = (
+        stale.exclude(content_id__in=first)
+        .order_by("-vote_count")
+        .values_list("content_id", flat=True)
+    )
     return first + list(rest[: limit - len(first)])
 
 
 def _fill_in(ids, deadline, failed):
     """Ask TMDB about these titles and save what it says; return how many were filled in."""
-    from users.models import SiloTitle  # noqa: PLC0415
+    from users.models import SiloTitle
 
     if not connection.in_atomic_block:
         connection.close()
@@ -645,7 +692,9 @@ def _fill_in(ids, deadline, failed):
     for start in range(0, len(ids), ENRICH_BATCH):
         if deadline and _clock() > deadline:
             break
-        rows = list(SiloTitle.objects.filter(content_id__in=ids[start : start + ENRICH_BATCH]))
+        rows = list(
+            SiloTitle.objects.filter(content_id__in=ids[start : start + ENRICH_BATCH])
+        )
         with ThreadPoolExecutor(max_workers=ENRICH_THREADS) as pool:
             results = list(pool.map(_enrich_one, rows))
         now = timezone.now()
@@ -672,7 +721,7 @@ def _fill_in(ids, deadline, failed):
 
 
 def _reader(user=None):
-    from integrations import catalog_store  # noqa: PLC0415
+    from integrations import catalog_store
 
     return catalog_store.get(user)
 
@@ -696,7 +745,9 @@ def count(user):
     """How many titles the user can see in Silo."""
     if not has_index(user):
         return 0
-    return _reader(user).rows("SELECT count(*) FROM c.visible WHERE user_id = $user_id", {"user_id": user.id})[0][0]
+    return _reader(user).rows(
+        "SELECT count(*) FROM c.visible WHERE user_id = $user_id", {"user_id": user.id}
+    )[0][0]
 
 
 def find(user, media_type, tmdb_id):
@@ -709,7 +760,9 @@ def find(user, media_type, tmdb_id):
     mkey = f"{media_type}:{tmdb_id}"
 
     def lookup():
-        found = store.titles(f"t.mkey = $mkey AND {VISIBLE_SQL}", {"mkey": mkey, "user_id": user.id})
+        found = store.titles(
+            f"t.mkey = $mkey AND {VISIBLE_SQL}", {"mkey": mkey, "user_id": user.id}
+        )
         return found[0] if found else None
 
     return store.found(user.id, mkey, lookup)
@@ -732,7 +785,9 @@ def find_many(user, keys):
         )
     }
     for media_type, tmdb_id in keys:
-        store.remember(user.id, f"{media_type}:{tmdb_id}", found.get((media_type, tmdb_id)))
+        store.remember(
+            user.id, f"{media_type}:{tmdb_id}", found.get((media_type, tmdb_id))
+        )
     return found
 
 
@@ -744,7 +799,9 @@ def lookup_many(keys):
         return {}
     return {
         (t.media_type, t.tmdb_id): t
-        for t in store.titles("t.mkey IN (SELECT unnest(strs($mkeys)))", {"mkeys": mkeys})
+        for t in store.titles(
+            "t.mkey IN (SELECT unnest(strs($mkeys)))", {"mkeys": mkeys}
+        )
     }
 
 
@@ -759,7 +816,12 @@ def get_many(content_ids):
     store = _reader()
     if not ids or store is None:
         return {}
-    return {t.content_id: t for t in store.titles("t.content_id IN (SELECT unnest(strs($ids)))", {"ids": ids})}
+    return {
+        t.content_id: t
+        for t in store.titles(
+            "t.content_id IN (SELECT unnest(strs($ids)))", {"ids": ids}
+        )
+    }
 
 
 def get(content_id):
@@ -810,6 +872,6 @@ def by_person(user, person_id, *, directed=False):
 
 def forget_memory():
     """Forget the catalog file and what this process holds (tests)."""
-    from integrations import catalog_store  # noqa: PLC0415
+    from integrations import catalog_store
 
     catalog_store.forget()

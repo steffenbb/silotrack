@@ -10,11 +10,17 @@ from django_celery_results.models import TaskResult
 
 class HealthJobsTests(TestCase):
     def setUp(self):
-        self.staff = get_user_model().objects.create_user(username="admin", password="x", is_staff=True)  # noqa: S106
+        self.staff = get_user_model().objects.create_user(
+            username="admin", password="x", is_staff=True
+        )
 
     def started(self, name, minutes):
-        result = TaskResult.objects.create(task_id=f"{name}-{minutes}", task_name=name, status="STARTED")
-        TaskResult.objects.filter(pk=result.pk).update(date_created=timezone.now() - timedelta(minutes=minutes))
+        result = TaskResult.objects.create(
+            task_id=f"{name}-{minutes}", task_name=name, status="STARTED"
+        )
+        TaskResult.objects.filter(pk=result.pk).update(
+            date_created=timezone.now() - timedelta(minutes=minutes)
+        )
 
     def test_long_jobs_running_now(self):
         self.started("Silo: catalog file", 2)
@@ -24,10 +30,17 @@ class HealthJobsTests(TestCase):
         self.client.force_login(self.staff)
         body = self.client.get("/health/jobs/").json()
         self.assertTrue(body["busy"])
-        self.assertEqual([j["name"] for j in body["running"]], ["Silo: Til dig rows", "Silo: catalog file"])
+        self.assertEqual(
+            [j["name"] for j in body["running"]],
+            ["Silo: Til dig rows", "Silo: catalog file"],
+        )
 
     def test_quiet_and_staff_only(self):
         self.client.force_login(self.staff)
-        self.assertEqual(self.client.get("/health/jobs/").json(), {"busy": False, "running": []})
-        self.client.force_login(get_user_model().objects.create_user(username="viewer", password="x"))  # noqa: S106
+        self.assertEqual(
+            self.client.get("/health/jobs/").json(), {"busy": False, "running": []}
+        )
+        self.client.force_login(
+            get_user_model().objects.create_user(username="viewer", password="x")
+        )
         self.assertEqual(self.client.get("/health/jobs/").status_code, 403)

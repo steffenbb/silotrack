@@ -1,7 +1,7 @@
 from unittest.mock import patch
 
 from django.core.cache import cache
-from django.test import TestCase, override_settings
+from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -41,7 +41,10 @@ class BecauseYouWatchedTests(DanishTestCase):
         add_episodes(self.user, "1399", "Game of Thrones", days_ago=2)
         seeds = silo_home._seeds(self.user)
         # The order turns by the day; which titles count does not
-        self.assertEqual(sorted(seeds), [("movie", "603", "The Matrix"), ("tv", "1399", "Game of Thrones")])
+        self.assertEqual(
+            sorted(seeds),
+            [("movie", "603", "The Matrix"), ("tv", "1399", "Game of Thrones")],
+        )
 
     def _index(self, *tmdb_ids):
         from integrations import silo_catalog
@@ -50,26 +53,42 @@ class BecauseYouWatchedTests(DanishTestCase):
         silo_catalog.forget_memory()
         for tmdb_id in tmdb_ids:
             SiloTitle.objects.create(
-                content_id=f"movie-tmdb-{tmdb_id}", media_type="movie", tmdb_id=str(tmdb_id),
-                title=f"Title {tmdb_id}", genres=["Action"], last_seen_at=timezone.now(),
+                content_id=f"movie-tmdb-{tmdb_id}",
+                media_type="movie",
+                tmdb_id=str(tmdb_id),
+                title=f"Title {tmdb_id}",
+                genres=["Action"],
+                last_seen_at=timezone.now(),
                 image=f"https://image.tmdb.org/t/p/w500/{tmdb_id}.jpg",
             )
-        SiloVisible.objects.create(user=self.user, content_ids=[f"movie-tmdb-{t}" for t in tmdb_ids])
+        SiloVisible.objects.create(
+            user=self.user, content_ids=[f"movie-tmdb-{t}" for t in tmdb_ids]
+        )
 
     def test_rows_only_hold_unseen_titles_in_silo(self):
         add_movie(self.user, "603", "The Matrix", score=9)
         add_movie(self.user, "550", "Fight Club", days_ago=200)
         self._index(603, 604, 550, 606, 607)
-        recs = {"related": {"recommendations": [
-            {"media_id": 604}, {"media_id": 605}, {"media_id": 550}, {"media_id": 606}, {"media_id": 607},
-        ]}}
+        recs = {
+            "related": {
+                "recommendations": [
+                    {"media_id": 604},
+                    {"media_id": 605},
+                    {"media_id": 550},
+                    {"media_id": 606},
+                    {"media_id": 607},
+                ]
+            }
+        }
         with patch("app.providers.services.get_media_metadata", return_value=recs):
             rows = silo_home.build_because_you_watched(self.user)
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["seed"], "The Matrix")
         ids = [card.title.tmdb_id for card in rows[0]["cards"]]
         self.assertEqual(ids, ["604", "606", "607"])  # 605 not in Silo, 550 seen
-        self.assertEqual(rows[0]["cards"][0].title.silo_url, f"{SILO}/item/movie-tmdb-604")
+        self.assertEqual(
+            rows[0]["cards"][0].title.silo_url, f"{SILO}/item/movie-tmdb-604"
+        )
         self.assertEqual(len(silo_home.because_you_watched(self.user)), 1)
 
     @patch("integrations.tasks.silo_build_recommendations.delay")
@@ -96,7 +115,13 @@ class BecauseYouWatchedTests(DanishTestCase):
         title = silo_catalog.find(self.user, "movie", "604")
         cache.set(
             silo_home._because_key(self.user),
-            [{"seed": "The Matrix", "seed_url": "/m", "cards": [discover.card(title, discover.context(self.user))]}],
+            [
+                {
+                    "seed": "The Matrix",
+                    "seed_url": "/m",
+                    "cards": [discover.card(title, discover.context(self.user))],
+                }
+            ],
         )
         self.client.force_login(self.user)
         response = self.client.get(reverse("home_because"))
@@ -106,7 +131,9 @@ class BecauseYouWatchedTests(DanishTestCase):
         self.assertContains(response, f"{SILO}/watch/movie-tmdb-604")
 
 
-@override_settings(SILO_URL=SILO, ROOT_URLCONF="app.tests.admin_urls", SILO_BRIDGE_STATUS_URL="")
+@override_settings(
+    SILO_URL=SILO, ROOT_URLCONF="app.tests.admin_urls", SILO_BRIDGE_STATUS_URL=""
+)
 class SiloKeyHealthTests(DanishTestCase):
     def setUp(self):
         cache.clear()
@@ -153,7 +180,12 @@ class SiloKeyHealthTests(DanishTestCase):
     def test_health_page_lists_keys_and_backup(self, _bridge, _jobs):
         cache.set(
             f"silo-key-health-{self.user.id}",
-            {"state": "rejected", "missing": [], "label": "Afvist af Silo", "checked_at": timezone.now()},
+            {
+                "state": "rejected",
+                "missing": [],
+                "label": "Afvist af Silo",
+                "checked_at": timezone.now(),
+            },
         )
         silo_health.record_backup(2**20, "backup-nøgle")
         self.user.is_staff = True
@@ -170,6 +202,8 @@ class SiloKeyHealthTests(DanishTestCase):
         self.user.is_superuser = True
         self.user.save()
         self.client.force_login(self.user)
-        response = self.client.post(reverse("admin:silotrack_health"), {"action": "check_keys"})
+        response = self.client.post(
+            reverse("admin:silotrack_health"), {"action": "check_keys"}
+        )
         self.assertEqual(response.status_code, 302)
         delay.assert_called_once()

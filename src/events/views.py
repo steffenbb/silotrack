@@ -44,7 +44,7 @@ def calendar(request):
         month, year = current_date.month, current_date.year
 
     # Calculate navigation dates
-    is_december = month == 12  # noqa: PLR2004
+    is_december = month == 12
     is_january = month == 1
 
     prev_month = 12 if is_january else month - 1
@@ -122,7 +122,7 @@ def calendar(request):
 @require_POST
 def reload_calendar(request):
     """Refresh the calendar with the latest dates."""
-    tasks.reload_calendar.delay(request.user)
+    tasks.reload_calendar.delay(user_id=request.user.id)
     messages.info(request, _("The task to refresh upcoming releases has been queued."))
     return redirect("calendar")
 
@@ -133,12 +133,9 @@ def reload_calendar(request):
 def download_calendar(_, token: str):
     """Download the calendar as a iCalendar file."""
     try:
-        user = User.objects.get(token=token)
+        user = User.objects.get(token=token, is_active=True)
     except ObjectDoesNotExist:
-        logger.warning(
-            "Could not process Calendar request: Invalid token: %s",
-            token,
-        )
+        logger.warning("Could not process Calendar request: Invalid or inactive token")
         return HttpResponse(status=401)
 
     now = timezone.now()

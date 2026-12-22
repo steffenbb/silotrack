@@ -56,7 +56,7 @@
                    class="w-full bg-[#2a2f35] text-sm text-white placeholder-gray-500 rounded-lg pl-9 pr-3 py-2.5 ring-1 ring-white/5 focus:ring-indigo-500 focus:outline-none">
             <span class="absolute left-3 top-1/2 -translate-y-1/2 text-indigo-300">{% include "app/icons/sparkles.svg" with classes="w-4 h-4" %}</span>
           </div>
-          {% if not filters.mood %}
+          {% if not filters.mood and not filters.asked %}
             <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-400">
               <span>{% translate "Prøv:" %}</span>
               {% for example in mood_examples %}<a href="?stemning={{ example|urlencode }}" class="text-indigo-300 hover:text-indigo-200">{{ example }}</a>{% endfor %}
@@ -67,7 +67,7 @@
         <div class="th-chips flex gap-2 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 pb-1" hx-boost="true" hx-target="body" hx-swap="outerHTML show:none">
           {% for s in saved %}
             <a href="?{{ s.query }}" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm ring-1 {% if s.query == filters.query %}bg-indigo-500 ring-indigo-400 text-white font-semibold{% else %}bg-amber-500/10 ring-amber-400/30 text-amber-200 hover:bg-amber-500/20{% endif %}">
-              {% include "app/icons/star.svg" with classes="w-3.5 h-3.5" %}{{ s.name }}
+              {% include "app/icons/star.svg" with classes="w-3.5 h-3.5" %}{{ s.name }}{% if s.in_silo %}<span class="text-xs text-indigo-200" title="{% translate 'Levende række i Silo' %}">· Silo</span>{% endif %}
             </a>
           {% endfor %}
           {% for m in moods %}
@@ -109,19 +109,44 @@
         {% if filters.active %}
           <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4" x-data="{ saving: false }">
             <h2 class="text-lg font-semibold text-white">
-              {% if filters.mood %}“{{ filters.mood }}” · {% endif %}{% if theme_label %}{% blocktranslate with theme=theme_label %}Fordi du kan lide {{ theme }}{% endblocktranslate %} · {% elif preset_label %}{{ preset_label }} · {% endif %}{% if filters.where == "missing" %}{% translate "Kan ønskes" %}{% else %}{% blocktranslate count total=total %}{{ total }} titel{% plural %}{{ total }} titler{% endblocktranslate %}{% endif %}
+              {% if filters.mood %}“{{ filters.mood }}” · {% elif filters.asked %}“{{ filters.asked }}” · {% endif %}{% if theme_label %}{% blocktranslate with theme=theme_label %}Fordi du kan lide {{ theme }}{% endblocktranslate %} · {% elif preset_label %}{{ preset_label }} · {% endif %}{% if filters.where == "missing" %}{% translate "Kan ønskes" %}{% else %}{% blocktranslate count total=total %}{{ total }} titel{% plural %}{{ total }} titler{% endblocktranslate %}{% endif %}
             </h2>
-            <div class="flex items-center gap-3 text-sm">
-              <button type="button" x-show="!saving" @click="saving = true; $nextTick(() => $refs.name.focus())" class="inline-flex items-center gap-1.5 text-amber-300 hover:text-amber-200 cursor-pointer">
-                {% include "app/icons/star.svg" with classes="w-4 h-4" %}{% translate "Gem som genvej" %}
-              </button>
-              <form x-show="saving" x-cloak method="post" action="{% url 'discover_save_filters' %}" class="flex items-center gap-2">
-                {% csrf_token %}
-                <input type="hidden" name="query" value="{{ filters.query }}">
-                <input x-ref="name" name="name" maxlength="40" required placeholder="{% translate 'Fx Fredagsfilm' %}"
-                       class="w-36 bg-[#2a2f35] text-sm text-white placeholder-gray-500 rounded-lg px-3 py-1.5 ring-1 ring-white/10 focus:ring-indigo-500 focus:outline-none">
-                <button class="px-3 py-1.5 rounded-lg bg-indigo-500 text-white font-semibold cursor-pointer">{% translate "Gem" %}</button>
-              </form>
+            <div class="flex flex-wrap items-center gap-3 text-sm">
+              {% if active_saved %}
+                {% if connected and filters.where == "silo" %}
+                  <form method="post" action="{% url 'discover_save_filters' %}" class="inline-flex">
+                    {% csrf_token %}
+                    <input type="hidden" name="toggle_silo" value="{{ active_saved.name }}">
+                    <input type="hidden" name="query" value="{{ filters.query }}">
+                    <button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ring-1 cursor-pointer {% if active_saved.in_silo %}bg-indigo-500/20 ring-indigo-400 text-indigo-100{% else %}bg-[#2a2f35] ring-white/5 text-gray-300 hover:text-white{% endif %}">
+                      {% if active_saved.in_silo %}{% translate "Levende række i Silo: Til" %}{% else %}{% translate "Vis som række i Silo" %}{% endif %}
+                    </button>
+                  </form>
+                {% endif %}
+                <form method="post" action="{% url 'discover_save_filters' %}" class="inline-flex">
+                  {% csrf_token %}
+                  <input type="hidden" name="delete" value="{{ active_saved.name }}">
+                  <input type="hidden" name="redirect" value="1">
+                  <button class="text-xs text-gray-400 hover:text-white cursor-pointer">{% translate "Fjern genvej" %}</button>
+                </form>
+              {% else %}
+                <button type="button" x-show="!saving" @click="saving = true; $nextTick(() => $refs.name.focus())" class="inline-flex items-center gap-1.5 text-amber-300 hover:text-amber-200 cursor-pointer">
+                  {% include "app/icons/star.svg" with classes="w-4 h-4" %}{% translate "Gem som genvej" %}
+                </button>
+                <form x-show="saving" x-cloak method="post" action="{% url 'discover_save_filters' %}" class="flex flex-wrap items-center gap-2">
+                  {% csrf_token %}
+                  <input type="hidden" name="query" value="{{ filters.query }}">
+                  <input x-ref="name" name="name" maxlength="40" required placeholder="{% translate 'Fx Fredagsfilm' %}"
+                         class="w-36 bg-[#2a2f35] text-sm text-white placeholder-gray-500 rounded-lg px-3 py-1.5 ring-1 ring-white/10 focus:ring-indigo-500 focus:outline-none">
+                  {% if connected and filters.where == "silo" %}
+                    <label class="inline-flex items-center gap-1.5 text-xs text-gray-300 cursor-pointer">
+                      <input type="checkbox" name="in_silo" value="1">
+                      {% translate "Række i Silo" %}
+                    </label>
+                  {% endif %}
+                  <button class="px-3 py-1.5 rounded-lg bg-indigo-500 text-white font-semibold cursor-pointer">{% translate "Gem" %}</button>
+                </form>
+              {% endif %}
               <a href="{% url 'discover' %}" class="text-indigo-400 hover:underline" hx-boost="true">{% translate "Nulstil" %}</a>
             </div>
           </div>
@@ -143,6 +168,7 @@
             <section data-home-cache="d-pick" data-row="pick" style="order: -3" hx-get="{% url 'discover_section' 'pick' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"><div class="th-skel h-56 sm:h-72 rounded-2xl"></div></section>
             <section data-home-cache="d-match" data-row="match" style="order: -2" hx-get="{% url 'discover_section' 'match' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML">{% include "app/components/home_skeleton.html" %}</section>
             <section data-home-cache="d-after" data-row="after" style="order: -1" hx-get="{% url 'discover_section' 'after' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"></section>
+            <section data-home-cache="d-phase" data-row="phase" style="order: -1" hx-get="{% url 'discover_section' 'phase' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"></section>
             <section data-home-cache="d-new-for-you" data-row="new-for-you" style="order: {{ row_order|get_item:'new-for-you'|default:0 }}" hx-get="{% url 'home_new_for_you' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"></section>
             <section data-home-cache="d-themes" data-row="themes" style="order: {{ row_order|get_item:'themes'|default:0 }}" hx-get="{% url 'discover_section' 'themes' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"></section>
             <section data-home-cache="d-rated" data-row="rated" style="order: {{ row_order|get_item:'rated'|default:0 }}" hx-get="{% url 'discover_section' 'rated' %}" hx-trigger="load, homerefresh" hx-swap="innerHTML"></section>

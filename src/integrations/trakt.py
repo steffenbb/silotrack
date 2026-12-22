@@ -16,7 +16,6 @@ import logging
 import threading
 import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
-from itertools import zip_longest
 
 import requests
 from django.conf import settings
@@ -28,23 +27,31 @@ logger = logging.getLogger(__name__)
 API = "https://api.trakt.tv"
 KEPT = 20
 PER_RUN = 8000  # titles a run, at most
-RUN_SECONDS = 52 * 60  # of the hour (it waits on Trakt, not the server); runs do not overlap
+RUN_SECONDS = (
+    52 * 60
+)  # of the hour (it waits on Trakt, not the server); runs do not overlap
 START_MINUTE = 17  # the hourly start (config/settings.py: trakt_related)
-SHORTEST_RUN = 10 * 60  # a run started off the hour that would be shorter waits for the next start
+SHORTEST_RUN = (
+    10 * 60
+)  # a run started off the hour that would be shorter waits for the next start
 
 
 def _seconds_to_next_start(now=None):
     """Seconds until the next hourly start, so a run started off the hour (after a deploy) ends before it."""
-    from django.utils import timezone  # noqa: PLC0415
+    from django.utils import timezone
 
     now = timezone.localtime(now)
     start = now.replace(minute=START_MINUTE, second=0, microsecond=0)
     if start <= now:
         start += timezone.timedelta(hours=1)
     return (start - now).total_seconds()
+
+
 CALL_GAP = 0.32  # seconds between calls, all readers together: 940 in 5 minutes, under Trakt's 1000
 READERS = 3  # titles read at a time, so Trakt's answer time does not slow the pace
-STATS_MIN_VOTES = 5  # fewer votes on Trakt: its watcher numbers are too small to say anything
+STATS_MIN_VOTES = (
+    5  # fewer votes on Trakt: its watcher numbers are too small to say anything
+)
 RUNNING_KEY = "trakt-refresh-running"
 AGAIN_DAYS = 90  # related titles change slowly
 KINDS = {"movie": "movie", "tv": "show"}
@@ -59,12 +66,16 @@ class TraktBusy(TraktError):
 
 
 BUSY_RETRY_SECONDS = 5
-BUSY_IN_A_ROW = 10  # this many titles failing one after another: Trakt is down, the run stops
+BUSY_IN_A_ROW = (
+    10  # this many titles failing one after another: Trakt is down, the run stops
+)
 
 
 def client_id():
     """The app's own Client ID (TRAKT_CLIENT_ID), else Yamtrack's shared one."""
-    return getattr(settings, "TRAKT_CLIENT_ID", "") or getattr(settings, "TRAKT_API", "")
+    return getattr(settings, "TRAKT_CLIENT_ID", "") or getattr(
+        settings, "TRAKT_API", ""
+    )
 
 
 def configured():
@@ -95,16 +106,16 @@ def _get(session, path, params=None):
     for _attempt in range(3):
         _pace.wait()
         response = session.get(f"{API}{path}", params=params, timeout=20)
-        if response.status_code == 429:  # noqa: PLR2004
+        if response.status_code == 429:
             time.sleep(min(60, float(response.headers.get("Retry-After") or 10)))
             continue
-        if response.status_code == 404:  # noqa: PLR2004
+        if response.status_code == 404:
             return None
-        if response.status_code >= 500:  # noqa: PLR2004 - a passing fault on Trakt's side: once more
+        if response.status_code >= 500:
             busy = response.status_code
             time.sleep(BUSY_RETRY_SECONDS)
             continue
-        if response.status_code >= 400:  # noqa: PLR2004
+        if response.status_code >= 400:
             msg = f"Trakt {path}: {response.status_code}"
             raise TraktError(msg)
         return response.json()
@@ -117,12 +128,14 @@ def _get(session, path, params=None):
 
 def session():
     found = requests.Session()
-    found.headers.update({
-        "Content-Type": "application/json",
-        "trakt-api-version": "2",
-        "trakt-api-key": client_id(),
-        "User-Agent": "SiloTrack",
-    })
+    found.headers.update(
+        {
+            "Content-Type": "application/json",
+            "trakt-api-version": "2",
+            "trakt-api-key": client_id(),
+            "User-Agent": "SiloTrack",
+        }
+    )
     return found
 
 
@@ -152,9 +165,13 @@ def read(client, media_type, tmdb_id):
     items = _get(client, f"/{kind}s/{trakt_id}/related", {"limit": KEPT}) or []
     return {
         "cowatch": [
-            f"{media_type}:{entry['ids']['tmdb']}" for entry in items if (entry.get("ids") or {}).get("tmdb")
+            f"{media_type}:{entry['ids']['tmdb']}"
+            for entry in items
+            if (entry.get("ids") or {}).get("tmdb")
         ][:KEPT],
-        "rating": float(item["rating"]) if item.get("votes") and item.get("rating") else None,
+        "rating": float(item["rating"])
+        if item.get("votes") and item.get("rating")
+        else None,
         "votes": int(item.get("votes") or 0),
         "watchers": int(stats.get("watchers") or 0),
         "plays": int(stats.get("plays") or 0),
@@ -172,7 +189,10 @@ CHARTS = {
     "played/monthly": 0.6,  # most plays this month (series watched a lot)
     "anticipated": 0.45,  # on the most lists, not out yet (counts once Silo has it)
 }
-NOW_CHARTS = ("trending", "watched/weekly")  # "Top 10 i dag" mixes these with TMDB's trending
+NOW_CHARTS = (
+    "trending",
+    "watched/weekly",
+)  # "Top 10 i dag" mixes these with TMDB's trending
 CHART_SIZE = 60
 CHARTS_KEY = "trakt-charts"
 NOW_KEY = "trakt-charts-now"
@@ -195,7 +215,7 @@ def charts(client=None):
 
     Also keeps NOW_KEY: trending and most watched this week alone, for "Top 10 i dag".
     """
-    from django.core.cache import cache  # noqa: PLC0415
+    from django.core.cache import cache
 
     found = cache.get(CHARTS_KEY)
     if found is not None:
@@ -208,17 +228,24 @@ def charts(client=None):
         for chart, weight in CHARTS.items():
             for media_type, kind in KINDS.items():
                 entries = _get(client, f"/{kind}s/{chart}", {"limit": CHART_SIZE}) or []
-                keys = list(dict.fromkeys(
-                    (media_type, str(ids["tmdb"]))
-                    for entry in entries
-                    if (ids := ((entry.get(kind) or entry).get("ids") or {})).get("tmdb")
-                ))
+                keys = list(
+                    dict.fromkeys(
+                        (media_type, str(ids["tmdb"]))
+                        for entry in entries
+                        if (ids := ((entry.get(kind) or entry).get("ids") or {})).get(
+                            "tmdb"
+                        )
+                    )
+                )
                 lists.append((chart, weight, keys))
     except (TraktError, requests.RequestException) as error:
         logger.info("Trakt charts: %s", error)
         return []
     found = [key for key, _v in _fused([(w, keys) for _c, w, keys in lists])]
-    now = [key for key, _v in _fused([(w, keys) for c, w, keys in lists if c in NOW_CHARTS])]
+    now = [
+        key
+        for key, _v in _fused([(w, keys) for c, w, keys in lists if c in NOW_CHARTS])
+    ]
     cache.set(CHARTS_KEY, found, CHARTS_SECONDS)
     cache.set(NOW_KEY, now, CHARTS_SECONDS)
     return found
@@ -226,27 +253,35 @@ def charts(client=None):
 
 def charts_now():
     """[(media type, tmdb id)] trending on Trakt and most watched this week, best first (as last read)."""
-    from django.core.cache import cache  # noqa: PLC0415
+    from django.core.cache import cache
 
     return cache.get(NOW_KEY) or []
 
 
 def _due(limit):
     """Content ids to read next: titles someone on SiloTrack tracks first, then the best known."""
-    from integrations import silo_catalog  # noqa: PLC0415
-    from users.models import SiloTitle  # noqa: PLC0415
+    from integrations import silo_catalog
+    from users.models import SiloTitle
 
-    stale = Q(trakt_at__isnull=True) | Q(trakt_at__lt=timezone.now() - timezone.timedelta(days=AGAIN_DAYS))
+    stale = Q(trakt_at__isnull=True) | Q(
+        trakt_at__lt=timezone.now() - timezone.timedelta(days=AGAIN_DAYS)
+    )
     waiting = SiloTitle.objects.filter(stale).exclude(tmdb_id="")
-    wanted = list(waiting.filter(content_id__in=silo_catalog._wanted_first()).values_list(  # noqa: SLF001
-        "content_id", "media_type", "tmdb_id",
-    )[:limit])
+    wanted = list(
+        waiting.filter(content_id__in=silo_catalog._wanted_first()).values_list(
+            "content_id",
+            "media_type",
+            "tmdb_id",
+        )[:limit]
+    )
     if len(wanted) < limit:
         taken = {w[0] for w in wanted}
         wanted += [
             row
             for row in waiting.order_by("trakt_at", "-vote_count").values_list(
-                "content_id", "media_type", "tmdb_id",
+                "content_id",
+                "media_type",
+                "tmdb_id",
             )[: limit - len(wanted) + len(taken)]
             if row[0] not in taken
         ][: limit - len(wanted)]
@@ -254,7 +289,7 @@ def _due(limit):
 
 
 def _store(content_id, numbers):
-    from users.models import SiloTitle  # noqa: PLC0415
+    from users.models import SiloTitle
 
     now = timezone.now()
     values = {"trakt_at": now, "cowatch_at": now}
@@ -280,7 +315,7 @@ def refresh(limit=PER_RUN, seconds=None):
     one title at a time, as it comes in (a deploy that cuts a run short loses
     nothing read). A refusal from Trakt stops the run; the next one goes on.
     """
-    from django.core.cache import cache  # noqa: PLC0415
+    from django.core.cache import cache
 
     if seconds is None:
         # Stop a minute before the next hourly start: a run started after a deploy
@@ -313,7 +348,9 @@ def _refresh(limit, seconds):
     with ThreadPoolExecutor(READERS) as pool:
         running = {}
         while True:
-            while not stopped and len(running) < READERS and time.monotonic() < deadline:
+            while (
+                not stopped and len(running) < READERS and time.monotonic() < deadline
+            ):
                 row = next(due, None)
                 if row is None:
                     break
@@ -329,7 +366,9 @@ def _refresh(limit, seconds):
                     # One title Trakt could not answer just now: it stays due for a later run
                     busy += 1
                     if busy >= BUSY_IN_A_ROW and not stopped:
-                        logger.info("Trakt stopped after %s failures in a row: %s", busy, error)
+                        logger.info(
+                            "Trakt stopped after %s failures in a row: %s", busy, error
+                        )
                         stopped = True
                     continue
                 except (TraktError, requests.RequestException) as error:

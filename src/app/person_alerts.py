@@ -25,7 +25,7 @@ RECENT = timedelta(days=21)
 
 def check(since):
     """Make alerts for titles filled in since then; return how many."""
-    from users.models import SiloTitle  # noqa: PLC0415
+    from users.models import SiloTitle
 
     follows = defaultdict(list)
     for follow in FollowedPerson.objects.select_related("user"):
@@ -35,7 +35,9 @@ def check(since):
     titles = SiloTitle.objects.filter(
         enriched_at__gte=since,
         added_at__gte=timezone.now() - RECENT,
-    ).values("content_id", "title", "media_type", "tmdb_id", "added_at", "directors", "cast")
+    ).values(
+        "content_id", "title", "media_type", "tmdb_id", "added_at", "directors", "cast"
+    )
     made = 0
     for title in titles:
         people = [(str(pid), name) for pid, name in (title["directors"] or [])]
@@ -61,7 +63,7 @@ def check(since):
 
 
 def _push(user, title, name):
-    from users import push  # noqa: PLC0415
+    from users import push
 
     found = silo_catalog.get(title["content_id"])
     with override(user.ui_language):

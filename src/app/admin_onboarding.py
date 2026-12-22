@@ -44,7 +44,10 @@ def onboarding_view(request):
                 pairs = silo_onboarding.parse_bulk(request.POST.get("bulk", ""))
             else:
                 pairs = [
-                    (request.POST.get("username", ""), request.POST.get("password", "")),
+                    (
+                        request.POST.get("username", ""),
+                        request.POST.get("password", ""),
+                    ),
                 ]
             results.extend(
                 _set_up_one(request, username, password) for username, password in pairs
@@ -229,7 +232,9 @@ def _take_snapshot(request):
         messages.error(request, str(error))
         return
     cache.set(SNAPSHOT_KEY, {"user": username, **data}, SNAPSHOT_SECONDS)
-    messages.success(request, _("Read the Silo setup of %(user)s.") % {"user": username})
+    messages.success(
+        request, _("Read the Silo setup of %(user)s.") % {"user": username}
+    )
 
 
 def _last_watched(user_ids):
@@ -273,7 +278,11 @@ def cached_groups(*, fresh=False):
     try:
         with silo_org.OrgSession() as org:
             groups = [
-                {"id": g["id"], "name": g.get("name", ""), "is_default": g.get("is_default")}
+                {
+                    "id": g["id"],
+                    "name": g.get("name", ""),
+                    "is_default": g.get("is_default"),
+                }
                 for g in org.groups()
                 if not silo_org.is_personal(g)
             ]
@@ -310,8 +319,8 @@ REALTIME_PROBE_KEY = "silo-realtime-probe"
 
 def _realtime_probe(request):
     """Test realtime tickets with the admin's own Silo login; keep the result."""
-    from integrations import silo_realtime_probe  # noqa: PLC0415
-    from users import silo_onboarding  # noqa: PLC0415
+    from integrations import silo_realtime_probe
+    from users import silo_onboarding
 
     stored = silo_onboarding.stored_password(request.user)
     if stored is None:

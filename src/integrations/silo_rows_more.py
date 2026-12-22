@@ -60,13 +60,16 @@ OCCASIONS = {
     6: {
         "name": gettext_noop("Søndagshygge"),
         "where": _GENRE_IN.format("'comedy', 'family', 'animation', 'romance'")
-        + " AND " + _GENRE_NOT.format("'horror', 'thriller', 'war', 'crime'")
+        + " AND "
+        + _GENRE_NOT.format("'horror', 'thriller', 'war', 'crime'")
         + " AND coalesce(t.rating, 0) >= 6.5",
     },
 }
 
 SKIP_POOL = 6  # the evening row picks from this many times the row when other rows' titles are left out
-UNFINISHED_AFTER = datetime.timedelta(days=21)  # left this long, a series counts as unfinished
+UNFINISHED_AFTER = datetime.timedelta(
+    days=21
+)  # left this long, a series counts as unfinished
 PERSON_MIN = 3  # a person counts as recurring in this many of the user's titles
 PERSON_POOL = 15  # the row turns among this many of the most recurring
 PERSON_REST_DAYS = 7  # someone shown in the row waits this many days before coming back
@@ -83,13 +86,16 @@ DAYTIME = {
 }
 WEEKEND_MORNING = {
     "name": gettext_noop("Weekendmorgen for hele familien"),
-    "where": _GENRE_IN.format("'family', 'animation'") + " AND " + _GENRE_NOT.format("'horror', 'thriller', 'war'")
+    "where": _GENRE_IN.format("'family', 'animation'")
+    + " AND "
+    + _GENRE_NOT.format("'horror', 'thriller', 'war'")
     + " AND coalesce(t.rating, 0) >= 6.5",
     "tags": ("boernevenlig",),
 }
 LATE = {
     "name": gettext_noop("Sent oppe: noget der holder dig vågen"),
-    "where": _GENRE_IN.format("'thriller', 'mystery', 'horror'") + " AND coalesce(t.rating, 0) >= 6.5 "
+    "where": _GENRE_IN.format("'thriller', 'mystery', 'horror'")
+    + " AND coalesce(t.rating, 0) >= 6.5 "
     "AND coalesce(t.runtime, 0) <= 130",
     "tags": ("nervepirrende", "gaadefuld", "uhygge"),
 }
@@ -105,11 +111,11 @@ def occasion_for(now=None):
     """The occasion (a dict of OCCASIONS and the rest) for this hour."""
     now = timezone.localtime(now) if now else timezone.localtime()
     weekday, hour = now.weekday(), now.hour
-    if hour >= 23 or hour < 4:  # noqa: PLR2004
+    if hour >= 23 or hour < 4:
         return LATE
-    if weekday in (5, 6) and hour < 12:  # noqa: PLR2004
+    if weekday in (5, 6) and hour < 12:
         return WEEKEND_MORNING
-    if weekday < 5 and hour < 15:  # noqa: PLR2004 - a weekday, before the evening
+    if weekday < 5 and hour < 15:
         return DAYTIME
     return OCCASIONS[weekday]
 
@@ -120,7 +126,7 @@ OCCASION_TAG_LIFT = 8  # match points a title with the occasion's tags is moved 
 def _occasion_sql(found):
     """(where, order) on t and s for an occasion; with tags in the catalog, titles with its
     tags join the row and come first, and its avoided tags are left out."""
-    from integrations import tags  # noqa: PLC0415
+    from integrations import tags
 
     where, order = found["where"], "s.exact DESC"
     if not tags.available():
@@ -128,7 +134,9 @@ def _occasion_sql(found):
     wanted = found.get("tags") or OCCASION_TAGS.get(found["name"], ())
     if wanted:
         listed = ", ".join(f"'{t}'" for t in wanted)
-        tagged = f"t.idx IN (SELECT idx FROM c.title_tags WHERE keep AND tag IN ({listed}))"
+        tagged = (
+            f"t.idx IN (SELECT idx FROM c.title_tags WHERE keep AND tag IN ({listed}))"
+        )
         if "tags" in found:
             where = f"({where}) OR ({tagged} AND coalesce(t.rating, 0) >= 6.5 AND coalesce(t.runtime, 0) <= 140)"
         order = f"s.exact + CASE WHEN {tagged} THEN {OCCASION_TAG_LIFT} ELSE 0 END DESC"
@@ -141,10 +149,12 @@ def _occasion_sql(found):
 
 def occasion(user, now=None, skip=(), media_type=None):
     """The row for this hour; skip: titles other rows on the page show, media_type: a library page's."""
-    from app import discover  # noqa: PLC0415
+    from app import discover
 
     ctx = discover.context(user)
-    evening = OCCASIONS[timezone.localtime(now).weekday() if now else timezone.localdate().weekday()]
+    evening = OCCASIONS[
+        timezone.localtime(now).weekday() if now else timezone.localdate().weekday()
+    ]
     now_row = occasion_for(now)
     titles = []
     for found in (now_row, evening) if now_row is not evening else (now_row,):
@@ -154,21 +164,29 @@ def occasion(user, now=None, skip=(), media_type=None):
             where += " AND t.media_type = $kind"
             params["kind"] = media_type
         limit = ROW_SIZE * SKIP_POOL if skip else ROW_SIZE
-        titles = discover.scored_titles(user, ctx, where, params, order=order, limit=limit)
+        titles = discover.scored_titles(
+            user, ctx, where, params, order=order, limit=limit
+        )
         if len(titles) >= MIN_TITLES * 3:
             break  # else (series only, on the films page) the evening's own row
     skip = set(skip)
-    return _(found["name"]), [t.content_id for t, _m in titles if t.content_id not in skip][:ROW_SIZE]
+    return _(found["name"]), [
+        t.content_id for t, _m in titles if t.content_id not in skip
+    ][:ROW_SIZE]
 
 
 def unfinished(user, now=None):
     """Series (and films) in progress that the user has not touched for a while, last watched first."""
-    from django.db.models import Max  # noqa: PLC0415
+    from django.db.models import Max
 
-    from app.models import TV, Episode, Movie, Status  # noqa: PLC0415
+    from app.models import TV, Episode, Movie, Status
 
     now = now or timezone.now()
-    series = list(TV.objects.filter(user=user, status=Status.IN_PROGRESS.value).select_related("item"))
+    series = list(
+        TV.objects.filter(user=user, status=Status.IN_PROGRESS.value).select_related(
+            "item"
+        )
+    )
     last = dict(
         Episode.objects.filter(related_season__related_tv__in=series)
         .values("related_season__related_tv")
@@ -182,12 +200,16 @@ def unfinished(user, now=None):
     ]
     left += [
         (movie.start_date or movie.created_at, ("movie", str(movie.item.media_id)))
-        for movie in Movie.objects.filter(user=user, status=Status.IN_PROGRESS.value).select_related("item")
+        for movie in Movie.objects.filter(
+            user=user, status=Status.IN_PROGRESS.value
+        ).select_related("item")
         if now - (movie.start_date or movie.created_at) >= UNFINISHED_AFTER
     ]
     left.sort(key=lambda entry: entry[0], reverse=True)
     found = silo_catalog.find_many(user, [key for _at, key in left])
-    return _("Du nåede ikke at se dem færdig"), [found[key].content_id for _at, key in left if key in found][:ROW_SIZE]
+    return _("Du nåede ikke at se dem færdig"), [
+        found[key].content_id for _at, key in left if key in found
+    ][:ROW_SIZE]
 
 
 PEOPLE_SQL = """
@@ -206,21 +228,23 @@ ORDER BY w DESC, n DESC LIMIT 40
 def recurring_people(user, role, ctx=None):
     """[(person id, name, weight, titles)] of the actors ("c") or directors ("d") who turn up most
     in what the user watched and planned, people they follow left out."""
-    from app import discover  # noqa: PLC0415
-    from app.models import FollowedPerson  # noqa: PLC0415
+    from app import discover
+    from app.models import FollowedPerson
 
     ctx = ctx or discover.context(user)
     store, _table = discover.scores(ctx)
     if store is None:
         return []
     params = {
-        "seen": discover._mkeys(ctx.seen),  # noqa: SLF001
-        "planned": discover._mkeys(ctx.planned),  # noqa: SLF001
+        "seen": discover._mkeys(ctx.seen),
+        "planned": discover._mkeys(ctx.planned),
         "role": role,
         "billing": CAST_BILLING,
         "least": PERSON_MIN,
     }
-    followed = set(FollowedPerson.objects.filter(user=user).values_list("person_id", flat=True))
+    followed = set(
+        FollowedPerson.objects.filter(user=user).values_list("person_id", flat=True)
+    )
     return [
         (str(row[0]), row[1], float(row[2]), int(row[3]))
         for row in store.rows(PEOPLE_SQL, params)
@@ -229,8 +253,8 @@ def recurring_people(user, role, ctx=None):
 
 
 def person_row(user, role, memo=None, salt=""):
-    """"Mere med X" (an actor) or "Mere fra X" (a director): their titles in Silo the user has not seen."""
-    from app import discover  # noqa: PLC0415
+    """ "Mere med X" (an actor) or "Mere fra X" (a director): their titles in Silo the user has not seen."""
+    from app import discover
 
     memo = {} if memo is None else memo
     ctx = discover.context(user)
@@ -244,14 +268,18 @@ def person_row(user, role, memo=None, salt=""):
     history_key = f"person-row-{user.id}-{role}{salt}"
     history = dict(cache.get(history_key) or {})
     rested = {
-        p for p, d in history.items()
-        if d != today.isoformat() and (today - datetime.date.fromisoformat(d)).days < PERSON_REST_DAYS
+        p
+        for p, d in history.items()
+        if d != today.isoformat()
+        and (today - datetime.date.fromisoformat(d)).days < PERSON_REST_DAYS
     }
-    rng = random.Random(f"{user.id}-{role}-{today}{salt}")  # noqa: S311
+    rng = random.Random(f"{user.id}-{role}-{today}{salt}")
     order = []
     pool = [p for p in people if p[0] not in rested]
     while pool:
-        pick = rng.choices(range(len(pool)), weights=[math.sqrt(p[2]) for p in pool], k=1)[0]
+        pick = rng.choices(
+            range(len(pool)), weights=[math.sqrt(p[2]) for p in pool], k=1
+        )[0]
         order.append(pool.pop(pick))
     # Today's face stays all day; the rested ones only if no one else has enough titles
     order.sort(key=lambda p: history.get(p[0]) != today.isoformat())
@@ -283,13 +311,16 @@ def trending():
     found = cache.get(key)
     if found is not None:
         return found
-    from app.providers import services, tmdb  # noqa: PLC0415
+    from app.providers import services, tmdb
 
     found = []
     try:
         for page in range(1, TRENDING_PAGES + 1):
             answer = services.api_request(
-                "tmdb", "GET", f"{tmdb.base_url}/trending/all/day", params={**tmdb.base_params, "page": page},
+                "tmdb",
+                "GET",
+                f"{tmdb.base_url}/trending/all/day",
+                params={**tmdb.base_params, "page": page},
             )
             found += [
                 (entry["media_type"], str(entry["id"]))
@@ -316,9 +347,9 @@ def fused(*lists):
 
 
 def top10(user):
-    """"Top 10 i dag": what the world talks about (TMDB's trending today) and watches
+    """ "Top 10 i dag": what the world talks about (TMDB's trending today) and watches
     (Trakt's trending and most watched this week) together; the first ten Silo has."""
-    from integrations import trakt  # noqa: PLC0415
+    from integrations import trakt
 
     keys = fused(trending(), trakt.charts_now())
     found = silo_catalog.find_many(user, keys)
@@ -332,22 +363,29 @@ HOT_SHARE = 0.4  # of a title's place: how hot it is (the rest: how well it fits
 
 
 def hot(user):
-    """"Hot lige nu til dig": what is watched and talked about now (on SiloTrack, TMDB
+    """ "Hot lige nu til dig": what is watched and talked about now (on SiloTrack, TMDB
     and Trakt, discover.hot_keys) that fits the user, the hottest good fits first."""
-    from app import discover  # noqa: PLC0415
+    from app import discover
 
     heat = discover.hot_keys()
     if not heat:
         return None
     ctx = discover.context(user)
     titles = discover.scored_titles(
-        user, ctx, "NOT s.seen AND t.mkey IN (SELECT unnest(strs($hot)))", {"hot": list(heat)}, limit=HOT_POOL,
+        user,
+        ctx,
+        "NOT s.seen AND t.mkey IN (SELECT unnest(strs($hot)))",
+        {"hot": list(heat)},
+        limit=HOT_POOL,
     )
     good = [(t, m) for t, m in titles if (m or 0) >= HOT_MIN_MATCH]
     if len(good) < MIN_TITLES:
         return None
     good.sort(
-        key=lambda e: (1 - HOT_SHARE) * (e[1] or 0) / 100 + HOT_SHARE * heat.get(f"{e[0].media_type}:{e[0].tmdb_id}", 0),
+        key=lambda e: (
+            (1 - HOT_SHARE) * (e[1] or 0) / 100
+            + HOT_SHARE * heat.get(f"{e[0].media_type}:{e[0].tmdb_id}", 0)
+        ),
         reverse=True,
     )
     return _("Hot lige nu til dig"), [t.content_id for t, _m in good][:ROW_SIZE]

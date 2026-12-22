@@ -17,6 +17,7 @@
         <h2 class="text-xl font-semibold">{% trans "Advanced" %}</h2>
       </div>
 
+      {% if user.is_staff %}
       <div class="bg-[#39404b] p-5 rounded-lg mb-6">
         <div class="flex items-center mb-3">
           {% include "app/icons/trashcan.svg" with classes="w-5 h-5 text-indigo-400 mr-2" %}
@@ -41,6 +42,7 @@
           </form>
         </div>
       </div>
+      {% endif %}
     </div>
   </div>
 

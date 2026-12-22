@@ -30,7 +30,9 @@ class Friendship(models.Model):
         """One request per pair and direction, never to oneself."""
 
         constraints = [
-            models.UniqueConstraint(fields=["from_user", "to_user"], name="friendship_once"),
+            models.UniqueConstraint(
+                fields=["from_user", "to_user"], name="friendship_once"
+            ),
             models.CheckConstraint(
                 condition=~Q(from_user=models.F("to_user")),
                 name="friendship_not_self",
@@ -80,6 +82,9 @@ class Recommendation(models.Model):
                 fields=["from_user", "to_user", "item"],
                 name="recommendation_once",
             ),
+        ]
+        indexes = [
+            models.Index(fields=["to_user", "dismissed_at"]),
         ]
 
     def __str__(self):

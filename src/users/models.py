@@ -620,6 +620,10 @@ class User(AbstractUser):
                 condition=models.Q(week_start_day__in=WeekStartDayChoices.values),
             ),
         ]
+        indexes = [
+            models.Index(fields=["silo_profile_id"]),
+            models.Index(fields=["silo_username"]),
+        ]
 
     @property
     def ui_language(self):
@@ -885,8 +889,7 @@ class SiloOnboarding(models.Model):
     expires_at = models.DateTimeField()
     revoked = models.BooleanField(default=False)
     first_opened_at = models.DateTimeField(null=True, blank=True)
-    # Accounts made for the household's other Silo profiles:
-    # [{"username": ..., "profile": ...}]
+    # Accounts made for the household's other Silo profiles (list of username/profile dicts)
     extra_accounts = models.JSONField(default=list, blank=True)
 
     class Meta:
@@ -935,7 +938,7 @@ class SiloPreset(models.Model):
     def current(cls):
         """Return the saved preset, or the built-in one."""
         # Imported here: integrations imports this module's models
-        from integrations import silo_preset  # noqa: PLC0415
+        from integrations import silo_preset
 
         row = cls.objects.first()
         return row.data if row else silo_preset.DEFAULT_PRESET
@@ -983,7 +986,7 @@ class SiloManagerLogin(models.Model):
     def credentials(self):
         """Return (username, password); only for signing in to Silo."""
         # Imported here: integrations imports this module's models
-        from integrations.imports import helpers  # noqa: PLC0415
+        from integrations.imports import helpers
 
         return self.username, helpers.decrypt(self.password)
 
@@ -1128,7 +1131,9 @@ class NewSeasonAlert(models.Model):
         """One row per user and series."""
 
         constraints = [
-            models.UniqueConstraint(fields=["user", "item"], name="one_season_alert_per_series"),
+            models.UniqueConstraint(
+                fields=["user", "item"], name="one_season_alert_per_series"
+            ),
         ]
 
     def __str__(self):
@@ -1163,7 +1168,9 @@ class SiloTitle(models.Model):
     backdrop = models.URLField(max_length=500, blank=True, default="")
     vote_count = models.PositiveIntegerField(default=0)
     popularity = models.FloatField(default=0)
-    collection_id = models.CharField(max_length=20, blank=True, default="", db_index=True)
+    collection_id = models.CharField(
+        max_length=20, blank=True, default="", db_index=True
+    )
     collection_name = models.CharField(max_length=300, blank=True, default="")
     countries = models.JSONField(default=list, blank=True)  # ISO codes
     directors = models.JSONField(default=list, blank=True)  # [[tmdb id, name]]
@@ -1172,7 +1179,9 @@ class SiloTitle(models.Model):
     recommends = models.JSONField(default=list, blank=True)
     enriched_at = models.DateTimeField(null=True, blank=True)
     links_at = models.DateTimeField(null=True, blank=True)  # when recommends was read
-    keywords_at = models.DateTimeField(null=True, blank=True)  # when TMDB's keywords were read
+    keywords_at = models.DateTimeField(
+        null=True, blank=True
+    )  # when TMDB's keywords were read
     # Trakt's related titles (from what its users watch), best first, as "movie:123"
     cowatch = models.JSONField(default=list, blank=True)
     cowatch_at = models.DateTimeField(null=True, blank=True)
@@ -1181,7 +1190,9 @@ class SiloTitle(models.Model):
     trakt_votes = models.PositiveIntegerField(default=0)
     trakt_watchers = models.PositiveIntegerField(default=0)
     trakt_plays = models.PositiveIntegerField(default=0)
-    trakt_lists = models.PositiveIntegerField(default=0)  # on how many Trakt users' lists
+    trakt_lists = models.PositiveIntegerField(
+        default=0
+    )  # on how many Trakt users' lists
     trakt_collectors = models.PositiveIntegerField(default=0)
     # Trakt's genres, finer than TMDB's ("holiday", "superhero", "sports"): evidence for tags
     trakt_genres = models.JSONField(default=list, blank=True)
@@ -1261,7 +1272,9 @@ class SiloCollection(models.Model):
         """One per kind (and list) per user."""
 
         constraints = [
-            models.UniqueConstraint(fields=["user", "kind", "key"], name="one_silo_collection_per_kind"),
+            models.UniqueConstraint(
+                fields=["user", "kind", "key"], name="one_silo_collection_per_kind"
+            ),
         ]
 
     def __str__(self):

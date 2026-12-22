@@ -25,7 +25,7 @@ def adapted_map():
     """{(kind, tmdb id): (book title, book url, formats)} of every sure adaptation."""
     found = cache.get(MAP_KEY)
     if found is None:
-        from app.models import Adaptation  # noqa: PLC0415
+        from app.models import Adaptation
 
         found = {}
         for kind, tmdb_id, title, url, formats in (
@@ -48,13 +48,18 @@ def book_first(item):
     if not found:
         return None
     title, url, formats = found
-    return {"title": title, "url": url, "audio": "audio" in formats, "ebook": "ebook" in formats}
+    return {
+        "title": title,
+        "url": url,
+        "audio": "audio" in formats,
+        "ebook": "ebook" in formats,
+    }
 
 
 @register.inclusion_tag("app/components/book_behind.html", takes_context=True)
-def books_behind(context, media):
+def books_behind(context, media):  # noqa: ARG001
     """The "Bogen bag" box on a title page."""
-    from integrations import adaptations  # noqa: PLC0415
+    from integrations import adaptations
 
     kind = _kind(_get(media, "media_type"))
     books = []

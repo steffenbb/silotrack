@@ -1,14 +1,17 @@
 # SiloTrack
 
+<!-- --8<-- [start:docs-index-intro] -->
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
 A heavily customized fork of [FuzzyGrim/Yamtrack](https://github.com/FuzzyGrim/Yamtrack) built for [Silo](https://github.com/Silo-Server/silo-server) media servers.
 
 > **Upstream & License Notice (AGPL-3.0):**
 > This project is a modified derivative of [Yamtrack](https://github.com/FuzzyGrim/Yamtrack) by FuzzyGrim and its contributors, licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** — see [LICENSE](LICENSE). The untouched upstream base is kept on the `dev` branch, and all fork modifications live on `main`.
+<!-- --8<-- [end:docs-index-intro] -->
 
 ---
 
+<!-- --8<-- [start:docs-index-body] -->
 ## Companion Repositories
 
 SiloTrack works standalone with Silo and optionally pairs with two companion services:
@@ -124,3 +127,4 @@ See [`docs/development.md`](docs/development.md) for Tailwind CSS builds, locali
 - **Upstream project:** [Yamtrack](https://github.com/FuzzyGrim/Yamtrack) by FuzzyGrim and contributors.
 - **MovieLens data:** F. Maxwell Harper and Joseph A. Konstan (2015), *The MovieLens Datasets: History and Context*, ACM TiiS 5(4), GroupLens, University of Minnesota.
 - **Streaming provider data:** [JustWatch](https://www.justwatch.com/).
+<!-- --8<-- [end:docs-index-body] -->

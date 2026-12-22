@@ -5,8 +5,10 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model, update_session_auth_hash
 from django.core.cache import cache
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.db.models import Q
+from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone, translation
@@ -20,7 +22,12 @@ from app.providers import tmdb
 from integrations import silo, silo_sync
 from integrations import tasks as integration_tasks
 from integrations.imports import helpers as import_helpers
-from users.forms import NotificationSettingsForm, PasswordChangeForm, UserUpdateForm
+from users.forms import (
+    NotificationSettingsForm,
+    PasswordChangeForm,
+    UserUpdateForm,
+    validate_apprise_url,
+)
 from users.models import (
     WATCH_PROVIDER_REGION_UNSET,
     DateFormatChoices,
@@ -182,7 +189,7 @@ def include_item(request):
     )
 
 
-@require_GET
+@require_POST
 def test_notification(request):
     """Send a test notification to the user."""
     try:
@@ -200,6 +207,7 @@ def test_notification(request):
             return redirect("notifications")
 
         for url in notification_urls:
+            validate_apprise_url(url)
             apobj.add(url)
 
         # Send test notification
@@ -215,6 +223,8 @@ def test_notification(request):
             messages.success(request, _("Test notification sent successfully!"))
         else:
             messages.error(request, _("Failed to send test notification."))
+    except ValidationError as error:
+        messages.error(request, error.messages[0])
     except Exception:
         logger.exception("Error sending notification")
 
@@ -307,9 +317,11 @@ def preferences(request):
         request.session[SILO_ROWS_OFFER_KEY] = request.user.ui_language
         if request.user.silo_rows:
             # SiloTrack's own rows in Silo get their new names right away
-            from integrations import tasks as integration_tasks  # noqa: PLC0415
+            from integrations import tasks as integration_tasks
 
-            integration_tasks.silo_collections_all_one.apply_async((request.user.id,), countdown=5)
+            integration_tasks.silo_collections_all_one.apply_async(
+                (request.user.id,), countdown=5
+            )
     messages.success(request, _("Settings updated."))
 
     return redirect("preferences")
@@ -321,7 +333,7 @@ SILO_ROWS_OFFER_KEY = "silo_rows_language_offer"
 @require_POST
 def silo_rows_language(request):
     """Rename the user's Silo rows into their language: apply the start screen again."""
-    from users import silo_onboarding  # noqa: PLC0415
+    from users import silo_onboarding
 
     request.session.pop(SILO_ROWS_OFFER_KEY, None)
     user = request.user
@@ -571,6 +583,7 @@ def disconnect_silo(request):
     """Remove the stored Silo connection; syncing stops on the bridge's next poll."""
     user = request.user
     user.silo_api_key = ""
+    user.silo_password = ""
     user.silo_profile_id = ""
     user.silo_profile_name = ""
     user.silo_connected_at = None
@@ -580,6 +593,7 @@ def disconnect_silo(request):
     user.save(
         update_fields=[
             "silo_api_key",
+            "silo_password",
             "silo_profile_id",
             "silo_profile_name",
             "silo_connected_at",
@@ -620,16 +634,24 @@ def about(request):
 
 @require_POST
 def delete_import_schedule(request):
-    """Delete an import schedule."""
+    """Delete an import schedule owned by the current user."""
+    import json
+
     task_name = request.POST.get("task_name")
-    try:
-        task = PeriodicTask.objects.get(
-            name=task_name,
-            kwargs__contains=f'"user_id": {request.user.id}',
-        )
-        task.delete()
+    deleted = False
+    if task_name:
+        for task in PeriodicTask.objects.filter(name=task_name):
+            try:
+                parsed = json.loads(task.kwargs or "{}")
+            except ValueError:
+                continue
+            if isinstance(parsed, dict) and parsed.get("user_id") == request.user.id:
+                task.delete()
+                deleted = True
+                break
+    if deleted:
         messages.success(request, _("Import schedule deleted."))
-    except PeriodicTask.DoesNotExist:
+    else:
         messages.error(request, _("Import schedule not found."))
     return redirect("import_data")
 
@@ -696,7 +718,9 @@ def update_jellyfin_webhook_events(request):
 
 @require_POST
 def clear_search_cache(request):
-    """Clear all cached search entries."""
+    """Clear all cached search entries (staff only)."""
+    if not request.user.is_staff:
+        return HttpResponseForbidden()
     deleted = cache.delete_pattern("search_*")
 
     messages.success(

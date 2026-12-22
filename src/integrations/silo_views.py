@@ -69,7 +69,7 @@ def silo_my_requests(request):
 @require_GET
 def home_new_episodes(request):
     """Home row: next episodes waiting in Silo for series the user follows."""
-    from integrations import silo_home  # noqa: PLC0415
+    from integrations import silo_home
 
     return render(
         request,
@@ -80,7 +80,7 @@ def home_new_episodes(request):
 
 def home_new_seasons(request):
     """Home card: new seasons in Silo of finished series. POST closes one."""
-    from integrations import silo_seasons  # noqa: PLC0415
+    from integrations import silo_seasons
 
     if request.method == "POST":
         alert_id = request.POST.get("id", "")
@@ -95,7 +95,7 @@ def home_new_seasons(request):
 
 def home_rate(request):
     """Home row: rate what you finished lately. POST saves or skips one."""
-    from integrations import silo_home  # noqa: PLC0415
+    from integrations import silo_home
 
     if request.method == "POST":
         media_type = request.POST.get("media_type")
@@ -105,7 +105,7 @@ def home_rate(request):
                 silo_home.skip_rating(request.user, media_type, int(media_pk))
             else:
                 score = request.POST.get("score", "")
-                if score.isdigit() and 1 <= int(score) <= 10:  # noqa: PLR2004
+                if score.isdigit() and 1 <= int(score) <= 10:
                     silo_home.rate(request.user, media_type, int(media_pk), int(score))
     return render(
         request,
@@ -120,7 +120,7 @@ BECAUSE_TRIES = 8
 @require_GET
 def home_because(request):
     """Home row: "Fordi du så X", built in the background on first visit."""
-    from integrations import silo_home, tasks  # noqa: PLC0415
+    from integrations import silo_home, tasks
 
     rows = silo_home.because_you_watched(request.user)
     tries = request.GET.get("try", "0")
@@ -130,11 +130,18 @@ def home_because(request):
             tasks.silo_build_recommendations.delay(request.user.id)
     else:
         # Marked "Ikke interesseret" since the rows were built
-        from app import not_interested  # noqa: PLC0415
+        from app import not_interested
 
         hidden = not_interested.keys(request.user)
         rows = [
-            {**row, "cards": [c for c in row["cards"] if (c.title.media_type, c.title.tmdb_id) not in hidden]}
+            {
+                **row,
+                "cards": [
+                    c
+                    for c in row["cards"]
+                    if (c.title.media_type, c.title.tmdb_id) not in hidden
+                ],
+            }
             for row in rows
         ]
     return render(
@@ -151,7 +158,7 @@ def home_because(request):
 @require_GET
 def home_new_for_you(request):
     """Home row: titles Silo added lately that match the user's taste."""
-    from integrations import silo_new_for_you  # noqa: PLC0415
+    from integrations import silo_new_for_you
 
     return render(
         request,
@@ -163,7 +170,7 @@ def home_new_for_you(request):
 @require_GET
 def home_popular(request):
     """Home row: what SiloTrack watched this week (counts only)."""
-    from integrations import silo_home  # noqa: PLC0415
+    from integrations import silo_home
 
     return render(
         request,
@@ -174,7 +181,7 @@ def home_popular(request):
 
 def silo_notifications(request):
     """The user's Silo notifications; POST marks them all read."""
-    from integrations import silo_notifications as notes  # noqa: PLC0415
+    from integrations import silo_notifications as notes
 
     if request.method == "POST":
         notes.mark_all_read(request.user)
@@ -188,33 +195,37 @@ def silo_notifications(request):
 @require_GET
 def silo_unread_badge(request):
     """The unread count beside the sidebar's Beskeder link."""
-    from django.http import HttpResponse  # noqa: PLC0415
+    from django.http import HttpResponse
 
-    from integrations import silo_notifications as notes  # noqa: PLC0415
+    from integrations import silo_notifications as notes
 
     return HttpResponse(notes.badge_html(notes.unread_count(request.user)))
 
 
 def _has_silo_login(user):
-    from users import silo_onboarding  # noqa: PLC0415
+    from users import silo_onboarding
 
-    return bool(user.silo_profile_id) and silo_onboarding.stored_password(user) is not None
+    return (
+        bool(user.silo_profile_id) and silo_onboarding.stored_password(user) is not None
+    )
 
 
 @require_POST
 def list_silo_toggle(request, list_id):
     """Show a SiloTrack list in Silo (both ways), or stop."""
-    from integrations import silo_collections  # noqa: PLC0415
-    from lists.models import CustomList  # noqa: PLC0415
-    from users.models import SiloCollection  # noqa: PLC0415
+    from integrations import silo_collections
+    from lists.models import CustomList
+    from users.models import SiloCollection
 
     custom_list = CustomList.objects.filter(id=list_id, owner=request.user).first()
     if custom_list is None or not _has_silo_login(request.user):
         return HttpResponseBadRequest()
-    link = SiloCollection.objects.filter(user=request.user, kind="list", key=str(list_id)).first()
+    link = SiloCollection.objects.filter(
+        user=request.user, kind="list", key=str(list_id)
+    ).first()
     if link:
         if link.silo_id:
-            from integrations import tasks  # noqa: PLC0415
+            from integrations import tasks
 
             # Removing the collection in Silo needs the login: in the background
             link.key = f"gone-{link.id}"
@@ -224,7 +235,9 @@ def list_silo_toggle(request, list_id):
             link.delete()
         shown = False
     else:
-        SiloCollection.objects.create(user=request.user, kind="list", key=str(list_id), name=custom_list.name)
+        SiloCollection.objects.create(
+            user=request.user, kind="list", key=str(list_id), name=custom_list.name
+        )
         silo_collections.queue_lists(request.user.id)
         shown = True
     return render(
@@ -237,7 +250,7 @@ def list_silo_toggle(request, list_id):
 @require_POST
 def silo_rows_toggle(request):
     """Turn SiloTrack's rows on the Silo start screen on or off."""
-    from integrations import tasks  # noqa: PLC0415
+    from integrations import tasks
 
     user = request.user
     user.silo_rows = not user.silo_rows
@@ -246,4 +259,8 @@ def silo_rows_toggle(request):
         tasks.silo_collections_all_one.delay(user.id)
     else:
         tasks.silo_collections_remove.delay(user.id)
-    return render(request, "app/components/silo_rows_toggle.html", {"rows_on": user.silo_rows, "can_show": True})
+    return render(
+        request,
+        "app/components/silo_rows_toggle.html",
+        {"rows_on": user.silo_rows, "can_show": True},
+    )

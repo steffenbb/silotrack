@@ -97,7 +97,9 @@ class ServicesTests(TestCase):
     def test_rate_limit_never_waits_hours(self, mock_get, mock_sleep):
         """A Retry-After of hours gives the error back at once (it put every web worker to sleep)."""
         mock_response = MagicMock(status_code=429, headers={"Retry-After": "12576"})
-        mock_response.raise_for_status.side_effect = requests.exceptions.HTTPError(response=mock_response)
+        mock_response.raise_for_status.side_effect = requests.exceptions.HTTPError(
+            response=mock_response
+        )
         mock_get.return_value = mock_response
         with self.assertRaises(requests.exceptions.HTTPError):
             services.api_request("TEST", "GET", "https://example.com/api")
@@ -115,7 +117,9 @@ class ServicesTests(TestCase):
         """A short Retry-After is waited out, but only a few times."""
         cache.delete(services.BLOCKED_KEY.format(provider="TEST"))
         limited = MagicMock(status_code=429, headers={"Retry-After": "2"})
-        limited.raise_for_status.side_effect = requests.exceptions.HTTPError(response=limited)
+        limited.raise_for_status.side_effect = requests.exceptions.HTTPError(
+            response=limited
+        )
         mock_get.return_value = limited
         with self.assertRaises(requests.exceptions.HTTPError):
             services.api_request("TEST", "GET", "https://example.com/api")

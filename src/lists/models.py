@@ -139,7 +139,12 @@ class CustomList(models.Model):
     @property
     def image(self):
         """Return the image of the first item in the list."""
-        return self.items.first().image if self.items.first() else settings.IMG_NONE
+        prefetched = getattr(self, "_prefetched_objects_cache", None)
+        if prefetched and "items" in prefetched:
+            first = prefetched["items"][0] if prefetched["items"] else None
+        else:
+            first = self.items.first()
+        return first.image if first else settings.IMG_NONE
 
 
 class CustomListItemManager(models.Manager):

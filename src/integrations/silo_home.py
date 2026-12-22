@@ -86,7 +86,7 @@ def new_episodes(user):
     if saved is None:
         return build_new_episodes(user)
     if time.time() - saved["at"] >= NEW_EPISODES_CACHE:
-        from integrations import tasks  # noqa: PLC0415
+        from integrations import tasks
 
         if cache.add(new_episodes_building_key(user.id), "1", 5 * 60):
             tasks.silo_refresh_new_episodes.delay(user.id)
@@ -104,7 +104,9 @@ def _new_episode_card(client, tv, last):
     """One series' card, or None. Only calls Silo, so it can run in a thread."""
     try:
         content_id = silo_lists.content_id_for(
-            client, MediaTypes.TV.value, tv.item.media_id,
+            client,
+            MediaTypes.TV.value,
+            tv.item.media_id,
         )
         if not content_id:
             return None
@@ -295,7 +297,7 @@ def popular(limit=POPULAR_SHOWN):
         )
 
     ranked = sorted(scores.items(), key=lambda kv: kv[1], reverse=True)[:limit]
-    from app.models import Item  # noqa: PLC0415
+    from app.models import Item
 
     items = Item.objects.in_bulk([item_id for (_kind, item_id), _v in ranked])
     rows = []
@@ -313,7 +315,9 @@ def popular(limit=POPULAR_SHOWN):
                 "media_id": item.media_id,
                 "viewers": viewers,
                 "plays": plays,
-                "kind": pgettext_lazy("media kind", "film") if kind == "movie" else pgettext_lazy("media kind", "serie"),
+                "kind": pgettext_lazy("media kind", "film")
+                if kind == "movie"
+                else pgettext_lazy("media kind", "serie"),
             },
         )
     cache.set(f"popular-on-silotrack-2-{limit}", rows, POPULAR_CACHE)
@@ -340,7 +344,7 @@ def _seeds(user):
     Well rated recent watches and the user's taste picks; titles they rated
     low never count. The order turns a little each day, so the rows change.
     """
-    from app.models import TastePick  # noqa: PLC0415
+    from app.models import TastePick
 
     since = timezone.now() - BECAUSE_LOOKBACK
     candidates = []
@@ -349,7 +353,15 @@ def _seeds(user):
         .select_related("item")
         .order_by("-end_date")[:30]
     ):
-        candidates.append((movie.score, movie.end_date, MediaTypes.MOVIE.value, movie.item.media_id, movie.item.title))
+        candidates.append(
+            (
+                movie.score,
+                movie.end_date,
+                MediaTypes.MOVIE.value,
+                movie.item.media_id,
+                movie.item.title,
+            )
+        )
     recent = (
         Episode.objects.filter(related_season__user=user, end_date__gte=since)
         .values("related_season__related_tv")
@@ -362,9 +374,19 @@ def _seeds(user):
     for row in recent:
         tv = tvs.get(row["related_season__related_tv"])
         if tv and tv.item.source == "tmdb":
-            candidates.append((tv.score, row["last"], MediaTypes.TV.value, tv.item.media_id, tv.item.title))
+            candidates.append(
+                (
+                    tv.score,
+                    row["last"],
+                    MediaTypes.TV.value,
+                    tv.item.media_id,
+                    tv.item.title,
+                )
+            )
     for pick in TastePick.objects.filter(user=user).order_by("-created_at")[:10]:
-        candidates.append((8, pick.created_at, pick.media_type, pick.tmdb_id, pick.title))
+        candidates.append(
+            (8, pick.created_at, pick.media_type, pick.tmdb_id, pick.title)
+        )
 
     def weight(candidate):
         score, when, *_rest = candidate
@@ -394,8 +416,8 @@ def build_because_you_watched(user):
     silo_catalog), so everything shown can be played at once and skips
     what they saw, planned away or marked "Ikke interesseret".
     """
-    from app import discover  # noqa: PLC0415
-    from app.providers import services  # noqa: PLC0415
+    from app import discover
+    from app.providers import services
 
     if not silo_catalog.has_index(user):
         return []
@@ -413,13 +435,20 @@ def build_because_you_watched(user):
         ]
         cards = [
             card
-            for card in discover.more_like_this(user, media_type, tmdb_id, recommendations, limit=BECAUSE_SHOWN + 6)
+            for card in discover.more_like_this(
+                user, media_type, tmdb_id, recommendations, limit=BECAUSE_SHOWN + 6
+            )
             # Titles not yet filled in from TMDB have no poster yet
-            if card.title.content_id not in shown and not card.planned and card.title.image
+            if card.title.content_id not in shown
+            and not card.planned
+            and card.title.image
         ][:BECAUSE_SHOWN]
         shown |= {card.title.content_id for card in cards}
-        if len(cards) >= 3:  # noqa: PLR2004
-            seed_url = reverse("media_details", args=["tmdb", media_type, tmdb_id, slugify(title) or "-"])
+        if len(cards) >= 3:
+            seed_url = reverse(
+                "media_details",
+                args=["tmdb", media_type, tmdb_id, slugify(title) or "-"],
+            )
             rows.append({"seed": title, "seed_url": seed_url, "cards": cards})
     cache.set(_because_key(user), rows, BECAUSE_CACHE)
     return rows

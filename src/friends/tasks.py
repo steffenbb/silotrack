@@ -13,7 +13,7 @@ from users.models import MailMessage
 @shared_task(name="Mail: friend request")
 def mail_friend_request(friendship_id):
     """Tell someone by mail that another user wants to be friends."""
-    from friends.services import display_name  # noqa: PLC0415
+    from friends.services import display_name
 
     friendship = (
         Friendship.objects.filter(id=friendship_id, status=Friendship.Status.PENDING)
@@ -32,7 +32,9 @@ def mail_friend_request(friendship_id):
             {
                 "name": name,
                 "friends_url": mail.absolute(reverse("friends")),
-                "preheader": _("Sig ja, så kan I se hinandens film og serier og anbefale titler"),
+                "preheader": _(
+                    "Sig ja, så kan I se hinandens film og serier og anbefale titler"
+                ),
             },
             user=friendship.to_user,
         )

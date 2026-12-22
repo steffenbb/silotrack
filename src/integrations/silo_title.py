@@ -21,17 +21,52 @@ logger = logging.getLogger(__name__)
 CACHE_SECONDS = 5 * 60
 
 LANGUAGES = {
-    "da": _("Dansk"), "dan": _("Dansk"), "en": _("Engelsk"), "eng": _("Engelsk"),
-    "sv": _("Svensk"), "swe": _("Svensk"), "no": _("Norsk"), "nb": _("Norsk"), "nor": _("Norsk"),
-    "nob": _("Norsk"), "fi": _("Finsk"), "fin": _("Finsk"), "de": _("Tysk"), "deu": _("Tysk"),
-    "ger": _("Tysk"), "fr": _("Fransk"), "fra": _("Fransk"), "fre": _("Fransk"),
-    "es": _("Spansk"), "spa": _("Spansk"), "it": _("Italiensk"), "ita": _("Italiensk"),
-    "ja": _("Japansk"), "jpn": _("Japansk"), "ko": _("Koreansk"), "kor": _("Koreansk"),
-    "nl": _("Hollandsk"), "nld": _("Hollandsk"), "dut": _("Hollandsk"), "pl": _("Polsk"),
-    "pol": _("Polsk"), "pt": _("Portugisisk"), "por": _("Portugisisk"), "ru": _("Russisk"),
-    "rus": _("Russisk"), "zh": _("Kinesisk"), "chi": _("Kinesisk"), "zho": _("Kinesisk"),
-    "hi": _("Hindi"), "hin": _("Hindi"), "is": _("Islandsk"), "isl": _("Islandsk"),
-    "ice": _("Islandsk"), "ar": _("Arabisk"), "ara": _("Arabisk"), "tr": _("Tyrkisk"),
+    "da": _("Dansk"),
+    "dan": _("Dansk"),
+    "en": _("Engelsk"),
+    "eng": _("Engelsk"),
+    "sv": _("Svensk"),
+    "swe": _("Svensk"),
+    "no": _("Norsk"),
+    "nb": _("Norsk"),
+    "nor": _("Norsk"),
+    "nob": _("Norsk"),
+    "fi": _("Finsk"),
+    "fin": _("Finsk"),
+    "de": _("Tysk"),
+    "deu": _("Tysk"),
+    "ger": _("Tysk"),
+    "fr": _("Fransk"),
+    "fra": _("Fransk"),
+    "fre": _("Fransk"),
+    "es": _("Spansk"),
+    "spa": _("Spansk"),
+    "it": _("Italiensk"),
+    "ita": _("Italiensk"),
+    "ja": _("Japansk"),
+    "jpn": _("Japansk"),
+    "ko": _("Koreansk"),
+    "kor": _("Koreansk"),
+    "nl": _("Hollandsk"),
+    "nld": _("Hollandsk"),
+    "dut": _("Hollandsk"),
+    "pl": _("Polsk"),
+    "pol": _("Polsk"),
+    "pt": _("Portugisisk"),
+    "por": _("Portugisisk"),
+    "ru": _("Russisk"),
+    "rus": _("Russisk"),
+    "zh": _("Kinesisk"),
+    "chi": _("Kinesisk"),
+    "zho": _("Kinesisk"),
+    "hi": _("Hindi"),
+    "hin": _("Hindi"),
+    "is": _("Islandsk"),
+    "isl": _("Islandsk"),
+    "ice": _("Islandsk"),
+    "ar": _("Arabisk"),
+    "ara": _("Arabisk"),
+    "tr": _("Tyrkisk"),
     "tur": _("Tyrkisk"),
 }
 
@@ -230,7 +265,9 @@ def title_info(user, media_type, tmdb_id):
                 versions=versions_summary(item),
             )
             if lookup_type == MediaTypes.TV.value:
-                info["series"] = series_progress(user, client, content_id, item, tmdb_id)
+                info["series"] = series_progress(
+                    user, client, content_id, item, tmdb_id
+                )
             else:
                 info["watch_url"] = f"{settings.SILO_URL}/watch/{content_id}"
                 info["resume"] = resume_point(item)
@@ -246,8 +283,10 @@ def title_info(user, media_type, tmdb_id):
 def resume_point(item):
     """Where the user stopped in a film, or None: {"minutes", "left", "percent"}."""
     position = float(item.get("position_seconds") or 0)
-    duration = float(item.get("duration_seconds") or 0) or float(item.get("runtime") or 0) * 60
-    if position < 60 or not duration or position >= duration * 0.97:  # noqa: PLR2004
+    duration = (
+        float(item.get("duration_seconds") or 0) or float(item.get("runtime") or 0) * 60
+    )
+    if position < 60 or not duration or position >= duration * 0.97:
         return None
     return {
         "minutes": round(position / 60),
@@ -287,7 +326,9 @@ def make_request(user, media_type, tmdb_id):
     except silo.SiloError as error:
         return False, gettext("Silo tog ikke imod ønsket: %(error)s") % {"error": error}
     forget(user, media_type, tmdb_id)
-    return True, gettext("Du har ønsket %(title)s. Du får besked, når den er klar.") % {"title": state["title"]}
+    return True, gettext("Du har ønsket %(title)s. Du får besked, når den er klar.") % {
+        "title": state["title"]
+    }
 
 
 def my_requests(user):

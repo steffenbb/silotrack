@@ -33,24 +33,30 @@ class MemoryGuardTests(SimpleTestCase):
 
     def test_a_builder_that_waited_longer_goes_first(self):
         ran = []
-        with mock.patch.object(memory_guard, "available_mb", return_value=4000), \
-                mock.patch.object(memory_guard, "current_task", None):
+        with (
+            mock.patch.object(memory_guard, "available_mb", return_value=4000),
+            mock.patch.object(memory_guard, "current_task", None),
+        ):
             cache.set(memory_guard.BUILD_LOCK_KEY, "busy")
-            memory_guard._wait_in_line("plot neighbours")  # noqa: SLF001
+            memory_guard._wait_in_line("plot neighbours")
             cache.delete(memory_guard.BUILD_LOCK_KEY)
             catalog = memory_guard.heavy(build=True)(lambda: ran.append("catalog"))
-            self.assertIn("skipped", catalog())  # the slot is free, but it is not its turn
-            memory_guard._leave_line("plot neighbours")  # noqa: SLF001
+            self.assertIn(
+                "skipped", catalog()
+            )  # the slot is free, but it is not its turn
+            memory_guard._leave_line("plot neighbours")
             catalog()
         self.assertEqual(ran, ["catalog"])
 
     def test_only_two_reading_jobs_at_once(self):
         third = memory_guard.heavy()(lambda: "third")
-        second = memory_guard.heavy()(lambda: third())
-        first = memory_guard.heavy()(lambda: second())
+        second = memory_guard.heavy()(third)
+        first = memory_guard.heavy()(second)
         with mock.patch.object(memory_guard, "available_mb", return_value=4000):
             self.assertIn("skipped", first())
             self.assertEqual(third(), "third")
 
     def test_the_server_memory_reads(self):
-        self.assertTrue(memory_guard.available_mb() is None or memory_guard.available_mb() > 0)
+        self.assertTrue(
+            memory_guard.available_mb() is None or memory_guard.available_mb() > 0
+        )

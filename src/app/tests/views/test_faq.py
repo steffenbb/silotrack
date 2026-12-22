@@ -1,7 +1,6 @@
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
 from django.urls import reverse
 
 from app.tests.danish import DanishTestCase
@@ -32,7 +31,9 @@ class FaqViewTests(DanishTestCase):
 
         def fake_reverse(name, *args, **kwargs):
             # The admin's URLs only exist when ADMIN_ENABLED is set at start
-            return "/admin/" if name == "admin:index" else reverse(name, *args, **kwargs)
+            return (
+                "/admin/" if name == "admin:index" else reverse(name, *args, **kwargs)
+            )
 
         with patch("app.faq.reverse", side_effect=fake_reverse):
             page = self.client.get(reverse("faq"))

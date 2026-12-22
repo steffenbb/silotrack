@@ -7,6 +7,7 @@ as it was (the last good answer is kept a long while).
 """
 
 import logging
+import threading
 from datetime import timedelta
 
 import requests
@@ -15,6 +16,18 @@ from django.core.cache import cache
 from django.utils import timezone
 
 logger = logging.getLogger(__name__)
+
+_REAL_REQUEST = requests.request
+_HTTP_LOCAL = threading.local()
+
+
+def _http_session():
+    session = getattr(_HTTP_LOCAL, "session", None)
+    if session is None:
+        session = requests.Session()
+        _HTTP_LOCAL.session = session
+    return session
+
 
 TIMEOUT = 8
 ROW_TTL = 60 * 60 * 2  # refreshed every hour by the "Books: home rows" task
@@ -35,8 +48,13 @@ def _call(method, path, **kwargs):
     """The JSON answer, or None when the book app does not answer well."""
     if not _enabled():
         return None
+    sender = (
+        _http_session().request
+        if requests.request is _REAL_REQUEST
+        else requests.request
+    )
     try:
-        response = requests.request(
+        response = sender(
             method,
             f"{settings.BOOKS_URL}/api/integration/{path}",
             headers={
@@ -49,7 +67,7 @@ def _call(method, path, **kwargs):
     except requests.RequestException as error:
         logger.info("SiloBooks %s: %s", path, error)
         return None
-    if response.status_code != 200:  # noqa: PLR2004
+    if response.status_code != 200:
         logger.info("SiloBooks %s answered %s", path, response.status_code)
         return None
     try:
@@ -68,16 +86,20 @@ def silo_name(user):
 
 def taste(user):
     """{tags: [{key, weight}], liked: [{title, year, tmdb_id, kind}]} for the book app."""
-    from app import discover  # noqa: PLC0415
-    from integrations import silo_catalog  # noqa: PLC0415
+    from app import discover
+    from integrations import silo_catalog
 
     try:
-        ctx = discover.build_context(user)
-    except Exception:  # noqa: BLE001 - a row from tags alone is still a row
+        ctx = discover.context(user)
+    except Exception:
         logger.info("No taste for %s", user.id, exc_info=True)
         return {"tags": [], "liked": []}
     tags = sorted(
-        ((term[2:], weight) for term, weight in ctx.taste.items() if term.startswith("x:") and weight > 0),
+        (
+            (term[2:], weight)
+            for term, weight in ctx.taste.items()
+            if term.startswith("x:") and weight > 0
+        ),
         key=lambda pair: -pair[1],
     )[:TAGS_SENT]
     top = tags[0][1] if tags else 1.0
@@ -94,7 +116,9 @@ def taste(user):
         if cid in titles
     ]
     return {
-        "tags": [{"key": key, "weight": round(weight / top, 3)} for key, weight in tags],
+        "tags": [
+            {"key": key, "weight": round(weight / top, 3)} for key, weight in tags
+        ],
         "liked": liked,
     }
 
@@ -107,12 +131,18 @@ def refresh_row(user):
     """Ask the book app for the user's row; keep the last good one on failure."""
     body = {"silo_username": silo_name(user), **taste(user)}
     lang = "en" if getattr(user, "ui_language", "da") == "en" else None
-    answer = _call("POST", "home-row", json=body, params={"lang": lang} if lang else None)
+    answer = _call(
+        "POST", "home-row", json=body, params={"lang": lang} if lang else None
+    )
     if answer is None or not isinstance(answer.get("items"), list):
         return None
-    items = [_clean(item) for item in answer["items"][:ROW_MAX] if isinstance(item, dict)]
+    items = [
+        _clean(item) for item in answer["items"][:ROW_MAX] if isinstance(item, dict)
+    ]
     items = [item for item in items if item]
-    cache.set(_row_key(user.id), {"items": items, "at": timezone.now().timestamp()}, ROW_KEEP)
+    cache.set(
+        _row_key(user.id), {"items": items, "at": timezone.now().timestamp()}, ROW_KEEP
+    )
     return items
 
 
@@ -155,10 +185,12 @@ def row_is_stale(user):
 
 def active_users():
     """Users whose row is made every hour."""
-    from users.models import User  # noqa: PLC0415
+    from users.models import User
 
     since = timezone.now() - timedelta(days=ACTIVE_DAYS)
-    return User.objects.filter(is_active=True, last_login__gte=since).exclude(silo_username="")
+    return User.objects.filter(is_active=True, last_login__gte=since).exclude(
+        silo_username=""
+    )
 
 
 def refresh_all():
@@ -169,7 +201,7 @@ def refresh_all():
     for user in active_users():
         if refresh_row(user) is None:
             failed += 1
-            if failed >= 3 and done == 0:  # noqa: PLR2004
+            if failed >= 3 and done == 0:
                 return {"done": 0, "stopped": "the book app does not answer"}
         else:
             done += 1
@@ -184,7 +216,10 @@ def year(user, year_number):
     key = f"bookhome:year:{user.id}:{year_number}"
     found = cache.get(key)
     if found is None:
-        found = _call("GET", "year", params={"user": silo_name(user), "year": year_number}) or {}
+        found = (
+            _call("GET", "year", params={"user": silo_name(user), "year": year_number})
+            or {}
+        )
         cache.set(key, found, YEAR_TTL)
     return found or None
 
@@ -194,7 +229,11 @@ def days(user, start, end):
     key = f"bookhome:days:{user.id}:{start}:{end}"
     found = cache.get(key)
     if found is None:
-        answer = _call("GET", "days", params={"user": silo_name(user), "from": str(start), "to": str(end)})
+        answer = _call(
+            "GET",
+            "days",
+            params={"user": silo_name(user), "from": str(start), "to": str(end)},
+        )
         found = (answer or {}).get("days") or {}
         cache.set(key, found, SMALL_TTL)
     return found
@@ -219,7 +258,8 @@ def follows(user):
         found = [
             f
             for f in (answer or {}).get("follows") or []
-            if isinstance(f, dict) and str(f.get("url") or "").startswith(settings.BOOKS_URL)
+            if isinstance(f, dict)
+            and str(f.get("url") or "").startswith(settings.BOOKS_URL)
         ]
         cache.set(key, found, SMALL_TTL)
     return found
@@ -227,7 +267,7 @@ def follows(user):
 
 def uses_book_app(user):
     """Whether the user has used the book app (we have heard of them, or it says so)."""
-    from app.models import BookReader  # noqa: PLC0415
+    from app.models import BookReader
 
     if BookReader.objects.filter(user=user).exists():
         return True

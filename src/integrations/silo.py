@@ -6,6 +6,7 @@ works and stores it for the bridge.
 """
 
 import logging
+import threading
 from collections import OrderedDict
 from dataclasses import dataclass
 
@@ -14,6 +15,18 @@ from cryptography.fernet import InvalidToken
 from django.conf import settings
 
 logger = logging.getLogger(__name__)
+
+_REAL_REQUEST = requests.request
+_HTTP_LOCAL = threading.local()
+
+
+def _http_session():
+    session = getattr(_HTTP_LOCAL, "session", None)
+    if session is None:
+        session = requests.Session()
+        _HTTP_LOCAL.session = session
+    return session
+
 
 TIMEOUT = 15
 
@@ -53,8 +66,13 @@ def _request(method, path, api_key, profile_id=None, **kwargs):
     if profile_id:
         headers["X-Profile-Id"] = profile_id
     url = f"{settings.SILO_URL}/api/v2{path}"
+    sender = (
+        _http_session().request
+        if requests.request is _REAL_REQUEST
+        else requests.request
+    )
     try:
-        return requests.request(method, url, headers=headers, timeout=TIMEOUT, **kwargs)
+        return sender(method, url, headers=headers, timeout=TIMEOUT, **kwargs)
     except requests.RequestException as exc:
         logger.warning("Could not reach Silo at %s: %s", settings.SILO_URL, exc)
         msg = f"Could not reach Silo at {settings.SILO_URL}. Try again later."
@@ -68,10 +86,10 @@ def list_profiles(api_key):
         raise SiloError(msg)
 
     response = _request("GET", "/profiles", api_key)
-    if response.status_code == 401:  # noqa: PLR2004
+    if response.status_code == 401:
         msg = "Silo did not accept this API key. Check that it is copied in full."
         raise SiloError(msg)
-    if response.status_code == 403:  # noqa: PLR2004
+    if response.status_code == 403:
         msg = "This API key is not allowed to read your Silo profiles."
         raise SiloError(msg)
     if not response.ok:
@@ -104,7 +122,7 @@ def missing_scopes(api_key, profile_id):
         response = _request(method, path, api_key, profile_id, **kwargs)
         if response.status_code in (401, 403):
             missing.append(scope)
-        elif response.status_code >= 500:  # noqa: PLR2004
+        elif response.status_code >= 500:
             msg = (
                 f"Silo answered with an error ({response.status_code}). "
                 "Try again later."
@@ -133,14 +151,14 @@ class SiloClient:
     def post(self, path, payload=None):
         """POST to a path under /api/v2; return the response JSON or None."""
         response = _request("POST", path, self.api_key, self.profile_id, json=payload)
-        if response.status_code == 204:  # noqa: PLR2004
+        if response.status_code == 204:
             return None
         return self._json(response, path)
 
     def put(self, path, payload=None):
         """PUT to a path under /api/v2; return the response JSON or None."""
         response = _request("PUT", path, self.api_key, self.profile_id, json=payload)
-        if response.status_code == 204:  # noqa: PLR2004
+        if response.status_code == 204:
             return None
         return self._json(response, path)
 
@@ -158,7 +176,7 @@ class SiloClient:
                 "new key."
             )
             raise SiloAuthError(msg)
-        if response.status_code == 404:  # noqa: PLR2004
+        if response.status_code == 404:
             raise SiloNotFoundError(path)
         if not response.ok:
             msg = f"Silo answered {response.status_code} for {path}."
@@ -172,11 +190,17 @@ class SiloClient:
         """The profile's requests to Silo (at most 50, Silo's page size), whatever page size Silo allows."""
         for limit in (50, None):
             try:
-                found = self.get("/requests/mine", **({"limit": limit} if limit else {}))
+                found = self.get(
+                    "/requests/mine", **({"limit": limit} if limit else {})
+                )
             except SiloError as error:
-                if getattr(error, "status", None) != 422 or limit is None:  # noqa: PLR2004
+                if getattr(error, "status", None) != 422 or limit is None:
                     raise
-                logger.info("Silo /requests/mine with limit %s: %s", limit, getattr(error, "detail", ""))
+                logger.info(
+                    "Silo /requests/mine with limit %s: %s",
+                    limit,
+                    getattr(error, "detail", ""),
+                )
                 continue
             return (found or {}).get("items", [])
         return []
@@ -226,7 +250,7 @@ def client_for(user):
     if not (user.silo_api_key and user.silo_profile_id):
         return None
     # Imported here: integrations.imports pulls in app models at import time.
-    from integrations.imports import helpers  # noqa: PLC0415
+    from integrations.imports import helpers
 
     try:
         api_key = helpers.decrypt(user.silo_api_key)
@@ -244,7 +268,7 @@ def has_optional_scopes(user):
     gets 403 from the requests status endpoint or the e-book probe.
     """
     # Imported here: the cache is only needed by callers in the web app
-    from django.core.cache import cache  # noqa: PLC0415
+    from django.core.cache import cache
 
     ebooks = cache.get(READING_SCOPES_KEY) is not False
     # Remembered apart, so a check made while e-books counted is not reused
@@ -284,13 +308,13 @@ def remember_reading_scopes(*, offered):
     While it offers none, a new key could not read e-books either, so the
     e-book probe no longer counts and keys are not renewed over and over.
     """
-    from django.core.cache import cache  # noqa: PLC0415
+    from django.core.cache import cache
 
     cache.set(READING_SCOPES_KEY, offered, 30 * 24 * 60 * 60)
 
 
 def forget_scopes(user):
     """Ask Silo again whether the user's key has the optional scopes."""
-    from django.core.cache import cache  # noqa: PLC0415
+    from django.core.cache import cache
 
     cache.delete_many([f"silo-key-full-v2-{user.id}", f"silo-key-full-v2-{user.id}-e"])

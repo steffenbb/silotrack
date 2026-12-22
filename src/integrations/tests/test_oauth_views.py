@@ -104,19 +104,17 @@ class TraktExportUploadViewTests(TestCase):
 
     @patch("integrations.views.tasks.import_trakt.delay")
     def test_upload_queues_task_with_archive(self, mock_import_trakt):
-        """The uploaded archive is forwarded to the import task."""
+        """The uploaded archive is base64-encoded for JSON-safe Celery delivery."""
+        import base64
+
         upload = SimpleUploadedFile(
             "trakt-export.zip",
             b"archive-contents",
             content_type="application/zip",
         )
 
-        # The upload is closed once the response finishes, so read it while queueing.
         queued = {}
-        mock_import_trakt.side_effect = lambda **kwargs: queued.update(
-            kwargs,
-            contents=kwargs["file"].read(),
-        )
+        mock_import_trakt.side_effect = lambda **kwargs: queued.update(kwargs)
 
         response = self.client.post(
             reverse("import_trakt_export"),
@@ -127,7 +125,8 @@ class TraktExportUploadViewTests(TestCase):
         mock_import_trakt.assert_called_once()
         self.assertEqual(queued["user_id"], self.user.id)
         self.assertEqual(queued["mode"], "new")
-        self.assertEqual(queued["contents"], b"archive-contents")
+        self.assertIsInstance(queued["file"], str)
+        self.assertEqual(base64.b64decode(queued["file"]), b"archive-contents")
 
     @patch("integrations.views.tasks.import_trakt.delay")
     def test_missing_file_is_rejected(self, mock_import_trakt):

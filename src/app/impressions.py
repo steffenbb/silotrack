@@ -23,7 +23,16 @@ MOST_KEPT = 800
 
 # Rows Opdag may move up or down; the rest keep their place
 LEARNED_ROWS = (
-    "new-for-you", "themes", "rated", "two", "friends", "kort", "klassikere", "gems", "boble", "popular",
+    "new-for-you",
+    "themes",
+    "rated",
+    "two",
+    "friends",
+    "kort",
+    "klassikere",
+    "gems",
+    "boble",
+    "popular",
 )
 ROW_FADE_DAYS = 30
 ROWS_SECONDS = 120 * 24 * 60 * 60
@@ -65,7 +74,9 @@ def record(user, content_ids, slot, row=None):
         shown[cid] = (_faded(count, when, now, FADE_DAYS) + 1, slot, now)
         new += 1
     if len(shown) > MOST_KEPT:
-        shown = dict(sorted(shown.items(), key=lambda kv: kv[1][2], reverse=True)[:MOST_KEPT])
+        shown = dict(
+            sorted(shown.items(), key=lambda kv: kv[1][2], reverse=True)[:MOST_KEPT]
+        )
     cache.set(_key(user), shown, KEEP_DAYS * 24 * 60 * 60)
     if row and new:
         _count_row(user, row, shown=new)
@@ -130,7 +141,9 @@ def record_silo(user, content_ids):
         if last_day != day:
             shown[cid] = (_faded(count, when, now, FADE_DAYS) + weight, day, now)
     if len(shown) > MOST_KEPT:
-        shown = dict(sorted(shown.items(), key=lambda kv: kv[1][2], reverse=True)[:MOST_KEPT])
+        shown = dict(
+            sorted(shown.items(), key=lambda kv: kv[1][2], reverse=True)[:MOST_KEPT]
+        )
     cache.set(_silo_key(user), shown, KEEP_DAYS * 24 * 60 * 60)
 
 
@@ -159,7 +172,9 @@ def reorder(user, found):
     tired = penalties(user)
     if not tired:
         return found
-    return sorted(found, key=lambda f: (f[1] or 0) - tired.get(f[0].content_id, 0), reverse=True)
+    return sorted(
+        found, key=lambda f: (f[1] or 0) - tired.get(f[0].content_id, 0), reverse=True
+    )
 
 
 # Which rows work for this user ------------------------------------------------------------
@@ -171,7 +186,11 @@ def _count_row(user, row, shown=0, opened=0):
     rows = cache.get(_rows_key(user)) or {}
     now = time.time()
     s, o, when = rows.get(row, (0.0, 0.0, now))
-    rows[row] = (_faded(s, when, now, ROW_FADE_DAYS) + shown, _faded(o, when, now, ROW_FADE_DAYS) + opened, now)
+    rows[row] = (
+        _faded(s, when, now, ROW_FADE_DAYS) + shown,
+        _faded(o, when, now, ROW_FADE_DAYS) + opened,
+        now,
+    )
     cache.set(_rows_key(user), rows, ROWS_SECONDS)
 
 
@@ -194,11 +213,21 @@ def pooled_row_rates():
     found = cache.get(POOLED_ROWS_KEY)
     if found is not None:
         return found
-    from django.contrib.auth import get_user_model  # noqa: PLC0415
+    from django.contrib.auth import get_user_model
 
+    user_ids = list(
+        get_user_model().objects.filter(is_active=True).values_list("id", flat=True)
+    )
+    keys = [_rows_key(SimpleUser(user_id)) for user_id in user_ids]
+    stored_all = cache.get_many(keys) if keys else {}
+    now = time.time()
     totals = {}
-    for user_id in get_user_model().objects.filter(is_active=True).values_list("id", flat=True):
-        for row, (shown, opened) in row_stats(SimpleUser(user_id)).items():
+    for stored in stored_all.values():
+        if not stored:
+            continue
+        for row, (s_raw, o_raw, when) in stored.items():
+            shown = _faded(s_raw, when, now, ROW_FADE_DAYS)
+            opened = _faded(o_raw, when, now, ROW_FADE_DAYS)
             s, o = totals.get(row, (0.0, 0.0))
             totals[row] = (s + shown, o + min(opened, shown))
     found = {row: o / s for row, (s, o) in totals.items() if s >= POOLED_ENOUGH}
@@ -223,7 +252,7 @@ def row_order(user, slot):
     """
     stats = row_stats(user)
     pooled = pooled_row_rates()
-    rng = random.Random(f"{user.id}-{slot}-rows")  # noqa: S311 - not security
+    rng = random.Random(f"{user.id}-{slot}-rows")
     draws = {}
     for position, row in enumerate(LEARNED_ROWS):
         shown, opened = stats.get(row, (0.0, 0.0))
@@ -234,7 +263,11 @@ def row_order(user, slot):
         mean = alpha / (alpha + beta)
         # A damped draw: mostly what is known, a little chance; the page's
         # own order counts until a row's numbers say otherwise
-        draws[row] = mean + EXPLORE * (rng.betavariate(alpha, beta) - mean) - position * PAGE_ORDER
+        draws[row] = (
+            mean
+            + EXPLORE * (rng.betavariate(alpha, beta) - mean)
+            - position * PAGE_ORDER
+        )
     ordered = sorted(LEARNED_ROWS, key=lambda r: -draws[r])
     return {row: number for number, row in enumerate(ordered)}
 
@@ -269,8 +302,8 @@ def freshen(user, row, ids, slot):
         reverse=True,
     )
     order = [cid for cid, _p in placed]
-    head, pool = order[:FRESH_HEAD], order[FRESH_HEAD:FRESH_HEAD + FRESH_POOL]
-    rng = random.Random(f"{user.id}|{row}|{slot}")  # noqa: S311 - not security
+    head, pool = order[:FRESH_HEAD], order[FRESH_HEAD : FRESH_HEAD + FRESH_POOL]
+    rng = random.Random(f"{user.id}|{row}|{slot}")
     weights = [1 / (1 + n / 4) for n in range(len(pool))]
     drawn = []
     while pool and len(head) + len(drawn) < FRESH_SCREEN:

@@ -13,9 +13,11 @@ from django.test import SimpleTestCase
 
 TEMPLATES = Path(settings.BASE_DIR) / "templates" / "app"
 CSS = Path(settings.BASE_DIR) / "static" / "css" / "main.css"
-TAG = re.compile(r"\{[%{].*?[%}]\}", re.S)
+TAG = re.compile(r"\{[%{].*?[%}]\}", re.DOTALL)
 TOKEN = re.compile(r"^-?[a-z][a-z0-9\-]*(?::[a-z0-9\-]+)*(?:-\[[^\]]+\]|/[0-9]+)?$")
-UTILITY = re.compile(r"^(?:[a-z]+:)*-?(?:gap|m[trblxy]?|p[trblxy]?|bg|text|ring|max-w|min-w|w|h|rounded|space-[xy])-")
+UTILITY = re.compile(
+    r"^(?:[a-z]+:)*-?(?:gap|m[trblxy]?|p[trblxy]?|bg|text|ring|max-w|min-w|w|h|rounded|space-[xy])-"
+)
 
 
 def _escape(name):
@@ -26,9 +28,16 @@ class CssClassTests(SimpleTestCase):
     def test_opdag_classes_are_built(self):
         css = CSS.read_text()
         missing = {}
-        for path in [TEMPLATES / "discover.html", *TEMPLATES.glob("components/discover_*.html")]:
+        for path in [
+            TEMPLATES / "discover.html",
+            *TEMPLATES.glob("components/discover_*.html"),
+        ]:
             for value in re.findall(r'class="([^"]*)"', TAG.sub(" ", path.read_text())):
                 for name in value.split():
-                    if TOKEN.match(name) and UTILITY.match(name) and f".{_escape(name)}" not in css:
+                    if (
+                        TOKEN.match(name)
+                        and UTILITY.match(name)
+                        and f".{_escape(name)}" not in css
+                    ):
                         missing.setdefault(path.name, set()).add(name)
         self.assertEqual(missing, {})

@@ -19,11 +19,11 @@ class BearerAuthentication(BaseAuthentication):
         if not auth:
             return None
         parts = auth.split()
-        if len(parts) != 2 or parts[0] != self.keyword:  # noqa: PLR2004
+        if len(parts) != 2 or parts[0] != self.keyword:
             return None
         token = parts[1]
         try:
-            user = User.objects.get(token=token)
+            user = User.objects.get(token=token, is_active=True)
         except User.DoesNotExist:
             msg = "Invalid token"
             raise AuthenticationFailed(msg) from None
@@ -45,7 +45,7 @@ class APIKeyAuthentication(BaseAuthentication):
         if not auth:
             return None
         try:
-            user = User.objects.get(token=auth)
+            user = User.objects.get(token=auth, is_active=True)
         except User.DoesNotExist:
             msg = "Invalid token"
             raise AuthenticationFailed(msg) from None

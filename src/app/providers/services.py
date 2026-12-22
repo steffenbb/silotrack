@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 def get_redis_client():
     """Return a Redis client."""
     if settings.TESTING:
-        import fakeredis  # noqa: PLC0415
+        import fakeredis
 
         return fakeredis.FakeRedis()
     return Redis.from_url(settings.REDIS_URL)
@@ -166,13 +166,15 @@ BLOCKED_KEY = "provider-rate-blocked-{provider}"
 
 def _blocked_error(provider):
     """An HTTPError like the provider's last 429, while it asked us to stay away; else None."""
-    from django.core.cache import cache  # noqa: PLC0415
+    from django.core.cache import cache
 
     if not cache.get(BLOCKED_KEY.format(provider=provider)):
         return None
     response = requests.Response()
     response.status_code = requests.codes.too_many_requests
-    return requests.exceptions.HTTPError(f"{provider} asked us to wait (429)", response=response)
+    return requests.exceptions.HTTPError(
+        f"{provider} asked us to wait (429)", response=response
+    )
 
 
 def _retry_after(response):
@@ -243,13 +245,19 @@ def api_request(
             if seconds_to_wait > RATE_WAIT_MAX or _tries >= RATE_RETRIES:
                 logger.warning(
                     "Rate limited by %s (asked to wait %s seconds, try %s): not waiting",
-                    provider, seconds_to_wait, _tries + 1,
+                    provider,
+                    seconds_to_wait,
+                    _tries + 1,
                 )
                 if seconds_to_wait > RATE_WAIT_MAX:
-                    from django.core.cache import cache  # noqa: PLC0415
+                    from django.core.cache import cache
 
                     # Asking again before then only makes the wait longer
-                    cache.set(BLOCKED_KEY.format(provider=provider), 1, min(seconds_to_wait, 24 * 60 * 60))
+                    cache.set(
+                        BLOCKED_KEY.format(provider=provider),
+                        1,
+                        min(seconds_to_wait, 24 * 60 * 60),
+                    )
                 raise error from None
             logger.warning("Rate limited, waiting %s seconds", seconds_to_wait)
             time.sleep(seconds_to_wait + 3)
@@ -318,7 +326,7 @@ def get_media_metadata(
     return metadata_retrievers[media_type]()
 
 
-def search(  # noqa: PLR0913
+def search(
     media_type,
     query,
     page,

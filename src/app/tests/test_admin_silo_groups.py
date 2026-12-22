@@ -28,7 +28,7 @@ class FakeOrg:
 @override_settings(ROOT_URLCONF="app.tests.admin_urls")
 class MoveSeveralTests(TestCase):
     def setUp(self):
-        admin = get_user_model().objects.create_superuser("boss", password="x")  # noqa: S106
+        admin = get_user_model().objects.create_superuser("boss", password="x")
         self.client.force_login(admin)
         self.org = FakeOrg()
         patcher = mock.patch.object(silo_org, "OrgSession", return_value=self.org)

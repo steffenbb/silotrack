@@ -130,7 +130,9 @@ def process_tv_seasons(tv_item, seasons_to_process, events_bulk):
     return processed_season_items
 
 
-UPCOMING_WINDOW = timedelta(days=730)  # a season airing later than this is not known yet
+UPCOMING_WINDOW = timedelta(
+    days=730
+)  # a season airing later than this is not known yet
 
 
 def reopen_completed_tv_with_new_seasons(tv_item, season_items, events_bulk):

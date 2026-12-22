@@ -32,7 +32,9 @@ from django.utils import timezone, translation
 
 logger = logging.getLogger(__name__)
 
-REFRESH_HOURS = tuple(range(24))  # every hour: the taste and rows follow what was watched
+REFRESH_HOURS = tuple(
+    range(24)
+)  # every hour: the taste and rows follow what was watched
 KEEP_SECONDS = 3 * 24 * 60 * 60  # a missed refresh still leaves the last snapshot
 FROZEN_FROM = 3.0  # Context weight from which a user is frozen (below: live)
 ACTIVE_DAYS = 14  # users refreshed: seen on Home or logged in this recently
@@ -40,7 +42,9 @@ CONTEXT_KEY = "opdag-snapshot-context:{user_id}"
 SECTION_KEY = "opdag-snapshot-section:{user_id}:{language}:{name}:{key}"
 
 FROZEN = contextvars.ContextVar("opdag_frozen", default=False)
-_MEMO = contextvars.ContextVar("opdag_memo", default=None)  # {user id: Context} for one request
+_MEMO = contextvars.ContextVar(
+    "opdag_memo", default=None
+)  # {user id: Context} for one request
 
 
 def frozen(func):
@@ -91,7 +95,9 @@ def next_refresh(now=None):
     now = timezone.localtime(now)
     for day in (0, 1):
         for hour in REFRESH_HOURS:
-            at = (now + timedelta(days=day)).replace(hour=hour, minute=0, second=0, microsecond=0)
+            at = (now + timedelta(days=day)).replace(
+                hour=hour, minute=0, second=0, microsecond=0
+            )
             if at > now:
                 return at
     return None
@@ -100,18 +106,22 @@ def next_refresh(now=None):
 def made_at(user):
     """When the user's snapshot was made (aware datetime), or None."""
     found = cache.get(CONTEXT_KEY.format(user_id=user.id))
-    return timezone.localtime(datetime.fromtimestamp(found["made"], tz=UTC)) if found else None
+    return (
+        timezone.localtime(datetime.fromtimestamp(found["made"], tz=UTC))
+        if found
+        else None
+    )
 
 
 def _live_marks(user):
     """(tracked, seen, planned, scores) from the database: a few cheap queries."""
-    from app.models import TV, Movie, Status  # noqa: PLC0415
+    from app.models import TV, Movie, Status
 
     tracked, seen, planned, scores = set(), set(), set(), {}
     for model, media_type in ((Movie, "movie"), (TV, "tv")):
-        for media_id, status, score in model.objects.filter(user=user, item__source="tmdb").values_list(
-            "item__media_id", "status", "score"
-        ):
+        for media_id, status, score in model.objects.filter(
+            user=user, item__source="tmdb"
+        ).values_list("item__media_id", "status", "score"):
             key = (media_type, str(media_id))
             tracked.add(key)
             if status == Status.PLANNING.value:
@@ -125,7 +135,7 @@ def _live_marks(user):
 
 def context(user, build):
     """The user's Context for Opdag: the snapshot with live marks, else None (use the live one)."""
-    from app import not_interested  # noqa: PLC0415
+    from app import not_interested
 
     memo = _MEMO.get()
     if memo is not None and user.id in memo:
@@ -156,7 +166,9 @@ def _remember(memo, user, ctx):
 
 def section_key(user, name, key=""):
     """Cache key of a row of the user's snapshot."""
-    return SECTION_KEY.format(user_id=user.id, language=translation.get_language(), name=name, key=key)
+    return SECTION_KEY.format(
+        user_id=user.id, language=translation.get_language(), name=name, key=key
+    )
 
 
 def drop_done(row, ctx):
@@ -166,14 +178,22 @@ def drop_done(row, ctx):
     gone = ctx.seen | set(getattr(ctx, "blocked", ()) or ())
 
     def keep(cards):
-        return [c for c in cards if (getattr(c.title, "media_type", None), getattr(c.title, "tmdb_id", None)) not in gone]
+        return [
+            c
+            for c in cards
+            if (getattr(c.title, "media_type", None), getattr(c.title, "tmdb_id", None))
+            not in gone
+        ]
 
     row = dict(row)
     if row.get("cards"):
         row["cards"] = keep(row["cards"])
     if row.get("rows"):
         row["rows"] = [
-            {**r, "cards": keep(r["cards"])} if isinstance(r, dict) and r.get("cards") else r for r in row["rows"]
+            {**r, "cards": keep(r["cards"])}
+            if isinstance(r, dict) and r.get("cards")
+            else r
+            for r in row["rows"]
         ]
     if isinstance(row.get("row"), dict) and row["row"].get("cards"):
         row["row"] = {**row["row"], "cards": keep(row["row"]["cards"])}
@@ -182,38 +202,58 @@ def drop_done(row, ctx):
 
 def active_user_ids():
     """Users worth a snapshot: seen on Home or logged in during the last ACTIVE_DAYS."""
-    from django.contrib.auth import get_user_model  # noqa: PLC0415
+    from django.contrib.auth import get_user_model
 
-    from app import tasks  # noqa: PLC0415
+    from app import tasks
 
     since = time.time() - ACTIVE_DAYS * 24 * 60 * 60
-    seen = {uid for uid, at in (cache.get(tasks.WARM_ACTIVE_KEY) or {}).items() if at >= since}
-    logged_in = get_user_model().objects.filter(
-        is_active=True, last_login__gte=timezone.now() - timedelta(days=ACTIVE_DAYS)
-    ).values_list("id", flat=True)
+    seen = {
+        uid
+        for uid, at in (cache.get(tasks.WARM_ACTIVE_KEY) or {}).items()
+        if at >= since
+    }
+    logged_in = (
+        get_user_model()
+        .objects.filter(
+            is_active=True, last_login__gte=timezone.now() - timedelta(days=ACTIVE_DAYS)
+        )
+        .values_list("id", flat=True)
+    )
     return sorted(seen | set(logged_in))
 
 
 @frozen
 def refresh(user, sections):
     """Make the user's snapshot again, then every row in it; how many rows were made."""
-    from app import ai_text, discover, views_discover  # noqa: PLC0415
+    from app import ai_text, discover, views_discover
 
     ctx = discover.build_context(user)
-    cache.set(CONTEXT_KEY.format(user_id=user.id), {"made": time.time(), "ctx": ctx}, KEEP_SECONDS)
+    cache.set(
+        CONTEXT_KEY.format(user_id=user.id),
+        {"made": time.time(), "ctx": ctx},
+        KEEP_SECONDS,
+    )
     (_MEMO.get() or {}).pop(user.id, None)
     done = 0
     for name, key in sections:
         try:
             with ai_text.background():  # the taste groups' names may be written here
-                cache.set(section_key(user, name, key), views_discover.work_out(user, name, key), KEEP_SECONDS)
+                cache.set(
+                    section_key(user, name, key),
+                    views_discover.work_out(user, name, key),
+                    KEEP_SECONDS,
+                )
             done += 1
         except Exception:
-            logger.warning("Could not make Opdag row %s for user %s", name, user.id, exc_info=True)
+            logger.warning(
+                "Could not make Opdag row %s for user %s", name, user.id, exc_info=True
+            )
     return done
 
 
-CHANGE_DELAY = 10 * 60  # a user's snapshot is made again this long after their last change
+CHANGE_DELAY = (
+    10 * 60
+)  # a user's snapshot is made again this long after their last change
 CHANGE_GAP = 60 * 60  # ... and at most this often
 CHANGED_KEY = "opdag-changed-{user_id}"
 QUEUED_KEY = "opdag-change-queued-{user_id}"
@@ -226,19 +266,19 @@ def note_change(user_id):
     Not at once: the next change (an episode after an episode) moves it on, so
     a binge or a rating spree costs one snapshot, CHANGE_DELAY after the last.
     """
-    from django.conf import settings  # noqa: PLC0415
+    from django.conf import settings
 
     if user_id is None or getattr(settings, "CELERY_TASK_ALWAYS_EAGER", False):
         return
     now = time.monotonic()
-    if now - _noted.get(user_id, -60.0) < 30:  # noqa: PLR2004
+    if now - _noted.get(user_id, -60.0) < 30:
         return
     _noted[user_id] = now
     if cache.get(CONTEXT_KEY.format(user_id=user_id)) is None:
         return  # no snapshot yet: the next visit or the next run makes one
     cache.set(CHANGED_KEY.format(user_id=user_id), time.time(), 2 * CHANGE_GAP)
     if cache.add(QUEUED_KEY.format(user_id=user_id), "1", CHANGE_GAP + CHANGE_DELAY):
-        from app import tasks  # noqa: PLC0415
+        from app import tasks
 
         tasks.refresh_opdag_user.apply_async([user_id], countdown=CHANGE_DELAY)
 

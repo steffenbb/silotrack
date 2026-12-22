@@ -40,7 +40,9 @@ TRIES = 4
 SAVE_EVERY = 400
 DIMS = 128
 FULL = 1024
-STORED = np.float16  # the full vectors on disk: half the room, no loss that matters here
+STORED = (
+    np.float16
+)  # the full vectors on disk: half the room, no loss that matters here
 REFIT_GROWTH = 1.25  # refit the shortening when the titles grew by a quarter
 CHUNK = 5_000
 # Enough for a full-catalog rebuild where every title's text changed at once;
@@ -56,7 +58,7 @@ class OutOfAllowance(Exception):
 
 
 def _connect(path):
-    import duckdb  # noqa: PLC0415
+    import duckdb
 
     return duckdb.connect(path, config=MEMORY)
 
@@ -67,7 +69,9 @@ def _todo(con, texts):
         "columns = {'c': 'VARCHAR', 'h': 'VARCHAR', 't': 'VARCHAR'})",
         [texts],
     )
-    gone = con.execute("DELETE FROM raw WHERE content_id NOT IN (SELECT c FROM incoming)").fetchone()[0]
+    gone = con.execute(
+        "DELETE FROM raw WHERE content_id NOT IN (SELECT c FROM incoming)"
+    ).fetchone()[0]
     rows = con.execute(
         """
         SELECT i.c, i.h, i.t FROM incoming i LEFT JOIN raw r ON r.content_id = i.c
@@ -96,12 +100,17 @@ if GATEWAY["name"].lower() in {"", "off", "none", "false"}:
 def _post(url, token, texts):
     body = json.dumps({"text": texts, "truncate_inputs": True}).encode()
     for attempt in range(TRIES):
-        headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+        }
         if GATEWAY["name"]:
             # Through AI Gateway (integrations.workers_ai); straight to Workers AI if it refuses
             headers["cf-aig-gateway-id"] = GATEWAY["name"]
             headers["cf-aig-metadata"] = json.dumps({"feature": "plots"})
-            headers["cf-aig-collect-log-payload"] = "false"  # thousands of plots, no need to keep them
+            headers["cf-aig-collect-log-payload"] = (
+                "false"  # thousands of plots, no need to keep them
+            )
         request = urllib.request.Request(url, data=body, headers=headers)  # noqa: S310 - a fixed https address
         try:
             with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310
@@ -114,13 +123,20 @@ def _post(url, token, texts):
         except urllib.error.HTTPError as error:
             text = error.read().decode(errors="replace")[:500]
             if "4006" in text or "allocation" in text.lower():
-                print(f"Cloudflare refused ({error.code}): {text[:300]}", flush=True, file=sys.stderr)  # noqa: T201 - to run.log
+                print(  # noqa: T201
+                    f"Cloudflare refused ({error.code}): {text[:300]}",
+                    flush=True,
+                    file=sys.stderr,
+                )
                 raise OutOfAllowance(text) from error
             if GATEWAY["name"] and error.code in {400, 401, 403, 404, 424}:
-                print(f"gateway {GATEWAY['name']} refused ({error.code}: {text[:200]}); going direct", flush=True)  # noqa: T201
+                print(  # noqa: T201
+                    f"gateway {GATEWAY['name']} refused ({error.code}: {text[:200]}); going direct",
+                    flush=True,
+                )
                 GATEWAY["name"] = ""
                 continue
-            if error.code < 500 and error.code != 429 or attempt == TRIES - 1:  # noqa: PLR2004
+            if (error.code < 500 and error.code != 429) or attempt == TRIES - 1:
                 msg = f"Cloudflare {error.code}: {text}"
                 raise RuntimeError(msg) from error
         except (urllib.error.URLError, TimeoutError):
@@ -133,7 +149,7 @@ def _post(url, token, texts):
 def _embed_here(con, folder, rows, deadline, out=None):
     """Work the rows' vectors out on this server; (vectors saved, why it stopped, characters)."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import local_embed  # noqa: PLC0415 - next to this script
+    import local_embed
 
     encoder = local_embed.Encoder(folder)
     done = chars = 0
@@ -175,7 +191,10 @@ def _embed(con, model, rows, deadline, out=None, max_chars=float("inf")):
                 break
             group = batches[start : start + PARALLEL]
             chars += sum(len(text) for batch in group for _c, _h, text in batch)
-            futures = [pool.submit(_post, url, token, [text for _c, _h, text in batch]) for batch in group]
+            futures = [
+                pool.submit(_post, url, token, [text for _c, _h, text in batch])
+                for batch in group
+            ]
             for batch, future in zip(group, futures, strict=True):
                 try:
                     vectors = future.result()
@@ -183,16 +202,21 @@ def _embed(con, model, rows, deadline, out=None, max_chars=float("inf")):
                     stop = "allowance"
                     STOP_TEXT["text"] = str(refused)[:300]
                     continue
-                vectors /= np.maximum(np.linalg.norm(vectors, axis=1, keepdims=True), 1e-6)
+                vectors /= np.maximum(
+                    np.linalg.norm(vectors, axis=1, keepdims=True), 1e-6
+                )
                 pending += [
-                    (c, h, v.astype(STORED).tobytes()) for (c, h, _t), v in zip(batch, vectors, strict=True)
+                    (c, h, v.astype(STORED).tobytes())
+                    for (c, h, _t), v in zip(batch, vectors, strict=True)
                 ]
             if pending and (len(pending) >= SAVE_EVERY or stop):
                 con.executemany("INSERT OR REPLACE INTO raw VALUES (?, ?, ?)", pending)
                 done += len(pending)
                 pending = []
                 if out:
-                    _progress(out, embedded=done, todo=len(rows), started=started, chars=chars)
+                    _progress(
+                        out, embedded=done, todo=len(rows), started=started, chars=chars
+                    )
             if stop:
                 break
     if pending:
@@ -210,7 +234,9 @@ def _chunks(con):
             return
         ids = [row[0] for row in found]
         matrix = (
-            np.frombuffer(b"".join(row[1] for row in found), dtype=STORED).reshape(len(ids), FULL).astype(np.float32)
+            np.frombuffer(b"".join(row[1] for row in found), dtype=STORED)
+            .reshape(len(ids), FULL)
+            .astype(np.float32)
         )
         yield ids, matrix
 
@@ -238,9 +264,11 @@ def _fit(con):
 
 
 def _publish(con, out):
-    import duckdb  # noqa: PLC0415
+    import duckdb
 
-    fitted, mean, components = con.execute("SELECT fitted, mean, components FROM pca").fetchone()
+    fitted, mean, components = con.execute(
+        "SELECT fitted, mean, components FROM pca"
+    ).fetchone()
     mean = np.frombuffer(mean, dtype=np.float32)
     components = np.frombuffer(components, dtype=np.float32).reshape(FULL, DIMS)
     partial = f"{out}.part"
@@ -255,12 +283,22 @@ def _publish(con, out):
         for ids, matrix in _chunks(con):
             short = (matrix - mean) @ components
             short /= np.maximum(np.linalg.norm(short, axis=1, keepdims=True), 1e-6)
-            data = {"content_id": np.array(ids, dtype=object), **{f"c{i}": short[:, i] for i in range(DIMS)}}  # noqa: F841
-            target.execute(f"INSERT INTO plots SELECT content_id, [{columns}]::FLOAT[{DIMS}] FROM data")  # noqa: S608
+            data = {  # noqa: F841 - read by DuckDB SQL below
+                "content_id": np.array(ids, dtype=object),
+                **{f"c{i}": short[:, i] for i in range(DIMS)},
+            }
+            target.execute(
+                f"INSERT INTO plots SELECT content_id, [{columns}]::FLOAT[{DIMS}] FROM data"
+            )
             count += len(ids)
         # The shortening itself, so a search can be shortened the same way
-        target.execute("CREATE TABLE shorten (fitted INTEGER, mean BLOB, components BLOB)")
-        target.execute("INSERT INTO shorten VALUES (?, ?, ?)", [fitted, mean.tobytes(), components.tobytes()])
+        target.execute(
+            "CREATE TABLE shorten (fitted INTEGER, mean BLOB, components BLOB)"
+        )
+        target.execute(
+            "INSERT INTO shorten VALUES (?, ?, ?)",
+            [fitted, mean.tobytes(), components.tobytes()],
+        )
         target.execute("CHECKPOINT")
     finally:
         target.close()
@@ -270,7 +308,7 @@ def _publish(con, out):
 
 def _published_count(out):
     """Titles in the published file; None when it is missing or not a whole publish."""
-    import duckdb  # noqa: PLC0415
+    import duckdb
 
     if not _has_shorten(out):
         return None
@@ -282,7 +320,7 @@ def _published_count(out):
 
 
 def _has_shorten(out):
-    import duckdb  # noqa: PLC0415
+    import duckdb
 
     if not os.path.exists(out):
         return False
@@ -291,7 +329,11 @@ def _has_shorten(out):
     except duckdb.Error:
         return False
     try:
-        return bool(con.execute("SELECT count(*) FROM information_schema.tables WHERE table_name = 'shorten'").fetchone()[0])
+        return bool(
+            con.execute(
+                "SELECT count(*) FROM information_schema.tables WHERE table_name = 'shorten'"
+            ).fetchone()[0]
+        )
     finally:
         con.close()
 
@@ -315,15 +357,24 @@ def run(model, texts, work, out, seconds, max_chars=float("inf"), local=None):
     con = _connect(work)
     try:
         _same_model(con, model)
-        con.execute("CREATE TABLE IF NOT EXISTS raw (content_id VARCHAR PRIMARY KEY, hash VARCHAR, v BLOB)")
-        con.execute("CREATE TABLE IF NOT EXISTS pca (fitted INTEGER, mean BLOB, components BLOB)")
+        con.execute(
+            "CREATE TABLE IF NOT EXISTS raw (content_id VARCHAR PRIMARY KEY, hash VARCHAR, v BLOB)"
+        )
+        con.execute(
+            "CREATE TABLE IF NOT EXISTS pca (fitted INTEGER, mean BLOB, components BLOB)"
+        )
         # Set while vectors have changed that the published file does not have yet,
         # so a run that breaks off before publishing leaves the next one to do it
         con.execute("CREATE TABLE IF NOT EXISTS owed (since DOUBLE)")
         rows, gone = _todo(con, texts)
         if out:
-            _progress(out, embedded=0, todo=len(rows), started=time.time(),
-                      stored=con.execute("SELECT count(*) FROM raw").fetchone()[0])
+            _progress(
+                out,
+                embedded=0,
+                todo=len(rows),
+                started=time.time(),
+                stored=con.execute("SELECT count(*) FROM raw").fetchone()[0],
+            )
         if not rows:
             done, stop, chars = 0, None, 0
         elif local:
@@ -363,7 +414,15 @@ def run(model, texts, work, out, seconds, max_chars=float("inf"), local=None):
 
 
 if __name__ == "__main__":
-    limit = float(sys.argv[6]) if len(sys.argv) > 6 else float("inf")  # noqa: PLR2004
-    here = sys.argv[7] if len(sys.argv) > 7 else None  # noqa: PLR2004
-    result = run(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], float(sys.argv[5]), limit, here)
+    limit = float(sys.argv[6]) if len(sys.argv) > 6 else float("inf")
+    here = sys.argv[7] if len(sys.argv) > 7 else None
+    result = run(
+        sys.argv[1],
+        sys.argv[2],
+        sys.argv[3],
+        sys.argv[4],
+        float(sys.argv[5]),
+        limit,
+        here,
+    )
     sys.stdout.write(json.dumps(result) + "\n")

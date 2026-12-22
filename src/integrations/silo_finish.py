@@ -1,4 +1,4 @@
-""""Did you finish?": films Silo stopped just before the end.
+""" "Did you finish?": films Silo stopped just before the end.
 
 Players often stop during the credits, so Silo keeps the film as "in
 progress" at 88-96 %. Home asks once; yes marks it watched in Silo and
@@ -30,13 +30,17 @@ def _key(user):
 
 def candidates(user):
     """Up to two films to ask about: [{"title": Title, "percent", "entry"}]."""
-    from app.models import HomeDismissal  # noqa: PLC0415
+    from app.models import HomeDismissal
 
     found = cache.get(_key(user))
     if found is None:
         found = _read(user)
         cache.set(_key(user), found, CACHE_SECONDS)
-    closed = set(HomeDismissal.objects.filter(user=user, kind="finish").values_list("key", flat=True))
+    closed = set(
+        HomeDismissal.objects.filter(user=user, kind="finish").values_list(
+            "key", flat=True
+        )
+    )
     by_id = silo_catalog.get_many(content_id for content_id, _p, _u in found)
     result = []
     for content_id, percent, updated_at in found:
@@ -54,7 +58,9 @@ def _read(user):
     if client is None:
         return []
     try:
-        entries = client.get("/progress", status="in_progress", limit=100).get("items") or []
+        entries = (
+            client.get("/progress", status="in_progress", limit=100).get("items") or []
+        )
     except silo.SiloError as error:
         logger.info("Silo progress for %s: %s", user.id, error)
         return []
@@ -74,32 +80,38 @@ def _read(user):
         title = by_id.get(entry["media_item_id"])
         if title is None or title.media_type != "movie":
             continue
-        found.append((entry["media_item_id"], round(share * 100), updated_at.isoformat()))
+        found.append(
+            (entry["media_item_id"], round(share * 100), updated_at.isoformat())
+        )
     return found
 
 
 def confirm(user, content_id):
     """Yes, finished: mark it watched in Silo and record it here."""
-    from integrations import silo_sync  # noqa: PLC0415
+    from integrations import silo_sync
 
     client = silo.client_for(user)
     if client is None:
         return False
-    entry = next((c for c in candidates(user) if c["title"].content_id == content_id), None)
+    entry = next(
+        (c for c in candidates(user) if c["title"].content_id == content_id), None
+    )
     watched_at = parse_datetime(entry["updated_at"]) if entry else timezone.now()
     try:
         client.post(f"/watched/{content_id}", {})
     except silo.SiloError as error:
         logger.info("Silo mark watched %s for %s: %s", content_id, user.id, error)
         return False
-    silo_sync._record(user, client, content_id, {"played": True, "watched_at": watched_at})  # noqa: SLF001
+    silo_sync._record(
+        user, client, content_id, {"played": True, "watched_at": watched_at}
+    )
     close(user, content_id)
     return True
 
 
 def close(user, content_id):
     """Don't ask about this film again."""
-    from app.models import HomeDismissal  # noqa: PLC0415
+    from app.models import HomeDismissal
 
     HomeDismissal.objects.get_or_create(user=user, kind="finish", key=content_id[:120])
     cache.delete(_key(user))

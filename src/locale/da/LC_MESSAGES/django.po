@@ -3,7 +3,6 @@
 # This file is distributed under the same license as the PACKAGE package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
-#, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
@@ -7229,25 +7228,25 @@ msgid "Series"
 msgstr "Serie"
 
 msgid "På din huskeliste"
-msgstr ""
+msgstr "På din huskeliste"
 
 msgid "Planlagt her og huskelisten i Silo"
-msgstr ""
+msgstr "Planlagt her og huskelisten i Silo"
 
 msgid "Det gik ikke. Prøv igen om lidt."
-msgstr ""
+msgstr "Det gik ikke. Prøv igen om lidt."
 
 msgid "Husk i Silo"
-msgstr ""
+msgstr "Husk i Silo"
 
 msgid "Planlagt + din huskeliste i Silo"
-msgstr ""
+msgstr "Planlagt + din huskeliste i Silo"
 
 msgid "Sæt på Planlagt"
-msgstr ""
+msgstr "Sæt på Planlagt"
 
 msgid "På Planlagt"
-msgstr ""
+msgstr "På Planlagt"
 
 #, python-format
 msgid "%(found)s in the top 20"
@@ -7794,3 +7793,1691 @@ msgstr "%(rate)s %% af brugerne har en skjult favorit på første side (3 række
 #, python-format
 msgid "%(rate)s %% with lesser-known titles counting more"
 msgstr "%(rate)s %% når mindre kendte titler tæller mere"
+
+msgid "Action"
+msgstr "Action"
+
+msgid "Eventyr"
+msgstr "Eventyr"
+
+msgid "Animation"
+msgstr "Animation"
+
+msgid "Komedie"
+msgstr "Komedie"
+
+msgid "Krimi"
+msgstr "Krimi"
+
+msgid "Dokumentar"
+msgstr "Dokumentar"
+
+msgid "Drama"
+msgstr "Drama"
+
+msgid "Familie"
+msgstr "Familie"
+
+msgid "Fantasy"
+msgstr "Fantasy"
+
+msgid "Historie"
+msgstr "Historie"
+
+msgid "Gys"
+msgstr "Gys"
+
+msgid "Musik"
+msgstr "Musik"
+
+msgid "Mysterie"
+msgstr "Mysterie"
+
+msgid "Romantik"
+msgstr "Romantik"
+
+msgid "Science fiction"
+msgstr "Science fiction"
+
+msgid "Thriller"
+msgstr "Thriller"
+
+msgid "Western"
+msgstr "Western"
+
+msgid "Nordisk"
+msgstr "Nordisk"
+
+msgid "Danmark"
+msgstr "Danmark"
+
+msgid "Sverige"
+msgstr "Sverige"
+
+msgid "Norge"
+msgstr "Norge"
+
+msgid "Finland"
+msgstr "Finland"
+
+msgid "Island"
+msgstr "Island"
+
+msgid "USA"
+msgstr "USA"
+
+msgid "Storbritannien"
+msgstr "Storbritannien"
+
+msgid "Frankrig"
+msgstr "Frankrig"
+
+msgid "Tyskland"
+msgstr "Tyskland"
+
+msgid "Italien"
+msgstr "Italien"
+
+msgid "Spanien"
+msgstr "Spanien"
+
+msgid "Japan"
+msgstr "Japan"
+
+msgid "Sydkorea"
+msgstr "Sydkorea"
+
+msgid "Canada"
+msgstr "Canada"
+
+msgid "Australien"
+msgstr "Australien"
+
+msgid "Irland"
+msgstr "Irland"
+
+msgid "Holland"
+msgstr "Holland"
+
+msgid "Belgien"
+msgstr "Belgien"
+
+msgid "Indien"
+msgstr "Indien"
+
+msgid "Mexico"
+msgstr "Mexico"
+
+msgid "Kina"
+msgstr "Kina"
+
+msgid "Hongkong"
+msgstr "Hongkong"
+
+msgid "New Zealand"
+msgstr "New Zealand"
+
+msgid "Polen"
+msgstr "Polen"
+
+msgid "Kort"
+msgstr "Kort"
+
+msgid "Mellem"
+msgstr "Mellem"
+
+msgid "Lang"
+msgstr "Lang"
+
+msgid "Bedste match"
+msgstr "Bedste match"
+
+msgid "Bedst bedømt"
+msgstr "Bedst bedømt"
+
+msgid "Nyt i Silo"
+msgstr "Nyt i Silo"
+
+msgid "Nyeste udgivelser"
+msgstr "Nyeste udgivelser"
+
+msgid "Tilfældig"
+msgstr "Tilfældig"
+
+msgid "Kort i aften"
+msgstr "Kort i aften"
+
+msgid "Under 100 minutter"
+msgstr "Under 100 minutter"
+
+msgid "Noget let"
+msgstr "Noget let"
+
+msgid "Spænding"
+msgstr "Spænding"
+
+msgid "Hele familien"
+msgstr "Hele familien"
+
+msgid "Klassikere"
+msgstr "Klassikere"
+
+msgid "Klassikere du mangler"
+msgstr "Klassikere du mangler"
+
+msgid "Fra hele verden"
+msgstr "Fra hele verden"
+
+msgid "Ud af din boble"
+msgstr "Ud af din boble"
+
+msgid "Fra din Planlagt-liste"
+msgstr "Fra din Planlagt-liste"
+
+msgid "efterforskning"
+msgstr "efterforskning"
+
+msgid "seriemordere"
+msgstr "seriemordere"
+
+msgid "kup og røverier"
+msgstr "kup og røverier"
+
+msgid "hævn"
+msgstr "hævn"
+
+msgid "venskab"
+msgstr "venskab"
+
+msgid "opvækst"
+msgstr "opvækst"
+
+msgid "dystopier"
+msgstr "dystopier"
+
+msgid "tidsrejser"
+msgstr "tidsrejser"
+
+msgid "rummet"
+msgstr "rummet"
+
+msgid "rumvæsner"
+msgstr "rumvæsner"
+
+msgid "superhelte"
+msgstr "superhelte"
+
+msgid "Anden Verdenskrig"
+msgstr "Anden Verdenskrig"
+
+msgid "sande historier"
+msgstr "sande historier"
+
+msgid "sport"
+msgstr "sport"
+
+msgid "jul"
+msgstr "jul"
+
+msgid "overlevelse"
+msgstr "overlevelse"
+
+msgid "kunstig intelligens"
+msgstr "kunstig intelligens"
+
+msgid "magi og eventyr"
+msgstr "magi og eventyr"
+
+msgid "zombier"
+msgstr "zombier"
+
+msgid "vampyrer"
+msgstr "vampyrer"
+
+msgid "spøgelser"
+msgstr "spøgelser"
+
+msgid "psykologiske thrillere"
+msgstr "psykologiske thrillere"
+
+msgid "konspirationer"
+msgstr "konspirationer"
+
+msgid "spioner"
+msgstr "spioner"
+
+msgid "kampsport"
+msgstr "kampsport"
+
+msgid "mafia og gangstere"
+msgstr "mafia og gangstere"
+
+msgid "fængsler"
+msgstr "fængsler"
+
+msgid "retssale"
+msgstr "retssale"
+
+msgid "politik og magt"
+msgstr "politik og magt"
+
+msgid "musik"
+msgstr "musik"
+
+msgid "road trips"
+msgstr "road trips"
+
+msgid "romantiske komedier"
+msgstr "romantiske komedier"
+
+msgid "satire og sort humor"
+msgstr "satire og sort humor"
+
+msgid "historiske dramaer"
+msgstr "historiske dramaer"
+
+msgid "middelalder og vikinger"
+msgstr "middelalder og vikinger"
+
+msgid "anime"
+msgstr "anime"
+
+msgid "dinosaurer"
+msgstr "dinosaurer"
+
+msgid "katastrofer"
+msgstr "katastrofer"
+
+msgid "bøger på skærmen"
+msgstr "bøger på skærmen"
+
+msgid "livet i en lille by"
+msgstr "livet i en lille by"
+
+msgid "familieliv"
+msgstr "familieliv"
+
+msgid "mad"
+msgstr "mad"
+
+msgid "hackere og cyberkrig"
+msgstr "hackere og cyberkrig"
+
+msgid "nordisk noir"
+msgstr "nordisk noir"
+
+msgid "true crime"
+msgstr "true crime"
+
+msgid "advokater og jura"
+msgstr "advokater og jura"
+
+msgid "læger og hospitaler"
+msgstr "læger og hospitaler"
+
+msgid "politiets hverdag"
+msgstr "politiets hverdag"
+
+msgid "redningsfolk"
+msgstr "redningsfolk"
+
+msgid "soldater og missioner"
+msgstr "soldater og missioner"
+
+msgid "Vietnamkrigen"
+msgstr "Vietnamkrigen"
+
+msgid "den kolde krig"
+msgstr "den kolde krig"
+
+msgid "det vilde vesten"
+msgstr "det vilde vesten"
+
+msgid "rumfart og astronauter"
+msgstr "rumfart og astronauter"
+
+msgid "robotter"
+msgstr "robotter"
+
+msgid "parallelle verdener"
+msgstr "parallelle verdener"
+
+msgid "monstre"
+msgstr "monstre"
+
+msgid "det overnaturlige"
+msgstr "det overnaturlige"
+
+msgid "slasher-gys"
+msgstr "slasher-gys"
+
+msgid "sekter og kulter"
+msgstr "sekter og kulter"
+
+msgid "isolation og fangenskab"
+msgstr "isolation og fangenskab"
+
+msgid "flugt og jagt"
+msgstr "flugt og jagt"
+
+msgid "bedrag og svindel"
+msgstr "bedrag og svindel"
+
+msgid "narko og karteller"
+msgstr "narko og karteller"
+
+msgid "bander"
+msgstr "bander"
+
+msgid "penge og Wall Street"
+msgstr "penge og Wall Street"
+
+msgid "livet på arbejdspladsen"
+msgstr "livet på arbejdspladsen"
+
+msgid "forfattere"
+msgstr "forfattere"
+
+msgid "film om film og tv"
+msgstr "film om film og tv"
+
+msgid "rockstjerner og bands"
+msgstr "rockstjerner og bands"
+
+msgid "dans"
+msgstr "dans"
+
+msgid "fodbold"
+msgstr "fodbold"
+
+msgid "boksning og kamp"
+msgstr "boksning og kamp"
+
+msgid "biler og racerløb"
+msgstr "biler og racerløb"
+
+msgid "natur og vildmark"
+msgstr "natur og vildmark"
+
+msgid "havet"
+msgstr "havet"
+
+msgid "rejser og eventyr"
+msgstr "rejser og eventyr"
+
+msgid "skattejagt"
+msgstr "skattejagt"
+
+msgid "kongelige og hoffet"
+msgstr "kongelige og hoffet"
+
+msgid "antikken"
+msgstr "antikken"
+
+msgid "1800-tallet"
+msgstr "1800-tallet"
+
+msgid "forelskelse"
+msgstr "forelskelse"
+
+msgid "utroskab og hemmeligheder"
+msgstr "utroskab og hemmeligheder"
+
+msgid "parforhold og skilsmisse"
+msgstr "parforhold og skilsmisse"
+
+msgid "forældre og børn"
+msgstr "forældre og børn"
+
+msgid "søskende"
+msgstr "søskende"
+
+msgid "livet senere"
+msgstr "livet senere"
+
+msgid "psyken"
+msgstr "psyken"
+
+msgid "afhængighed"
+msgstr "afhængighed"
+
+msgid "tro og religion"
+msgstr "tro og religion"
+
+msgid "skole og universitet"
+msgstr "skole og universitet"
+
+msgid "sitcoms"
+msgstr "sitcoms"
+
+msgid "mockumentary"
+msgstr "mockumentary"
+
+msgid "reality og konkurrencer"
+msgstr "reality og konkurrencer"
+
+msgid "naturdokumentarer"
+msgstr "naturdokumentarer"
+
+msgid "baseret på tegneserier"
+msgstr "baseret på tegneserier"
+
+msgid "baseret på spil"
+msgstr "baseret på spil"
+
+msgid "genindspilninger"
+msgstr "genindspilninger"
+
+msgid "dansk"
+msgstr "dansk"
+
+msgid "engelsk"
+msgstr "engelsk"
+
+msgid "svensk"
+msgstr "svensk"
+
+msgid "norsk"
+msgstr "norsk"
+
+msgid "finsk"
+msgstr "finsk"
+
+msgid "islandsk"
+msgstr "islandsk"
+
+msgid "fransk"
+msgstr "fransk"
+
+msgid "tysk"
+msgstr "tysk"
+
+msgid "spansk"
+msgstr "spansk"
+
+msgid "italiensk"
+msgstr "italiensk"
+
+msgid "japansk"
+msgstr "japansk"
+
+msgid "koreansk"
+msgstr "koreansk"
+
+msgid "kinesisk"
+msgstr "kinesisk"
+
+#, python-format
+msgid "genren %(genre)s"
+msgstr "genren %(genre)s"
+
+#, python-format
+msgid "%(name)s bag kameraet"
+msgstr "%(name)s bag kameraet"
+
+#, python-format
+msgid "%(name)s medvirker"
+msgstr "%(name)s medvirker"
+
+#, python-format
+msgid "filmserien %(name)s"
+msgstr "filmserien %(name)s"
+
+#, python-format
+msgid "temaet %(theme)s"
+msgstr "temaet %(theme)s"
+
+#, python-format
+msgid "temaet “%(theme)s”"
+msgstr "temaet “%(theme)s”"
+
+#, python-format
+msgid "%(language)s tale"
+msgstr "%(language)s tale"
+
+#, python-format
+msgid "%(decade)s'erne"
+msgstr "%(decade)s'erne"
+
+#, python-format
+msgid "fra %(country)s"
+msgstr "fra %(country)s"
+
+#, python-format
+msgid "Nyt med %(name)s i Silo"
+msgstr "Nyt med %(name)s i Silo"
+
+msgid "Alle"
+msgstr "Alle"
+
+msgid "Film"
+msgstr "Film"
+
+msgid "Serier"
+msgstr "Serier"
+
+msgid "Genre"
+msgstr "Genre"
+
+msgid "Årti"
+msgstr "Årti"
+
+msgid "Længde"
+msgstr "Længde"
+
+msgid "Sprog"
+msgstr "Sprog"
+
+msgid "Altid"
+msgstr "Altid"
+
+msgid "I år"
+msgstr "I år"
+
+msgid "Skuespiller"
+msgstr "Skuespiller"
+
+msgid "Instruktør"
+msgstr "Instruktør"
+
+msgid "Manuskriptforfatter"
+msgstr "Manuskriptforfatter"
+
+msgid "Producer"
+msgstr "Producer"
+
+msgid "Skaber"
+msgstr "Skaber"
+
+msgid "Manuskript"
+msgstr "Manuskript"
+
+msgid "Roman"
+msgstr "Roman"
+
+msgid "Silo svarede ikke. Prøv igen senere."
+msgstr "Silo svarede ikke. Prøv igen senere."
+
+msgid "Markeret som set."
+msgstr "Markeret som set."
+
+msgid "Til dig"
+msgstr "Til dig"
+
+msgid "Film til dig"
+msgstr "Film til dig"
+
+msgid "Serier til dig"
+msgstr "Serier til dig"
+
+#, python-format
+msgid "Fordi du så %(title)s"
+msgstr "Fordi du så %(title)s"
+
+msgid "Dine venner anbefaler"
+msgstr "Dine venner anbefaler"
+
+msgid "Bedst på SiloTrack"
+msgstr "Bedst på SiloTrack"
+
+msgid "Jul i Silo"
+msgstr "Jul i Silo"
+
+msgid "Uhyggelig oktober"
+msgstr "Uhyggelig oktober"
+
+msgid "Fredagshygge for hele familien"
+msgstr "Fredagshygge for hele familien"
+
+msgid "Udvalgt til dig af SiloTrack ud fra det du ser og giver stjerner. Får et nyt udvalg hver 8. time."
+msgstr "Udvalgt til dig af SiloTrack ud fra det du ser og giver stjerner. Får et nyt udvalg hver 8. time."
+
+msgid "Lavet af SiloTrack. Opdateres hver dag."
+msgstr "Lavet af SiloTrack. Opdateres hver dag."
+
+#, python-format
+msgid "Se alt med %(name)s"
+msgstr "Se alt med %(name)s"
+
+msgid "Set"
+msgstr "Set"
+
+msgid "serie"
+msgstr "serie"
+
+msgid "Hvorfor dette forslag?"
+msgstr "Hvorfor dette forslag?"
+
+#, python-format
+msgid "%(m)s%% match. Hvorfor dette forslag?"
+msgstr "%(m)s%% match. Hvorfor dette forslag?"
+
+msgid "Afspil i Silo"
+msgstr "Afspil i Silo"
+
+msgid "Åbn i Silo"
+msgstr "Åbn i Silo"
+
+msgid "Ikke interesseret"
+msgstr "Ikke interesseret"
+
+#, python-format
+msgid "Fordi du kunne lide %(title)s"
+msgstr "Fordi du kunne lide %(title)s"
+
+msgid "Fortsæt samlingen"
+msgstr "Fortsæt samlingen"
+
+msgid "Filmserier du er i gang med. Næste film står klar."
+msgstr "Filmserier du er i gang med. Næste film står klar."
+
+#, python-format
+msgid "Film %(n)s af %(total)s"
+msgstr "Film %(n)s af %(total)s"
+
+#, python-format
+msgid "%(seen)s af %(total)s set"
+msgstr "%(seen)s af %(total)s set"
+
+msgid "Ønsk"
+msgstr "Ønsk"
+
+msgid "I din Silo"
+msgstr "I din Silo"
+
+msgid "Kan ønskes"
+msgstr "Kan ønskes"
+
+msgid "Mere"
+msgstr "Mere"
+
+msgid "Venner gav 7+"
+msgstr "Venner gav 7+"
+
+msgid "Vis også sete"
+msgstr "Vis også sete"
+
+msgid "Sortering"
+msgstr "Sortering"
+
+msgid "Nulstil alt"
+msgstr "Nulstil alt"
+
+msgid "Færdig"
+msgstr "Færdig"
+
+msgid "Dine venners favoritter"
+msgstr "Dine venners favoritter"
+
+msgid "Titler dine venner gav mindst 8, som du ikke har set."
+msgstr "Titler dine venner gav mindst 8, som du ikke har set."
+
+msgid "Skjulte perler"
+msgstr "Skjulte perler"
+
+msgid "Højt bedømt, i din Silo, og næsten ingen på SiloTrack har set dem. Nye hver dag."
+msgstr "Højt bedømt, i din Silo, og næsten ingen på SiloTrack har set dem. Nye hver dag."
+
+#, python-format
+msgid "Du ser ikke <strong class=\"text-gray-200\">%(title)s</strong> igen her eller i Silo."
+msgstr "Du ser ikke <strong class=\"text-gray-200\">%(title)s</strong> igen her eller i Silo."
+
+msgid "Forslagene bliver mere som denne"
+msgstr "Forslagene bliver mere som denne"
+
+msgid "Mere af denne slags ✓"
+msgstr "Mere af denne slags ✓"
+
+msgid "Mere af denne slags"
+msgstr "Mere af denne slags"
+
+msgid "Bedste match til dig"
+msgstr "Bedste match til dig"
+
+msgid "Se alle"
+msgstr "Se alle"
+
+msgid "Ikke i Silo"
+msgstr "Ikke i Silo"
+
+msgid "Folk du følger"
+msgstr "Folk du følger"
+
+msgid "Nyt i Silo fra dem, siden du begyndte at følge dem."
+msgstr "Nyt i Silo fra dem, siden du begyndte at følge dem."
+
+msgid "Du får besked, når der kommer noget nyt med dem i Silo."
+msgstr "Du får besked, når der kommer noget nyt med dem i Silo."
+
+msgid "Ingen fundet"
+msgstr "Ingen fundet"
+
+msgid "Dagens forslag til dig"
+msgstr "Dagens forslag til dig"
+
+#, python-format
+msgid "%(m)s%% match"
+msgstr "%(m)s%% match"
+
+msgid "Passer til dig:"
+msgstr "Passer til dig:"
+
+msgid "Fejl"
+msgstr "Fejl"
+
+msgid "Stærke match til en hverdagsaften."
+msgstr "Stærke match til en hverdagsaften."
+
+msgid "Elsket i årtier, og du har ikke set dem endnu."
+msgstr "Elsket i årtier, og du har ikke set dem endnu."
+
+msgid "Højt bedømt, men ikke det du plejer. Nye hver dag."
+msgstr "Højt bedømt, men ikke det du plejer. Nye hver dag."
+
+msgid "Det du har gemt, med det der passer bedst til dig først."
+msgstr "Det du har gemt, med det der passer bedst til dig først."
+
+msgid "Hurtig smagstest"
+msgstr "Hurtig smagstest"
+
+msgid "Har du set den? Hvad syntes du?"
+msgstr "Har du set den? Hvad syntes du?"
+
+msgid "Ikke min smag"
+msgstr "Ikke min smag"
+
+msgid "Ikke set"
+msgstr "Ikke set"
+
+msgid "Kunne lide"
+msgstr "Kunne lide"
+
+msgid "Tak! Dine forslag er opdateret."
+msgstr "Tak! Dine forslag er opdateret."
+
+msgid "Vi har ikke flere titler at spørge om lige nu."
+msgstr "Vi har ikke flere titler at spørge om lige nu."
+
+msgid "Du kan altid tage testen igen for at finjustere."
+msgstr "Du kan altid tage testen igen for at finjustere."
+
+msgid "Se dine forslag"
+msgstr "Se dine forslag"
+
+#, python-format
+msgid "Fordi du gav %(title)s %(score)s"
+msgstr "Fordi du gav %(title)s %(score)s"
+
+msgid "Ingen titler at ønske med de filtre."
+msgstr "Ingen titler at ønske med de filtre."
+
+msgid "Intet i din Silo passer til de filtre. Prøv at fjerne et, eller se hvad der kan ønskes."
+msgstr "Intet i din Silo passer til de filtre. Prøv at fjerne et, eller se hvad der kan ønskes."
+
+msgid "Vis flere"
+msgstr "Vis flere"
+
+msgid "Ikke for mig"
+msgstr "Ikke for mig"
+
+msgid "En anden"
+msgstr "En anden"
+
+msgid "Ikke flere forslag med de filtre"
+msgstr "Ikke flere forslag med de filtre"
+
+msgid "Prøv at fjerne et filter, eller start forfra."
+msgstr "Prøv at fjerne et filter, eller start forfra."
+
+msgid "Start forfra"
+msgstr "Start forfra"
+
+msgid "Din smag"
+msgstr "Din smag"
+
+msgid "Ud fra det du har set og givet stjerner. Tryk for at finde mere af det i Silo."
+msgstr "Ud fra det du har set og givet stjerner. Tryk for at finde mere af det i Silo."
+
+msgid "Finjustér"
+msgstr "Finjustér"
+
+msgid "Genrer"
+msgstr "Genrer"
+
+msgid "Årtier"
+msgstr "Årtier"
+
+msgid "Lande og sprog"
+msgstr "Lande og sprog"
+
+msgid "Dine instruktører"
+msgstr "Dine instruktører"
+
+msgid "Lær Opdag din smag at kende"
+msgstr "Lær Opdag din smag at kende"
+
+msgid "Vælg et par titler fra Silo du kan lide, så bliver forslagene meget bedre fra start."
+msgstr "Vælg et par titler fra Silo du kan lide, så bliver forslagene meget bedre fra start."
+
+msgid "Vælg titler →"
+msgstr "Vælg titler →"
+
+msgid "Velkommen til Opdag"
+msgstr "Velkommen til Opdag"
+
+msgid "Opdag foreslår titler fra din Silo ud fra det du har set og givet stjerner. Her kan du se hvad vi har lært om din smag, og gøre forslagene endnu bedre. Du finder det igen under Din smag øverst."
+msgstr "Opdag foreslår titler fra din Silo ud fra det du har set og givet stjerner. Her kan du se hvad vi har lært om din smag, og gøre forslagene endnu bedre. Du finder det igen under Din smag øverst."
+
+msgid "Ti kendte titler: tommel op eller ned. Det tager et minut og gør forslagene meget bedre."
+msgstr "Ti kendte titler: tommel op eller ned. Det tager et minut og gør forslagene meget bedre."
+
+msgid "Start"
+msgstr "Start"
+
+msgid "Dine genrer"
+msgstr "Dine genrer"
+
+msgid "Temaer du vender tilbage til"
+msgstr "Temaer du vender tilbage til"
+
+msgid "Lande"
+msgstr "Lande"
+
+msgid "Vi kender ikke din smag så godt endnu. Tag smagstesten, eller vælg et par titler du kan lide."
+msgstr "Vi kender ikke din smag så godt endnu. Tag smagstesten, eller vælg et par titler du kan lide."
+
+msgid "Aldrig vis mig"
+msgstr "Aldrig vis mig"
+
+msgid "Tryk på en genre, så foreslår Opdag den aldrig. Tryk igen for at fortryde."
+msgstr "Tryk på en genre, så foreslår Opdag den aldrig. Tryk igen for at fortryde."
+
+msgid "Titler du har skjult"
+msgstr "Titler du har skjult"
+
+msgid "Vis igen"
+msgstr "Vis igen"
+
+msgid "Vælg titler du kan lide →"
+msgstr "Vælg titler du kan lide →"
+
+#, python-format
+msgid "Du har set %(theme)s på det seneste"
+msgstr "Du har set %(theme)s på det seneste"
+
+#, python-format
+msgid "Fordi du kan lide %(theme)s"
+msgstr "Fordi du kan lide %(theme)s"
+
+msgid "Ikke i Silo endnu. Send et ønske."
+msgstr "Ikke i Silo endnu. Send et ønske."
+
+msgid "SiloTracks toppliste"
+msgstr "SiloTracks toppliste"
+
+msgid "Det vi har givet flest stjerner, vægtet efter hvor mange der har stemt."
+msgstr "Det vi har givet flest stjerner, vægtet efter hvor mange der har stemt."
+
+#, python-format
+msgid "%(votes)s stemme"
+msgid_plural "%(votes)s stemmer"
+msgstr[0] "%(votes)s stemme"
+msgstr[1] "%(votes)s stemmer"
+
+msgid "Ikke nok stemmer i år endnu."
+msgstr "Ikke nok stemmer i år endnu."
+
+msgid "Til jer to"
+msgstr "Til jer to"
+
+msgid "Noget I begge vil kunne lide, og ingen af jer har set. Mærket viser hvor godt det passer til din ven."
+msgstr "Noget I begge vil kunne lide, og ingen af jer har set. Mærket viser hvor godt det passer til din ven."
+
+#, python-format
+msgid "Intet I begge vil kunne lide endnu. Når %(name)s har set og bedømt lidt mere, dukker der forslag op."
+msgstr "Intet I begge vil kunne lide endnu. Når %(name)s har set og bedømt lidt mere, dukker der forslag op."
+
+#, python-format
+msgid "Den minder om <strong class=\"text-white\">%(title)s</strong>, som du kunne lide"
+msgstr "Den minder om <strong class=\"text-white\">%(title)s</strong>, som du kunne lide"
+
+msgid "Det du plejer at kunne lide:"
+msgstr "Det du plejer at kunne lide:"
+
+#, python-format
+msgid "%(names)s gav den ★ %(avg)s"
+msgstr "%(names)s gav den ★ %(avg)s"
+
+#, python-format
+msgid "★ %(rating)s på TMDB (%(votes)s stemmer)"
+msgstr "★ %(rating)s på TMDB (%(votes)s stemmer)"
+
+msgid "Vi kender ikke din smag godt nok endnu, så det er mest titlens bedømmelse. Tag den hurtige smagstest under Din smag."
+msgstr "Vi kender ikke din smag godt nok endnu, så det er mest titlens bedømmelse. Tag den hurtige smagstest under Din smag."
+
+msgid "Fordi du så"
+msgstr "Fordi du så"
+
+msgid "Så du den færdig?"
+msgstr "Så du den færdig?"
+
+#, python-format
+msgid "Silo stoppede ved %(p)s %%, måske under rulleteksterne"
+msgstr "Silo stoppede ved %(p)s %%, måske under rulleteksterne"
+
+msgid "Ja, set"
+msgstr "Ja, set"
+
+msgid "Se resten"
+msgstr "Se resten"
+
+msgid "Spørg ikke igen"
+msgstr "Spørg ikke igen"
+
+msgid "Nyt fra folk du følger"
+msgstr "Nyt fra folk du følger"
+
+msgid "Opdag"
+msgstr "Opdag"
+
+msgid "Få bedre forslag"
+msgstr "Få bedre forslag"
+
+msgid "Tryk på fem titler du kan lide, så ved Opdag og din Silo-startside hvad du er til."
+msgstr "Tryk på fem titler du kan lide, så ved Opdag og din Silo-startside hvad du er til."
+
+msgid "Vælg titler"
+msgstr "Vælg titler"
+
+msgid "Ny sæson i Silo"
+msgstr "Ny sæson i Silo"
+
+#, python-format
+msgid "Sæson %(season)s"
+msgstr "Sæson %(season)s"
+
+msgid "Listen findes også som samling i Silo. Ændringer begge steder følges ad. Tryk for at stoppe."
+msgstr "Listen findes også som samling i Silo. Ændringer begge steder følges ad. Tryk for at stoppe."
+
+msgid "Vis listen som samling i Silo. Ændringer begge steder følges ad."
+msgstr "Vis listen som samling i Silo. Ændringer begge steder følges ad."
+
+msgid "Vises i Silo"
+msgstr "Vises i Silo"
+
+msgid "Vis i Silo"
+msgstr "Vis i Silo"
+
+msgid "Stop med at følge"
+msgstr "Stop med at følge"
+
+msgid "Få besked når der kommer nyt med dem i Silo"
+msgstr "Få besked når der kommer nyt med dem i Silo"
+
+msgid "Følger"
+msgstr "Følger"
+
+msgid "Følg"
+msgstr "Følg"
+
+msgid "SiloTracks rækker i Silo"
+msgstr "SiloTracks rækker i Silo"
+
+msgid "Fire rækker på din Silo-startskærm, som SiloTrack fylder hver dag: Fordi du så …, Dine venner anbefaler, en række til årstiden og Bedst på SiloTrack. Fjerner du en af dem i Silo, bliver den væk."
+msgstr "Fire rækker på din Silo-startskærm, som SiloTrack fylder hver dag: Fordi du så …, Dine venner anbefaler, en række til årstiden og Bedst på SiloTrack. Fjerner du en af dem i Silo, bliver den væk."
+
+#, python-format
+msgid "Du stoppede efter %(minutes)s min · %(left)s min tilbage"
+msgstr "Du stoppede efter %(minutes)s min · %(left)s min tilbage"
+
+msgid "Fortsæt i Silo"
+msgstr "Fortsæt i Silo"
+
+#, python-format
+msgid "Du har set %(seen)s af %(total)s film"
+msgstr "Du har set %(seen)s af %(total)s film"
+
+#, python-format
+msgid "Se film %(n)s"
+msgstr "Se film %(n)s"
+
+#, python-format
+msgid "Næste: film %(n)s"
+msgstr "Næste: film %(n)s"
+
+msgid "ikke i Silo"
+msgstr "ikke i Silo"
+
+msgid "Mere som denne i din Silo"
+msgstr "Mere som denne i din Silo"
+
+msgid "Kun titler du kan se nu og ikke har set."
+msgstr "Kun titler du kan se nu og ikke har set."
+
+#, python-format
+msgid "Mere af %(name)s"
+msgstr "Mere af %(name)s"
+
+msgid "Se alt"
+msgstr "Se alt"
+
+msgid "Vises ikke i forslag. Tryk for at fortryde."
+msgstr "Vises ikke i forslag. Tryk for at fortryde."
+
+msgid "Find instruktør eller skuespiller"
+msgstr "Find instruktør eller skuespiller"
+
+msgid "Filtre"
+msgstr "Filtre"
+
+msgid "Overrask mig"
+msgstr "Overrask mig"
+
+msgid "Forbind Silo under Indstillinger, så viser Opdag hvad du kan se, med en afspil-knap på hver titel."
+msgstr "Forbind Silo under Indstillinger, så viser Opdag hvad du kan se, med en afspil-knap på hver titel."
+
+msgid "Vi læser hvad der er i din Silo"
+msgstr "Vi læser hvad der er i din Silo"
+
+msgid "Første gang tager det et par minutter. Siden opdaterer sig selv."
+msgstr "Første gang tager det et par minutter. Siden opdaterer sig selv."
+
+#, python-format
+msgid "%(total)s titel"
+msgid_plural "%(total)s titler"
+msgstr[0] "%(total)s titel"
+msgstr[1] "%(total)s titler"
+
+msgid "Gem som genvej"
+msgstr "Gem som genvej"
+
+msgid "Fx Fredagsfilm"
+msgstr "Fx Fredagsfilm"
+
+msgid "Nulstil"
+msgstr "Nulstil"
+
+msgid "Forslag til i aften"
+msgstr "Forslag til i aften"
+
+msgid "Fortæl hvad du kan lide"
+msgstr "Fortæl hvad du kan lide"
+
+msgid "Tryk på fem film eller serier fra Silo, du har set og kunne lide. Så passer forslagene på Opdag, på forsiden og på din Silo-startskærm til dig fra første dag."
+msgstr "Tryk på fem film eller serier fra Silo, du har set og kunne lide. Så passer forslagene på Opdag, på forsiden og på din Silo-startskærm til dig fra første dag."
+
+msgid "Ret dine valg →"
+msgstr "Ret dine valg →"
+
+msgid "Født"
+msgstr "Født"
+
+msgid "Død"
+msgstr "Død"
+
+#, python-format
+msgid "%(n)s i din Silo"
+msgid_plural "%(n)s i din Silo"
+msgstr[0] "%(n)s i din Silo"
+msgstr[1] "%(n)s i din Silo"
+
+msgid "Vis mindre"
+msgstr "Vis mindre"
+
+msgid "Læs mere"
+msgstr "Læs mere"
+
+msgid "Har lavet"
+msgstr "Har lavet"
+
+msgid "Medvirker i"
+msgstr "Medvirker i"
+
+msgid "Kun det der er i Silo"
+msgstr "Kun det der er i Silo"
+
+msgid "Ingen titler fundet."
+msgstr "Ingen titler fundet."
+
+msgid "Hvad kan du lide?"
+msgstr "Hvad kan du lide?"
+
+msgid "Tryk på titler du har set og kunne lide. Fem er nok til at komme i gang."
+msgstr "Tryk på titler du har set og kunne lide. Fem er nok til at komme i gang."
+
+msgid "Valgt"
+msgstr "Valgt"
+
+msgid "Vi læser stadig hvad der er i din Silo. Prøv igen om et par minutter."
+msgstr "Vi læser stadig hvad der er i din Silo. Prøv igen om et par minutter."
+
+msgid "Forbind Silo under Indstillinger for at vælge titler herfra."
+msgstr "Forbind Silo under Indstillinger for at vælge titler herfra."
+
+msgid "Blandet"
+msgstr "Blandet"
+
+msgid "Dit bibliotek"
+msgstr "Dit bibliotek"
+
+msgid "Din smag i Opdag"
+msgstr "Din smag i Opdag"
+
+msgid "Se hvad Opdag har lært om din smag, tag smagstesten, vælg genrer der aldrig skal vises, og find titler du har skjult."
+msgstr "Se hvad Opdag har lært om din smag, tag smagstesten, vælg genrer der aldrig skal vises, og find titler du har skjult."
+
+msgid "Mig"
+msgstr "Mig"
+
+msgid "Hovedmenu"
+msgstr "Hovedmenu"
+
+msgid "Til dig fra det, du så i ugen"
+msgstr "Til dig fra det, du så i ugen"
+
+msgid "Valgt ud fra det, du har set på det seneste."
+msgstr "Valgt ud fra det, du har set på det seneste."
+
+msgid "Mere af det på det seneste"
+msgstr "Mere af det på det seneste"
+
+msgid "mere på det seneste"
+msgstr "mere på det seneste"
+
+msgid "%(count)s mere efter denne"
+msgid_plural "%(count)s mere efter denne"
+msgstr[0] "%(count)s mere efter denne"
+msgstr[1] "%(count)s mere efter denne"
+
+msgid "Børnevenlig"
+msgstr "Børnevenlig"
+
+msgid "Kun for voksne"
+msgstr "Kun for voksne"
+
+msgid "Magi"
+msgstr "Magi"
+
+msgid "Monstre"
+msgstr "Monstre"
+
+msgid "Overlevelse"
+msgstr "Overlevelse"
+
+msgid "Katastrofe"
+msgstr "Katastrofe"
+
+msgid "Hævn"
+msgstr "Hævn"
+
+msgid "Politik"
+msgstr "Politik"
+
+msgid "Kunst"
+msgstr "Kunst"
+
+msgid "Handlingen passer"
+msgstr "Handlingen passer"
+
+msgid "Titler i din Silo hvor ordene står i handlingen."
+msgstr "Titler i din Silo hvor ordene står i handlingen."
+
+msgid "Titler i din Silo hvor handlingen minder om det, du skrev."
+msgstr "Titler i din Silo hvor handlingen minder om det, du skrev."
+
+msgid "Se flere i Opdag"
+msgstr "Se flere i Opdag"
+
+msgid "Leder i handlingerne …"
+msgstr "Leder i handlingerne …"
+
+msgid "Forstået som:"
+msgstr "Forstået som:"
+
+msgid "Hvad skete der sidst?"
+msgstr "Hvad skete der sidst?"
+
+msgid "Skriver et resumé …"
+msgstr "Skriver et resumé …"
+
+msgid "Skrevet af en sprogmodel ud fra afsnitsresuméerne; den kan tage fejl."
+msgstr "Skrevet af en sprogmodel ud fra afsnitsresuméerne; den kan tage fejl."
+
+msgid "Kunne ikke skrive et resumé lige nu. Prøv igen senere."
+msgstr "Kunne ikke skrive et resumé lige nu. Prøv igen senere."
+
+msgid "Personer"
+msgstr "Personer"
+
+#, python-format
+msgid "Søg i %(kind)s"
+msgstr "Søg i %(kind)s"
+
+msgid "Forfatter"
+msgstr "Forfatter"
+
+msgid "Forrige"
+msgstr "Forrige"
+
+msgid "Næste"
+msgstr "Næste"
+
+#, python-format
+msgid "Side %(page)s af %(total_pages)s"
+msgstr "Side %(page)s af %(total_pages)s"
+
+msgid "Søg film, serier og personer …"
+msgstr "Søg film, serier og personer …"
+
+msgid "Person"
+msgstr "Person"
+
+#, python-format
+msgid "Vis alle resultater for «%(query)s»"
+msgstr "Vis alle resultater for «%(query)s»"
+
+#, python-format
+msgid "Højt bedømt: %(theme)s"
+msgstr "Højt bedømt: %(theme)s"
+
+#, python-format
+msgid "Nyt i Silo: %(theme)s"
+msgstr "Nyt i Silo: %(theme)s"
+
+#, python-format
+msgid "Fra de seneste år: %(theme)s"
+msgstr "Fra de seneste år: %(theme)s"
+
+#, python-format
+msgid "Ældre perler: %(theme)s"
+msgstr "Ældre perler: %(theme)s"
+
+#, python-format
+msgid "Oversete perler: %(theme)s"
+msgstr "Oversete perler: %(theme)s"
+
+#, python-format
+msgid "Kun serier: %(theme)s"
+msgstr "Kun serier: %(theme)s"
+
+#, python-format
+msgid "Kun film: %(theme)s"
+msgstr "Kun film: %(theme)s"
+
+#, python-format
+msgid "Kort og godt: %(theme)s"
+msgstr "Kort og godt: %(theme)s"
+
+msgid "Kort og godt til en hverdagsaften"
+msgstr "Kort og godt til en hverdagsaften"
+
+msgid "Fredagsfilm"
+msgstr "Fredagsfilm"
+
+msgid "Lørdagsaften: de store film"
+msgstr "Lørdagsaften: de store film"
+
+msgid "Søndagshygge"
+msgstr "Søndagshygge"
+
+msgid "Du nåede ikke at se dem færdig"
+msgstr "Du nåede ikke at se dem færdig"
+
+#, python-format
+msgid "Mere med %(name)s"
+msgstr "Mere med %(name)s"
+
+#, python-format
+msgid "Mere fra %(name)s"
+msgstr "Mere fra %(name)s"
+
+msgid "Top 10 i dag"
+msgstr "Top 10 i dag"
+
+msgid "Top 10 film i dag"
+msgstr "Top 10 film i dag"
+
+msgid "Top 10 serier i dag"
+msgstr "Top 10 serier i dag"
+
+msgid "Nye film til dig"
+msgstr "Nye film til dig"
+
+msgid "Nye serier til dig"
+msgstr "Nye serier til dig"
+
+msgid "Skjulte filmperler"
+msgstr "Skjulte filmperler"
+
+msgid "Skjulte serieperler"
+msgstr "Skjulte serieperler"
+
+msgid "Senest udgivet"
+msgstr "Senest udgivet"
+
+msgid "Danske film"
+msgstr "Danske film"
+
+msgid "Danske serier"
+msgstr "Danske serier"
+
+msgid "Se dem igen"
+msgstr "Se dem igen"
+
+msgid "Film du kan se igen"
+msgstr "Film du kan se igen"
+
+msgid "Serier du kan se igen"
+msgstr "Serier du kan se igen"
+
+msgid "Baseret på en sand historie"
+msgstr "Baseret på en sand historie"
+
+msgid "Film baseret på en sand historie"
+msgstr "Film baseret på en sand historie"
+
+msgid "Serier baseret på en sand historie"
+msgstr "Serier baseret på en sand historie"
+
+msgid "Baseret på en bog"
+msgstr "Baseret på en bog"
+
+msgid "Film baseret på en bog"
+msgstr "Film baseret på en bog"
+
+msgid "Serier baseret på en bog"
+msgstr "Serier baseret på en bog"
+
+msgid "Prisvindere"
+msgstr "Prisvindere"
+
+msgid "Prisvindende film"
+msgstr "Prisvindende film"
+
+#, python-format
+msgid "Fordi du tilføjede %(title)s til din liste"
+msgstr "Fordi du tilføjede %(title)s til din liste"
+
+msgid "Serier du kan binge"
+msgstr "Serier du kan binge"
+
+msgid "Miniserier til en weekend"
+msgstr "Miniserier til en weekend"
+
+msgid "Højt bedømte film til dig"
+msgstr "Højt bedømte film til dig"
+
+msgid "Højt bedømte serier til dig"
+msgstr "Højt bedømte serier til dig"
+
+#, python-format
+msgid "Film fra %(tens)s'erne til dig"
+msgstr "Film fra %(tens)s'erne til dig"
+
+#, python-format
+msgid "Serier fra %(tens)s'erne til dig"
+msgstr "Serier fra %(tens)s'erne til dig"
+
+msgid "Dokumentarer til dig"
+msgstr "Dokumentarer til dig"
+
+msgid "Dokumentarserier til dig"
+msgstr "Dokumentarserier til dig"
+
+msgid "Mere som %(first)s og %(second)s"
+msgstr "Mere som %(first)s og %(second)s"
+
+msgid "Mere som %(title)s"
+msgstr "Mere som %(title)s"
+
+msgid "krimi og efterforskning"
+msgstr "krimi og efterforskning"
+
+msgid "historiske fortællinger"
+msgstr "historiske fortællinger"
+
+msgid "krig"
+msgstr "krig"
+
+msgid "retssager og advokater"
+msgstr "retssager og advokater"
+
+msgid "hospitaler og læger"
+msgstr "hospitaler og læger"
+
+msgid "kampen for at overleve"
+msgstr "kampen for at overleve"
+
+msgid "magi"
+msgstr "magi"
+
+msgid "mørke krimier"
+msgstr "mørke krimier"
+
+msgid "mørke dramaer"
+msgstr "mørke dramaer"
+
+msgid "barske krimier"
+msgstr "barske krimier"
+
+msgid "gådefulde krimier"
+msgstr "gådefulde krimier"
+
+msgid "hyggelige komedier"
+msgstr "hyggelige komedier"
+
+msgid "hyggelige familiefilm"
+msgstr "hyggelige familiefilm"
+
+msgid "feel-good komedier"
+msgstr "feel-good komedier"
+
+msgid "skæve komedier"
+msgstr "skæve komedier"
+
+msgid "rørende dramaer"
+msgstr "rørende dramaer"
+
+msgid "melankolske dramaer"
+msgstr "melankolske dramaer"
+
+msgid "dramaer efter virkeligheden"
+msgstr "dramaer efter virkeligheden"
+
+msgid "sande krimihistorier"
+msgstr "sande krimihistorier"
+
+msgid "true crime-dokumentarer"
+msgstr "true crime-dokumentarer"
+
+msgid "tankevækkende science fiction"
+msgstr "tankevækkende science fiction"
+
+msgid "science fiction med action"
+msgstr "science fiction med action"
+
+msgid "episk fantasy"
+msgstr "episk fantasy"
+
+msgid "uhyggelige mysterier"
+msgstr "uhyggelige mysterier"
+
+msgid "nervepirrende dramaer"
+msgstr "nervepirrende dramaer"
+
+#, python-format
+msgid "%(tag)s, som du ofte ser"
+msgstr "%(tag)s, som du ofte ser"
+
+msgid "Udvalgt til dig af SiloTrack ud fra det du ser og giver stjerner. Får et nyt udvalg hver time."
+msgstr "Udvalgt til dig af SiloTrack ud fra det du ser og giver stjerner. Får et nyt udvalg hver time."
+
+msgid "Lavet af SiloTrack ud fra Opdag. Skifter med Opdag hver time."
+msgstr "Lavet af SiloTrack ud fra Opdag. Skifter med Opdag hver time."
+
+msgid "Hyggelige film til fredag"
+msgstr "Hyggelige film til fredag"
+
+msgid "Et afsnit eller to"
+msgstr "Et afsnit eller to"
+
+msgid "Weekendmorgen for hele familien"
+msgstr "Weekendmorgen for hele familien"
+
+msgid "Sent oppe: noget der holder dig vågen"
+msgstr "Sent oppe: noget der holder dig vågen"
+
+msgid "Hot lige nu til dig"
+msgstr "Hot lige nu til dig"
+
+msgid "Atmosfærisk"
+msgstr "Atmosfærisk"
+
+msgid "Visuelt imponerende"
+msgstr "Visuelt imponerende"
+
+msgid "Satirisk"
+msgstr "Satirisk"
+
+msgid "Psykologisk"
+msgstr "Psykologisk"
+
+msgid "Bander og mafia"
+msgstr "Bander og mafia"
+
+msgid "Rumvæsner"
+msgstr "Rumvæsner"
+
+msgid "det atmosfæriske"
+msgstr "det atmosfæriske"
+
+msgid "det visuelt imponerende"
+msgstr "det visuelt imponerende"
+
+msgid "det psykologiske"
+msgstr "det psykologiske"
+
+msgid "bander og mafia"
+msgstr "bander og mafia"
+
+msgid "atmosfæriske gysere"
+msgstr "atmosfæriske gysere"
+
+msgid "atmosfærisk science fiction"
+msgstr "atmosfærisk science fiction"
+
+msgid "psykologiske dramaer"
+msgstr "psykologiske dramaer"
+
+msgid "satiriske komedier"
+msgstr "satiriske komedier"
+
+msgid "gangsterhistorier"
+msgstr "gangsterhistorier"
+
+msgid "visuelt imponerende science fiction"
+msgstr "visuelt imponerende science fiction"
+
+msgid "Hvad er du til?"
+msgstr "Hvad er du til?"
+
+msgid "Vælg de slags film og serier, du holder af. Det giver forslag fra første dag."
+msgstr "Vælg de slags film og serier, du holder af. Det giver forslag fra første dag."
+
+msgid "Vidste du, at Silo også har lydbøger og e-bøger?"
+msgstr "Vidste du, at Silo også har lydbøger og e-bøger?"
+
+msgid "Hej %(name)s. SiloBooks er SiloTracks app til lydbøger og e-bøger, og du logger ind med det samme login som i Silo."
+msgstr "Hej %(name)s. SiloBooks er SiloTracks app til lydbøger og e-bøger, og du logger ind med det samme login som i Silo."
+
+msgid "Lyt til lydbøger og læs e-bøger fra Silos bibliotek."
+msgstr "Lyt til lydbøger og læs e-bøger fra Silos bibliotek."
+
+msgid "Hent dem til telefonen, så de også virker uden net."
+msgstr "Hent dem til telefonen, så de også virker uden net."
+
+msgid "Skift mellem e-bog og lydbog samme sted i bogen."
+msgstr "Skift mellem e-bog og lydbog samme sted i bogen."
+
+msgid "Åbn SiloBooks"
+msgstr "Åbn SiloBooks"
+
+msgid "Lydbøger og e-bøger:"
+msgstr "Lydbøger og e-bøger:"
+
+msgid "har Silos lydbøger og e-bøger, også uden net. Du logger ind med det samme login."
+msgstr "har Silos lydbøger og e-bøger, også uden net. Du logger ind med det samme login."
+
+msgid "Silo har også lydbøger og e-bøger"
+msgstr "Silo har også lydbøger og e-bøger"
+
+msgid "SiloBooks har Silos lydbøger og e-bøger, også uden net, og du logger ind med det samme login."
+msgstr "SiloBooks har Silos lydbøger og e-bøger, også uden net, og du logger ind med det samme login."
+
+msgid "Åbn SiloBooks →"
+msgstr "Åbn SiloBooks →"
+
+msgid "Bogen bag"
+msgstr "Bogen bag"
+
+msgid "Lydbog og e-bog i SiloBooks"
+msgstr "Lydbog og e-bog i SiloBooks"
+
+msgid "Lydbog i SiloBooks"
+msgstr "Lydbog i SiloBooks"
+
+msgid "E-bog i SiloBooks"
+msgstr "E-bog i SiloBooks"
+
+msgid "Lyt bogen først"
+msgstr "Lyt bogen først"
+
+msgid "Læs bogen først"
+msgstr "Læs bogen først"
+
+msgid "Lyt eller læs"
+msgstr "Lyt eller læs"
+
+msgid "Læs i SiloBooks"
+msgstr "Læs i SiloBooks"
+
+msgid "Bøger i SiloBooks, valgt ud fra det, du ser."
+msgstr "Bøger i SiloBooks, valgt ud fra det, du ser."
+
+msgid "Dit år i bøger"
+msgstr "Dit år i bøger"
+
+#, python-format
+msgid "%(hours)s timers lytning"
+msgstr "%(hours)s timers lytning"
+
+#, python-format
+msgid "%(hours)s timers læsning"
+msgstr "%(hours)s timers læsning"
+
+msgid "Årets forfatter:"
+msgstr "Årets forfatter:"
+
+msgid "I SiloBooks"
+msgstr "I SiloBooks"
+
+msgid "Bøger: lyt og læs i SiloBooks"
+msgstr "Bøger: lyt og læs i SiloBooks"
+
+msgid "Lydbøger og e-bøger med samme Silo-login. Det, du lytter til og læser, kommer af sig selv med i SiloTrack, og forsiden får rækken \"Lyt eller læs\" med bøger valgt ud fra det, du ser. Film og serier, der bygger på en bog, får et link til bogen."
+msgstr "Lydbøger og e-bøger med samme Silo-login. Det, du lytter til og læser, kommer af sig selv med i SiloTrack, og forsiden får rækken \"Lyt eller læs\" med bøger valgt ud fra det, du ser. Film og serier, der bygger på en bog, får et link til bogen."
+
+msgid "Bøger med samme stemning i SiloBooks"
+msgstr "Bøger med samme stemning i SiloBooks"
+
+#, python-format
+msgid "%(count)s bog"
+msgid_plural "%(count)s bøger"
+msgstr[0] "%(count)s bog"
+msgstr[1] "%(count)s bøger"
+
+#, python-format
+msgid "%(count)s bog, du også så på skærmen"
+msgid_plural "%(count)s bøger, du også så på skærmen"
+msgstr[0] "%(count)s bog, du også så på skærmen"
+msgstr[1] "%(count)s bøger, du også så på skærmen"

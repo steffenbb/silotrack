@@ -11,9 +11,11 @@ import base64
 import functools
 import hashlib
 import hmac
+import ipaddress
 import json
 import logging
 import os
+import socket
 import struct
 import time
 from email.utils import parseaddr
@@ -39,6 +41,66 @@ KINDS = {
     "silo": "push_silo",
     "friends": "push_friends",
 }
+
+
+def _is_private_or_reserved_ip(ip):
+    """Return True if an IP address targets loopback, private, link-local, or reserved space."""
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+        ip = ip.ipv4_mapped
+    return (
+        ip.is_private
+        or ip.is_loopback
+        or ip.is_link_local
+        or ip.is_reserved
+        or ip.is_multicast
+        or ip.is_unspecified
+    )
+
+
+def is_valid_endpoint(endpoint):
+    """Validate a Web Push subscription endpoint against SSRF and invalid schemes."""
+    if not isinstance(endpoint, str) or not endpoint or len(endpoint) > 1000:
+        return False
+    parts = urlsplit(endpoint)
+    if parts.scheme != "https" or not parts.hostname:
+        return False
+    if parts.username or parts.password:
+        return False
+    if getattr(settings, "PUSH_ALLOW_PRIVATE", False):
+        return True
+
+    host = parts.hostname.rstrip(".").lower()
+    if (
+        not host
+        or host == "localhost"
+        or host.endswith((".localhost", ".local", ".internal"))
+    ):
+        return False
+
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        ip = None
+
+    if ip is not None:
+        return not _is_private_or_reserved_ip(ip)
+
+    if "." not in host:
+        return False
+
+    try:
+        infos = socket.getaddrinfo(host, parts.port or 443, type=socket.SOCK_STREAM)
+    except OSError:
+        return True
+
+    for _family, _socktype, _proto, _canonname, sockaddr in infos:
+        try:
+            resolved = ipaddress.ip_address(sockaddr[0])
+        except ValueError:
+            return False
+        if _is_private_or_reserved_ip(resolved):
+            return False
+    return True
 
 
 def _b64(data):
@@ -128,6 +190,11 @@ def encrypt(payload, p256dh, auth, *, salt=None, server_key=None):
 
 def send_one(subscription, message):
     """Send one message to one subscription; False if it should be retried later."""
+    if not is_valid_endpoint(subscription.endpoint):
+        logger.warning(
+            "Refusing push to unsafe endpoint for user %s", subscription.user_id
+        )
+        return False
     body = encrypt(
         json.dumps(message).encode(),
         subscription.p256dh,
@@ -145,6 +212,7 @@ def send_one(subscription, message):
                 "Urgency": "normal",
             },
             timeout=TIMEOUT,
+            allow_redirects=False,
         )
     except requests.RequestException as error:
         logger.info("Push to %s failed: %s", subscription.user_id, error)
@@ -174,7 +242,7 @@ def notify(user, kind, title, body, url="/"):
         return 0
     if not user.push_subscriptions.exists():
         return 0
-    from users import tasks  # noqa: PLC0415
+    from users import tasks
 
     tasks.send_push.delay(user.id, {"title": title, "body": body, "url": url})
     return 1

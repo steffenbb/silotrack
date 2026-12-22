@@ -15,32 +15,32 @@ app.autodiscover_tasks()
 
 
 @worker_ready.connect
-def _restart_interrupted(sender=None, **_kwargs):
+def _restart_interrupted(_sender=None, **_kwargs):
     """After a restart, start again the jobs it cut off (see integrations.interrupted)."""
-    from django.utils import timezone  # noqa: PLC0415
+    from django.utils import timezone
 
-    from integrations import interrupted  # noqa: PLC0415
+    from integrations import interrupted
 
     try:
         interrupted.after_restart(timezone.now())
-    except Exception:  # noqa: BLE001 - never keep the worker from starting
-        import logging  # noqa: PLC0415
+    except Exception:
+        import logging
 
         logging.getLogger(__name__).exception("Marking the jobs a restart cut off")
     try:
-        from integrations import silo_collections  # noqa: PLC0415
+        from integrations import silo_collections
 
         silo_collections.release_sync_locks()
-    except Exception:  # noqa: BLE001 - never keep the worker from starting
-        import logging  # noqa: PLC0415
+    except Exception:
+        import logging
 
         logging.getLogger(__name__).exception("Releasing the Silo sync locks")
     try:
-        from integrations import memory_guard  # noqa: PLC0415
+        from integrations import memory_guard
 
         memory_guard.release_all()  # the jobs that held them were cut off
-    except Exception:  # noqa: BLE001 - never keep the worker from starting
-        import logging  # noqa: PLC0415
+    except Exception:
+        import logging
 
         logging.getLogger(__name__).exception("Releasing the memory guard's slots")
     # A short wait, so the results of the jobs that were cut off are stored
@@ -52,6 +52,6 @@ def _restart_interrupted(sender=None, **_kwargs):
 @task_postrun.connect
 def _release_catalog(**_kwargs):
     """Give back the memory of the catalog file a job read (integrations.catalog_store)."""
-    from integrations import catalog_store  # noqa: PLC0415
+    from integrations import catalog_store
 
     catalog_store.release()

@@ -20,7 +20,7 @@ class _Fake(BaseHTTPRequestHandler):
     gateways = []  # the AI Gateway each call asked for ("" when none)
     refuse_gateway = False
 
-    def do_POST(self):  # noqa: N802
+    def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         _Fake.calls.append((self.path, self.headers["Authorization"], body))
         gateway = self.headers.get("cf-aig-gateway-id") or ""
@@ -33,13 +33,20 @@ class _Fake(BaseHTTPRequestHandler):
         if _Fake.limit is not None and len(_Fake.calls) > _Fake.limit:
             self.send_response(429)
             self.end_headers()
-            self.wfile.write(b'{"errors":[{"code":4006,"message":"you have used up your daily free allocation of 10,000 neurons"}]}')
+            self.wfile.write(
+                b'{"errors":[{"code":4006,"message":"you have used up your daily free allocation of 10,000 neurons"}]}'
+            )
             return
         data = []
         for text in body["text"]:
             rng = np.random.default_rng(abs(hash(text)) % 2**32)
             data.append(rng.normal(size=plot_build.FULL).tolist())
-        answer = json.dumps({"success": True, "result": {"shape": [len(data), plot_build.FULL], "data": data}})
+        answer = json.dumps(
+            {
+                "success": True,
+                "result": {"shape": [len(data), plot_build.FULL], "data": data},
+            }
+        )
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.end_headers()
@@ -73,12 +80,23 @@ class PlotBuildTests(SimpleTestCase):
         path = self.dir / "texts.ndjson"
         with path.open("w") as out:
             for i in range(count):
-                text = f"Title {i}. A plot about thing {i}" + (" again" if i in changed else "")
-                out.write(json.dumps({"c": f"movie:{i}", "h": str(hash(text)), "t": text}) + "\n")
+                text = f"Title {i}. A plot about thing {i}" + (
+                    " again" if i in changed else ""
+                )
+                out.write(
+                    json.dumps({"c": f"movie:{i}", "h": str(hash(text)), "t": text})
+                    + "\n"
+                )
         return str(path)
 
     def _run(self, texts):
-        return plot_build.run("@cf/baai/bge-m3", texts, str(self.dir / "work.duckdb"), str(self.dir / "plots.duckdb"), 60)
+        return plot_build.run(
+            "@cf/baai/bge-m3",
+            texts,
+            str(self.dir / "work.duckdb"),
+            str(self.dir / "plots.duckdb"),
+            60,
+        )
 
     def test_embeds_everything_and_publishes_short_vectors(self):
         result = self._run(self._texts(300))
@@ -90,7 +108,9 @@ class PlotBuildTests(SimpleTestCase):
         assert auth == "Bearer tok"
         assert len(body["text"]) == 10
         con = duckdb.connect(str(self.dir / "plots.duckdb"), read_only=True)
-        count, length = con.execute("SELECT count(*), max(len(v)) FROM plots").fetchone()
+        count, length = con.execute(
+            "SELECT count(*), max(len(v)) FROM plots"
+        ).fetchone()
         assert (count, length) == (300, plot_build.DIMS)
 
     def test_only_new_or_changed_titles_are_sent_again(self):
@@ -102,8 +122,15 @@ class PlotBuildTests(SimpleTestCase):
 
     def test_a_publish_that_broke_off_is_made_by_the_next_run(self):
         self._run(self._texts(300))
-        with mock.patch.object(plot_build, "_publish", side_effect=MemoryError("out of memory")), self.assertRaises(MemoryError):
-            self._run(self._texts(300, changed={1, 2}))  # the vectors are saved, the publish dies
+        with (
+            mock.patch.object(
+                plot_build, "_publish", side_effect=MemoryError("out of memory")
+            ),
+            self.assertRaises(MemoryError),
+        ):
+            self._run(
+                self._texts(300, changed={1, 2})
+            )  # the vectors are saved, the publish dies
         _Fake.calls = []
         result = self._run(self._texts(300, changed={1, 2}))
         assert result["embedded"] == 0
@@ -150,8 +177,12 @@ class PlotsHereTests(PlotBuildTests):
         fake_module = mock.Mock(Encoder=_FakeEncoder)
         with mock.patch.dict("sys.modules", {"local_embed": fake_module}):
             second = plot_build.run(
-                "@cf/baai/bge-m3", self._texts(60), str(self.dir / "work.duckdb"),
-                str(self.dir / "plots.duckdb"), 60, local=str(self.dir),
+                "@cf/baai/bge-m3",
+                self._texts(60),
+                str(self.dir / "work.duckdb"),
+                str(self.dir / "plots.duckdb"),
+                60,
+                local=str(self.dir),
             )
         assert len(_Fake.calls) == asked  # nothing went to Cloudflare
         assert second["here"] is True

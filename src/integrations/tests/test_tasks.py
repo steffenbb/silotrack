@@ -14,7 +14,7 @@ class ImportMediaLanguageTests(TestCase):
         """Create a user with Italian as the saved language."""
         self.user = get_user_model().objects.create_user(
             username="test",
-            password="12345",  # noqa: S106
+            password="12345",
             language="it-it",
         )
 

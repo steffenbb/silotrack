@@ -24,7 +24,6 @@ TYPES = {
     "new_episodes": _("Nye afsnit"),
     "episode_available": _("Nyt afsnit"),
     "new_season": _("Ny sæson"),
-    "request_available": _("Dit ønske er klar"),
     "request_approved": _("Dit ønske er godkendt"),
     "request_declined": _("Dit ønske blev afvist"),
     "request_failed": _("Dit ønske kunne ikke hentes"),
@@ -45,7 +44,7 @@ def cached_unread_count(user):
 
 def badge_html(count):
     """The unread count beside the sidebar's Beskeder link, or "" for none."""
-    from django.utils.html import format_html  # noqa: PLC0415
+    from django.utils.html import format_html
 
     if not count:
         return ""
@@ -189,7 +188,7 @@ def push_new(user):
     The first check only remembers where it got to, so turning push on does
     not send a pile of old notifications. Returns how many were pushed.
     """
-    from users import push  # noqa: PLC0415
+    from users import push
 
     client = silo.client_for(user)
     if client is None:

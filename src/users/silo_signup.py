@@ -72,7 +72,13 @@ class SiloSignupForm(forms.Form):
 
 
 def _too_many_attempts(request):
-    address = request.META.get("REMOTE_ADDR", "unknown")
+    from django.conf import settings
+
+    address = (
+        request.META.get("HTTP_X_REAL_IP")
+        if getattr(settings, "IS_PROD", False)
+        else None
+    ) or request.META.get("REMOTE_ADDR", "unknown")
     key = f"silo-signup-attempts-{address}"
     attempts = cache.get_or_set(key, 0, timeout=60 * 60)
     if attempts >= ATTEMPTS_PER_HOUR:

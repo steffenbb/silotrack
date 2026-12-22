@@ -3,7 +3,6 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.test import TestCase
 from django.utils import timezone
 
 from app import upcoming
@@ -17,11 +16,13 @@ class UpcomingCacheTests(DanishTestCase):
     def setUp(self):
         """Create a user and clear the cache."""
         cache.clear()
-        self.user = get_user_model().objects.create_user(username="u", password="x")  # noqa: S106
+        self.user = get_user_model().objects.create_user(username="u", password="x")
 
     def card(self):
         """One card airing tomorrow."""
-        return [{"title": "Serie", "when": timezone.now() + timedelta(days=1), "day": ""}]
+        return [
+            {"title": "Serie", "when": timezone.now() + timedelta(days=1), "day": ""}
+        ]
 
     def test_cached_until_a_series_changes(self):
         """A second visit reads the cache; following a series clears it."""
@@ -38,6 +39,8 @@ class UpcomingCacheTests(DanishTestCase):
                 title="Ny serie",
                 image="http://example.com/tv.jpg",
             )
-            TV.objects.create(item=item, user=self.user, status=Status.IN_PROGRESS.value)
+            TV.objects.create(
+                item=item, user=self.user, status=Status.IN_PROGRESS.value
+            )
             upcoming.upcoming(self.user)
             self.assertEqual(build.call_count, 2)

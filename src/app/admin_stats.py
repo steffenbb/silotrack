@@ -1,10 +1,10 @@
 """A read-only statistics page in the admin: watching across all users."""
 
 import ast
-from concurrent.futures import ThreadPoolExecutor
 import logging
 import os
 from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -172,7 +172,9 @@ def statistics_view(request):
             key=lambda row: (-row["recent"], -(row["movies"] + row["episodes"])),
         ),
         "idle": [
-            row for row in users if not (row["movies"] or row["episodes"] or row["anime"])
+            row
+            for row in users
+            if not (row["movies"] or row["episodes"] or row["anime"])
         ],
         "top_movies": _top_movies(),
         "top_shows": _top_shows(),
@@ -207,7 +209,7 @@ def _bridge_status():
 def _now_playing_quietly(user):
     try:
         return silo_now_playing.now_playing(user)
-    except Exception:  # noqa: BLE001 - one user must not break the page
+    except Exception:
         logger.exception("Now playing failed for %s", user.username)
         return None
     finally:
@@ -216,7 +218,9 @@ def _now_playing_quietly(user):
 
 def now_watching_view(request):
     """Show what every connected user is watching now, with their sync health."""
-    users = list(get_user_model().objects.exclude(silo_profile_id="").order_by("username"))
+    users = list(
+        get_user_model().objects.exclude(silo_profile_id="").order_by("username")
+    )
     # Each user is a Silo call; ask for everyone (and the bridge) at once
     with ThreadPoolExecutor(max_workers=NOW_PLAYING_THREADS) as pool:
         bridge_future = pool.submit(_bridge_status)
@@ -279,7 +283,7 @@ NOW_PLAYING_THREADS = 8
 
 def _worker_jobs():
     """Ask the worker what runs and waits now; None if it does not answer."""
-    from config.celery import app as celery_app  # noqa: PLC0415
+    from config.celery import app as celery_app
 
     try:
         # Replies stop the wait once every known worker answered, so the
@@ -355,7 +359,7 @@ def _memory():
 
 def _last_imports(usernames):
     """The latest Silo import per user id: when and whether it worked."""
-    from django_celery_results.models import TaskResult  # noqa: PLC0415
+    from django_celery_results.models import TaskResult
 
     latest = {}
     for result in TaskResult.objects.filter(
@@ -373,7 +377,7 @@ def _last_imports(usernames):
 
 def _silo_keys(connected, usernames):
     """One row per connected user: key check, last sync and last import."""
-    from integrations import silo_health  # noqa: PLC0415
+    from integrations import silo_health
 
     users = list(connected)
     states = silo_health.key_states(users)
@@ -391,7 +395,9 @@ def _silo_keys(connected, usernames):
             },
         )
     order = {True: 0, False: 1}
-    rows.sort(key=lambda r: (order[r["key_bad"]], order[r["key_limited"]], r["user"].username))
+    rows.sort(
+        key=lambda r: (order[r["key_bad"]], order[r["key_limited"]], r["user"].username)
+    )
     return rows
 
 
@@ -411,16 +417,26 @@ def _processes(sample=0.5):
     CPU is percent of one core over a short sample, read from /proc (Linux
     only; [] elsewhere).
     """
-    import time  # noqa: PLC0415
-    from pathlib import Path  # noqa: PLC0415
+    import time
+    from pathlib import Path
 
     def ticks():
         found = {}
         for folder in Path("/proc").glob("[0-9]*"):
             try:
                 stat = (folder / "stat").read_text().rsplit(") ", 1)[1].split()
-                cmd = (folder / "cmdline").read_bytes().replace(b"\0", b" ").decode(errors="replace").strip()
-                found[int(folder.name)] = (int(stat[11]) + int(stat[12]), int(stat[21]) * 4096, cmd)
+                cmd = (
+                    (folder / "cmdline")
+                    .read_bytes()
+                    .replace(b"\0", b" ")
+                    .decode(errors="replace")
+                    .strip()
+                )
+                found[int(folder.name)] = (
+                    int(stat[11]) + int(stat[12]),
+                    int(stat[21]) * 4096,
+                    cmd,
+                )
             except (OSError, IndexError, ValueError):
                 continue
         return found
@@ -434,12 +450,14 @@ def _processes(sample=0.5):
     rows = []
     for pid, (used, rss, cmd) in after.items():
         start = before.get(pid, (used, 0, ""))[0]
-        rows.append({
-            "pid": pid,
-            "name": (cmd or "?")[:140],
-            "cpu": round((used - start) / hz / sample * 100),
-            "mb": round(rss / 1e6),
-        })
+        rows.append(
+            {
+                "pid": pid,
+                "name": (cmd or "?")[:140],
+                "cpu": round((used - start) / hz / sample * 100),
+                "mb": round(rss / 1e6),
+            }
+        )
     rows.sort(key=lambda row: (row["cpu"], row["mb"]), reverse=True)
     return rows[:15]
 
@@ -463,30 +481,59 @@ def _pressure():
     # The whole machine's CPU time (jiffies): user nice system idle iowait irq softirq steal
     found.append(("host cpu", (read("/proc/stat") or "").split("\n", 1)[0]))
     found.append(("cpus", str(os.cpu_count())))
-    for name in ("cpu.max", "memory.max", "memory.current", "memory.swap.current", "memory.high"):
+    for name in (
+        "cpu.max",
+        "memory.max",
+        "memory.current",
+        "memory.swap.current",
+        "memory.high",
+    ):
         found.append((name, read(f"/sys/fs/cgroup/{name}")))
     stat = read("/sys/fs/cgroup/cpu.stat") or ""
     found.append(("cpu.stat", " ".join(stat.split()[:12])))
-    mem = dict(line.split() for line in (read("/sys/fs/cgroup/memory.stat") or "").splitlines() if " " in line)
-    found.append((
-        "memory.stat MB",
-        " ".join(f"{k}={int(mem[k]) // 1_000_000}" for k in ("anon", "file", "file_mapped", "shmem") if k in mem)
-        + " " + " ".join(f"{k}={mem[k]}" for k in ("pgmajfault", "workingset_refault_file") if k in mem),
-    ))
+    mem = dict(
+        line.split()
+        for line in (read("/sys/fs/cgroup/memory.stat") or "").splitlines()
+        if " " in line
+    )
+    found.append(
+        (
+            "memory.stat MB",
+            " ".join(
+                f"{k}={int(mem[k]) // 1_000_000}"
+                for k in ("anon", "file", "file_mapped", "shmem")
+                if k in mem
+            )
+            + " "
+            + " ".join(
+                f"{k}={mem[k]}"
+                for k in ("pgmajfault", "workingset_refault_file")
+                if k in mem
+            ),
+        )
+    )
     try:
-        from integrations import catalog_store  # noqa: PLC0415
+        from integrations import catalog_store
 
-        folder = catalog_store._folder()  # noqa: SLF001
-        sizes = [(p.name, p.stat().st_size // 1_000_000) for p in folder.iterdir() if p.is_file()]
-        found.append(("catalog files MB", " ".join(f"{n}={mb}" for n, mb in sorted(sizes))))
+        folder = catalog_store._folder()
+        sizes = [
+            (p.name, p.stat().st_size // 1_000_000)
+            for p in folder.iterdir()
+            if p.is_file()
+        ]
+        found.append(
+            ("catalog files MB", " ".join(f"{n}={mb}" for n, mb in sorted(sizes)))
+        )
         spill = sum(p.stat().st_size for p in folder.rglob("*.tmp")) // 1_000_000
         found.append(("spill MB", str(spill)))
-        found.append((
-            "catalog sizing",
-            f"server {catalog_store.server_mb()} MB · memory {catalog_store.MEMORY_MB} MB · "
-            f"{catalog_store.QUERY_SLOTS} slots · {catalog_store.USER_TABLES} users · "
-            f"build {catalog_store.BUILD_MB} MB / {catalog_store.BUILD_THREADS} threads",
-        ))
+        found.append(
+            (
+                "catalog sizing",
+                f"server {catalog_store.server_mb()} MB · memory {catalog_store.MEMORY_MB} MB · "
+                f"{catalog_store.QUERY_SLOTS} slots · {catalog_store.USER_TABLES} users · "
+                f"build {catalog_store.BUILD_MB} MB / {catalog_store.BUILD_THREADS} threads",
+            )
+        )
     except Exception as error:  # noqa: BLE001
         found.append(("catalog files", repr(error)))
     return [(name, value) for name, value in found if value]
@@ -497,14 +544,14 @@ def _threads():
 
     Shows what slow pages are waiting on (a lock, a query, another service).
     """
-    import sys  # noqa: PLC0415
-    import threading  # noqa: PLC0415
-    import traceback  # noqa: PLC0415
+    import sys
+    import threading
+    import traceback
 
     names = {thread.ident: thread.name for thread in threading.enumerate()}
     me = threading.get_ident()
     found = []
-    for ident, frame in sys._current_frames().items():  # noqa: SLF001
+    for ident, frame in sys._current_frames().items():
         if ident == me:
             continue
         stack = [
@@ -519,8 +566,8 @@ def _threads():
 
 def _books_state():
     """SiloBooks: its own health answer, and what the bridge holds here."""
-    from app.models import Adaptation, BookAuthor, BookLink, BookReader  # noqa: PLC0415
-    from integrations import book_home  # noqa: PLC0415
+    from app.models import Adaptation, BookAuthor, BookLink, BookReader
+    from integrations import book_home
 
     week = timezone.now() - timedelta(days=7)
     return {
@@ -530,16 +577,16 @@ def _books_state():
         "readers_week": BookReader.objects.filter(last_seen__gte=week).count(),
         "links": BookLink.objects.count(),
         "adaptations": Adaptation.objects.count(),
-        "adaptations_shown": Adaptation.objects.filter(confidence__gte=0.8).count(),  # noqa: PLR2004
+        "adaptations_shown": Adaptation.objects.filter(confidence__gte=0.8).count(),
         "authors": BookAuthor.objects.count(),
     }
 
 
 def health_view(request):
     """Show background jobs, bridge, memory and users needing attention."""
-    from django_celery_results.models import TaskResult  # noqa: PLC0415
+    from django_celery_results.models import TaskResult
 
-    from integrations import silo_health, tasks  # noqa: PLC0415
+    from integrations import silo_health, tasks
 
     if request.method == "POST" and request.POST.get("action") == "check_keys":
         tasks.silo_check_keys.delay()
@@ -550,7 +597,9 @@ def health_view(request):
         return redirect("admin:silotrack_health")
     if request.method == "POST" and request.POST.get("action") == "evaluate_taste":
         tasks.taste_model_evaluate.delay()
-        messages.success(request, _("Checking the suggestions now. Reload the page in a minute."))
+        messages.success(
+            request, _("Checking the suggestions now. Reload the page in a minute.")
+        )
         return redirect("admin:silotrack_health")
 
     user_model = get_user_model()
@@ -637,7 +686,7 @@ def health_view(request):
         "backup": silo_health.last_backup(),
         "stale_minutes": int(STALE_SYNC.total_seconds() // 60),
     }
-    from app import timing  # noqa: PLC0415
+    from app import timing
 
     context["books"] = _books_state()
     context["taste"] = _taste_stats()
@@ -648,12 +697,13 @@ def health_view(request):
 
 def _taste_stats():
     """The taste model's size, its last check and how "Til dig" rows do."""
-    from django.db.models import Sum  # noqa: PLC0415
+    from django.db.models import Sum
 
-    from app import taste_model  # noqa: PLC0415
-    from users.models import SiloCollection  # noqa: PLC0415
-
-    from users.models import SiloTitle  # noqa: PLC0415
+    from app import taste_model
+    from users.models import (
+        SiloCollection,
+        SiloTitle,
+    )
 
     built = taste_model.info() or {}
     titles = cache.get("admin-catalog-counts")
@@ -664,15 +714,19 @@ def _taste_stats():
             posters=Count("content_id", filter=~Q(image="")),
             links_missing=Count("content_id", filter=Q(links_at__isnull=True)),
             trakt_read=Count("content_id", filter=Q(trakt_at__isnull=False)),
-            trakt_found=Count("content_id", filter=Q(trakt_votes__gt=0) | ~Q(cowatch=[])),
+            trakt_found=Count(
+                "content_id", filter=Q(trakt_votes__gt=0) | ~Q(cowatch=[])
+            ),
         )
         cache.set("admin-catalog-counts", titles, 60)
-    rows = SiloCollection.objects.filter(kind__in=("foryou", "foryou-movie", "foryou-tv")).exclude(silo_id="")
+    rows = SiloCollection.objects.filter(
+        kind__in=("foryou", "foryou-movie", "foryou-tv")
+    ).exclude(silo_id="")
     # First-screen showings while the user watches, fading (SiloCollection.shown_recent)
     totals = rows.aggregate(shown=Sum("shown_recent"), started=Sum("started_recent"))
     shown = round(totals["shown"] or 0)
     started = round(totals["started"] or 0)
-    from integrations import movielens  # noqa: PLC0415
+    from integrations import movielens
 
     return {
         "titles": built.get("titles", 0),
@@ -701,12 +755,18 @@ def _row_kinds():
     Fading first-screen counts (SiloCollection.shown_recent) summed over
     users; a library page's row counts with its start screen kind.
     """
-    from integrations import silo_collections  # noqa: PLC0415
-    from users.models import SiloCollection  # noqa: PLC0415
+    from integrations import silo_collections
+    from users.models import SiloCollection
 
     totals = defaultdict(lambda: [0.0, 0.0])
-    for kind, shown, started in SiloCollection.objects.exclude(silo_id="").filter(shown_recent__gt=0).values_list(
-        "kind", "shown_recent", "started_recent",
+    for kind, shown, started in (
+        SiloCollection.objects.exclude(silo_id="")
+        .filter(shown_recent__gt=0)
+        .values_list(
+            "kind",
+            "shown_recent",
+            "started_recent",
+        )
     ):
         base = kind.rpartition(".")[2]
         base = "foryou" if base.startswith("foryou") else base
@@ -715,7 +775,12 @@ def _row_kinds():
         totals[base][0] += shown
         totals[base][1] += started
     found = [
-        {"kind": kind, "shown": round(shown), "started": round(started, 1), "share": round(100 * started / shown, 1)}
+        {
+            "kind": kind,
+            "shown": round(shown),
+            "started": round(started, 1),
+            "share": round(100 * started / shown, 1),
+        }
         for kind, (shown, started) in totals.items()
         if shown >= 1
     ]
@@ -724,7 +789,7 @@ def _row_kinds():
 
 def _ai_state():
     """Cloudflare Workers AI today, and the tags made with it."""
-    from integrations import tags, workers_ai  # noqa: PLC0415
+    from integrations import tags, workers_ai
 
     try:
         return {
@@ -735,18 +800,51 @@ def _ai_state():
             "tag_known": tags.known_progress(),
             "languages": overview_languages(),
         }
-    except Exception:  # noqa: BLE001 - the page shows the rest
+    except Exception:
         logger.debug("Workers AI state", exc_info=True)
         return {}
 
 
-DANISH_WORDS = ["og", "det", "den", "til", "på", "med", "af", "som", "har", "hun", "hans", "efter", "sin", "sit", "ikke", "der", "er"]
-ENGLISH_WORDS = ["the", "and", "of", "is", "his", "with", "who", "when", "their", "from", "that", "this", "she", "he"]
+DANISH_WORDS = [
+    "og",
+    "det",
+    "den",
+    "til",
+    "på",
+    "med",
+    "af",
+    "som",
+    "har",
+    "hun",
+    "hans",
+    "efter",
+    "sin",
+    "sit",
+    "ikke",
+    "der",
+    "er",
+]
+ENGLISH_WORDS = [
+    "the",
+    "and",
+    "of",
+    "is",
+    "his",
+    "with",
+    "who",
+    "when",
+    "their",
+    "from",
+    "that",
+    "this",
+    "she",
+    "he",
+]
 
 
 def overview_languages():
     """How many plot texts read as Danish or English (by their small words); cached for an hour."""
-    from integrations import catalog_store  # noqa: PLC0415
+    from integrations import catalog_store
 
     found = cache.get("overview-languages")
     if found is not None:
@@ -774,18 +872,29 @@ def overview_languages():
     found = {"all": [0, 0, 0], "popular": [0, 0, 0]}
     for popular, da, en, total in rows:
         for key in ("all", "popular") if popular else ("all",):
-            found[key] = [a + b for a, b in zip(found[key], (da, en, total), strict=True)]
+            found[key] = [
+                a + b for a, b in zip(found[key], (da, en, total), strict=True)
+            ]
     found = {
-        key: {"danish": da, "english": en, "total": total, "english_share": round(100 * en / total) if total else 0}
+        key: {
+            "danish": da,
+            "english": en,
+            "total": total,
+            "english_share": round(100 * en / total) if total else 0,
+        }
         for key, (da, en, total) in found.items()
     }
-    from users.models import SiloTitle  # noqa: PLC0415
+    from users.models import SiloTitle
 
     found["danish"] = {
         "asked": SiloTitle.objects.filter(translated_at__isnull=False).count(),
         "plots": SiloTitle.objects.exclude(overview_da="").count(),
-        "ai_plots": SiloTitle.objects.filter(overview_da="").exclude(overview_ai="").count(),
-        "titles": SiloTitle.objects.filter(original_language="da").exclude(title_da="").count(),
+        "ai_plots": SiloTitle.objects.filter(overview_da="")
+        .exclude(overview_ai="")
+        .count(),
+        "titles": SiloTitle.objects.filter(original_language="da")
+        .exclude(title_da="")
+        .count(),
     }
     cache.set("overview-languages", found, 60 * 60)
     return found
@@ -793,7 +902,7 @@ def overview_languages():
 
 def _plots_status():
     """What the plot vectors' background run last reported ({} before the first)."""
-    from integrations import plots  # noqa: PLC0415
+    from integrations import plots
 
     try:
         found = {**plots.status(), "progress": plots.progress()}
@@ -821,7 +930,7 @@ USER_ACTIONS = (
 
 def _welcomed_ids():
     """Ids of users with a welcome mail that did not fail."""
-    from users.models import MailMessage  # noqa: PLC0415
+    from users.models import MailMessage
 
     rows = (
         MailMessage.objects.filter(kind=MailMessage.Kind.WELCOME)
@@ -848,7 +957,7 @@ def users_view(request):
             return redirect(back)
         return redirect("admin:silotrack_users")
 
-    from integrations import silo_health  # noqa: PLC0415
+    from integrations import silo_health
 
     users = list(
         user_model.objects.annotate(unmatched=Count("silo_unmatched")).order_by(
@@ -904,7 +1013,7 @@ def users_view(request):
 
 def _apply_user_action(user, action):
     """Carry out one action on a user and return the message to show."""
-    from integrations import tasks  # noqa: PLC0415
+    from integrations import tasks
 
     if action == "deactivate":
         user.is_active = False
@@ -933,7 +1042,7 @@ def _apply_user_action(user, action):
         )
         return _("%(user)s is no longer connected to Silo.") % {"user": user.username}
     if action == "check_silo":
-        from integrations import silo, silo_sync  # noqa: PLC0415
+        from integrations import silo, silo_sync
 
         try:
             probe = silo_sync.history_probe(user)
@@ -942,8 +1051,10 @@ def _apply_user_action(user, action):
                 "user": user.username,
                 "error": error,
             }
+
         def shown(n):
             return f"{n}+" if n >= probe["limit"] else str(n)
+
         sources = ", ".join(f"{k}: {v}" for k, v in probe["sources"].items()) or "—"
         return _(
             "Silo for %(user)s: %(completed)s finished titles, %(in_progress)s in "
@@ -959,7 +1070,7 @@ def _apply_user_action(user, action):
         }
     if action == "reset_silo":
         # Imported here: users.silo_onboarding imports integration tasks
-        from users import silo_onboarding  # noqa: PLC0415
+        from users import silo_onboarding
 
         try:
             report = silo_onboarding.reset_user(user)
@@ -981,7 +1092,7 @@ def _apply_user_action(user, action):
 
 def database_view(request):
     """Mere › Database: Django's own table pages, for advanced changes."""
-    from app import admin_tidy  # noqa: PLC0415
+    from app import admin_tidy
 
     context = {
         **admin.site.each_context(request),
@@ -996,11 +1107,11 @@ LINK_EXPIRY_WARNING = timedelta(days=2)
 
 def dashboard_context(request):  # noqa: ARG001
     """What the front page shows: a few numbers and what needs attention."""
-    from django.urls import reverse  # noqa: PLC0415
-    from django_celery_results.models import TaskResult  # noqa: PLC0415
+    from django.urls import reverse
+    from django_celery_results.models import TaskResult
 
-    from integrations import silo_health  # noqa: PLC0415
-    from users.models import SiloManagerLogin, SiloOnboarding  # noqa: PLC0415
+    from integrations import silo_health
+    from users.models import SiloManagerLogin, SiloOnboarding
 
     now = timezone.now()
     users = get_user_model().objects.filter(is_active=True)
@@ -1015,7 +1126,9 @@ def dashboard_context(request):  # noqa: ARG001
     attention = []
 
     def flag(text, url_name, level="warn"):
-        attention.append({"text": text, "url": reverse(f"admin:{url_name}"), "level": level})
+        attention.append(
+            {"text": text, "url": reverse(f"admin:{url_name}"), "level": level}
+        )
 
     manager = SiloManagerLogin.current()
     if manager is None:
@@ -1043,10 +1156,14 @@ def dashboard_context(request):  # noqa: ARG001
         flag("Ingen backup registreret endnu.", "silotrack_health")
     elif backup["stale"]:
         flag("Ingen backup i over 36 timer.", "silotrack_health", "bad")
-    failed = TaskResult.objects.filter(
-        status="FAILURE",
-        date_done__gte=now - timedelta(hours=FAILED_TASK_HOURS),
-    ).exclude(result__contains=interrupted.MARK).count()
+    failed = (
+        TaskResult.objects.filter(
+            status="FAILURE",
+            date_done__gte=now - timedelta(hours=FAILED_TASK_HOURS),
+        )
+        .exclude(result__contains=interrupted.MARK)
+        .count()
+    )
     if failed:
         flag(f"{failed} baggrundsjob fejlede det seneste døgn.", "silotrack_health")
     expiring = links.filter(
@@ -1061,10 +1178,26 @@ def dashboard_context(request):  # noqa: ARG001
 
     return {
         "numbers": [
-            {"label": "Aktive brugere", "value": users.count(), "url": reverse("admin:silotrack_users")},
-            {"label": "Forbundet til Silo", "value": len(connected), "url": reverse("admin:silotrack_users")},
-            {"label": "Set i dag", "value": watched_today, "url": reverse("admin:silotrack_statistics")},
-            {"label": "Aktive velkomstlinks", "value": links.count(), "url": reverse("admin:silotrack_links")},
+            {
+                "label": "Aktive brugere",
+                "value": users.count(),
+                "url": reverse("admin:silotrack_users"),
+            },
+            {
+                "label": "Forbundet til Silo",
+                "value": len(connected),
+                "url": reverse("admin:silotrack_users"),
+            },
+            {
+                "label": "Set i dag",
+                "value": watched_today,
+                "url": reverse("admin:silotrack_statistics"),
+            },
+            {
+                "label": "Aktive velkomstlinks",
+                "value": links.count(),
+                "url": reverse("admin:silotrack_links"),
+            },
         ],
         "attention": attention,
     }

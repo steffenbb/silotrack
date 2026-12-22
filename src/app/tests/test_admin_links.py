@@ -13,7 +13,7 @@ class WelcomeLinksPageTests(TestCase):
 
     def setUp(self):
         users = get_user_model().objects
-        self.client.force_login(users.create_superuser("boss", password="x"))  # noqa: S106
+        self.client.force_login(users.create_superuser("boss", password="x"))
         now = timezone.now()
         for name, opened, logged_in, active in (
             ("expired", None, None, False),
@@ -21,7 +21,7 @@ class WelcomeLinksPageTests(TestCase):
             ("fresh", None, None, True),
             ("opener", now, None, True),
         ):
-            user = users.create_user(name, password="x", last_login=logged_in)  # noqa: S106
+            user = users.create_user(name, password="x", last_login=logged_in)
             SiloOnboarding.objects.create(
                 token=name,
                 user=user,
@@ -32,7 +32,10 @@ class WelcomeLinksPageTests(TestCase):
 
     def test_links_that_need_a_nudge_come_first(self):
         page = self.client.get("/admin/brugere/velkomstlinks/").content.decode()
-        order = [page.index(f">{name}</a>") for name in ("fresh", "opener", "signedin", "expired")]
+        order = [
+            page.index(f">{name}</a>")
+            for name in ("fresh", "opener", "signedin", "expired")
+        ]
         self.assertEqual(order, sorted(order))
         self.assertIn('data-tags="new active"', page)
         self.assertIn('data-tags="old"', page)

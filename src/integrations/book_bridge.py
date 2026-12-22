@@ -244,7 +244,7 @@ def apply_progress(user, match, fraction, *, finished):
 @login_not_required
 @csrf_exempt
 @require_POST
-def book_progress(request):  # noqa: PLR0911
+def book_progress(request):
     """Record audiobook progress sent by SiloBooks."""
     if not _authorized(request):
         return HttpResponse(status=401)

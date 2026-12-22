@@ -13,10 +13,34 @@ from app.models import TV, Episode, Movie, Status
 
 # (kind, thresholds, text) - text gets the number
 MILESTONES = [
-    ("films", (10, 25, 50, 100, 250, 500, 1000), "🎬", gettext_noop("{n} film"), gettext_noop("Du har nu set {n} film. Godt gået!")),
-    ("episodes", (100, 250, 500, 1000, 2500, 5000, 10000), "📺", gettext_noop("{n} afsnit"), gettext_noop("Du har set {n} afsnit i alt.")),
-    ("series", (5, 10, 25, 50, 100), "🏁", gettext_noop("{n} serier færdige"), gettext_noop("Du har set {n} serier helt til ende.")),
-    ("streak", (7, 14, 30, 60, 100), "🔥", gettext_noop("{n} dage i træk"), gettext_noop("Du har set noget {n} dage i træk.")),
+    (
+        "films",
+        (10, 25, 50, 100, 250, 500, 1000),
+        "🎬",
+        gettext_noop("{n} film"),
+        gettext_noop("Du har nu set {n} film. Godt gået!"),
+    ),
+    (
+        "episodes",
+        (100, 250, 500, 1000, 2500, 5000, 10000),
+        "📺",
+        gettext_noop("{n} afsnit"),
+        gettext_noop("Du har set {n} afsnit i alt."),
+    ),
+    (
+        "series",
+        (5, 10, 25, 50, 100),
+        "🏁",
+        gettext_noop("{n} serier færdige"),
+        gettext_noop("Du har set {n} serier helt til ende."),
+    ),
+    (
+        "streak",
+        (7, 14, 30, 60, 100),
+        "🔥",
+        gettext_noop("{n} dage i træk"),
+        gettext_noop("Du har set noget {n} dage i træk."),
+    ),
 ]
 STREAK_LOOKBACK_DAYS = 120
 STALLED_AFTER = timedelta(days=90)
@@ -35,7 +59,9 @@ def _streak(user):
     since = timezone.now() - timedelta(days=STREAK_LOOKBACK_DAYS)
     days = {
         timezone.localtime(when).date()
-        for when in Movie.objects.filter(user=user, end_date__gte=since).values_list("end_date", flat=True)
+        for when in Movie.objects.filter(user=user, end_date__gte=since).values_list(
+            "end_date", flat=True
+        )
     }
     days |= {
         timezone.localtime(when).date()
@@ -76,7 +102,9 @@ def reached(user, counts=None):
             if counts[kind] < number:
                 break
             # A new streak can be celebrated again: its start date is in the key
-            key = f"{kind}-{number}" + (f"-{streak_start.isoformat()}" if kind == "streak" else "")
+            key = f"{kind}-{number}" + (
+                f"-{streak_start.isoformat()}" if kind == "streak" else ""
+            )
             found.append(
                 {
                     "key": key,
@@ -126,7 +154,9 @@ def dismiss_milestones(user):
     keys = set(user.milestones_seen or []) | {entry["key"] for entry in reached(user)}
     user.milestones_seen = sorted(keys)
     user.save(update_fields=["milestones_seen"])
-    cache.delete_many([_milestone_key(user, code) for code, _name in settings.LANGUAGES])
+    cache.delete_many(
+        [_milestone_key(user, code) for code, _name in settings.LANGUAGES]
+    )
 
 
 def stalled(user):
@@ -134,7 +164,9 @@ def stalled(user):
     now = timezone.now()
     snoozed = user.stalled_snoozed or {}
     series = list(
-        TV.objects.filter(user=user, status=Status.IN_PROGRESS.value).select_related("item"),
+        TV.objects.filter(user=user, status=Status.IN_PROGRESS.value).select_related(
+            "item"
+        ),
     )
     if not series:
         return []
@@ -162,7 +194,9 @@ def snooze(user, tv_id):
     snoozed = dict(user.stalled_snoozed or {})
     today = timezone.localdate()
     # Forget snoozes that have run out
-    snoozed = {key: until for key, until in snoozed.items() if until > today.isoformat()}
+    snoozed = {
+        key: until for key, until in snoozed.items() if until > today.isoformat()
+    }
     snoozed[str(tv_id)] = (today + SNOOZE).isoformat()
     user.stalled_snoozed = snoozed
     user.save(update_fields=["stalled_snoozed"])

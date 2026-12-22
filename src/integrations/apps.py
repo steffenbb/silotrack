@@ -13,4 +13,4 @@ class IntegrationsConfig(AppConfig):
         silo_lists: scores and the watchlist; silo_collections: lists shown
         in Silo.
         """
-        from integrations import silo_collections, silo_lists  # noqa: F401, PLC0415
+        from integrations import silo_collections, silo_lists  # noqa: F401

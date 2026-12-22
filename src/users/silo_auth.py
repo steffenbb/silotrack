@@ -60,13 +60,13 @@ class SiloPasswordBackend(ModelBackend):
 def _repair_key(user, session):
     """Replace the user's Silo key if it no longer works or lacks scopes."""
     # Imported here: users.silo_onboarding imports the user model
-    from users import silo_onboarding  # noqa: PLC0415
+    from users import silo_onboarding
 
     silo_onboarding.ensure_key(user, session)
 
 
 def _remember(user, password):
     """Keep the Silo password for admin changes to the user's Silo setup."""
-    from users import silo_onboarding  # noqa: PLC0415
+    from users import silo_onboarding
 
     silo_onboarding.remember_password(user, password)

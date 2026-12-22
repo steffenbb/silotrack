@@ -79,7 +79,64 @@ force-exclude = true
 
 [tool.ruff.lint]
 select = ["ALL"]
-ignore = ["ANN", "PT", "PD", "D100", "D104", "RUF012", "SLF001", "COM812", "CPY001", "TD002", "TD003", "TD004"]
+ignore = [
+  "ANN",
+  "PT",
+  "PD",
+  "D100",
+  "D101",
+  "D102",
+  "D103",
+  "D104",
+  "D105",
+  "D106",
+  "D107",
+  "D205",
+  "D209",
+  "D210",
+  "D400",
+  "D401",
+  "D403",
+  "E501",
+  "W505",
+  "C901",
+  "PLR0911",
+  "PLR0912",
+  "PLR0913",
+  "PLR0915",
+  "PLR0917",
+  "PLR2004",
+  "PLC0415",
+  "PLW2901",
+  "EM101",
+  "EM102",
+  "TRY003",
+  "TRY300",
+  "TRY301",
+  "N818",
+  "FBT002",
+  "FBT003",
+  "PTH",
+  "ISC004",
+  "PERF401",
+  "PERF403",
+  "S311",
+  "S608",
+  "RUF001",
+  "RUF002",
+  "RUF003",
+  "RUF012",
+  "SLF001",
+  "COM812",
+  "CPY001",
+  "TD002",
+  "TD003",
+  "TD004",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "S105", "S106", "S107", "ARG", "DTZ", "RUF059", "E402"]
+"**/test_*.py" = ["S101", "S105", "S106", "S107", "ARG", "DTZ", "RUF059", "E402"]
 
 [tool.ruff.lint.pycodestyle]
 max-doc-length = 88

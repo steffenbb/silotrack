@@ -103,7 +103,9 @@ def send(to, kind, subject, template, context=None, *, user=None, onboarding=Non
     if unsubscribe:
         body["headers"] = {"List-Unsubscribe": f"<{unsubscribe}>"}
     try:
-        response = requests.post(RESEND_URL, json=body, headers=headers, timeout=TIMEOUT)
+        response = requests.post(
+            RESEND_URL, json=body, headers=headers, timeout=TIMEOUT
+        )
     except requests.RequestException as error:
         _failed(message, f"Kunne ikke nå Resend: {error}")
         return message
@@ -178,7 +180,8 @@ def record_event(event):
     if message.status in MailMessage.BAD:
         return message
     if kind not in MailMessage.BAD and STATUS_RANK.get(kind, 0) <= STATUS_RANK.get(
-        message.status, 0,
+        message.status,
+        0,
     ):
         return message
     message.status = kind
@@ -220,7 +223,7 @@ def unsubscribe_url(user):
 @csrf_exempt
 def unsubscribe(request, token):
     """Turn the weekly digest off (GET shows, POST confirms; mail apps POST)."""
-    from django.contrib.auth import get_user_model  # noqa: PLC0415
+    from django.contrib.auth import get_user_model
 
     try:
         user_id = signing.loads(token, salt=UNSUBSCRIBE_SALT)

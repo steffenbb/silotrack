@@ -56,23 +56,176 @@ RICH_PARTS = 14
 # Bayesian prior: titles with few votes lean towards an ordinary rating
 PRIOR_VOTES = 300
 PRIOR_RATING = 6.5
-STEM_SUFFIXES = ("ernes", "erne", "ene", "ing", "ers", "er", "es", "et", "en", "ed", "s", "e")
+STEM_SUFFIXES = (
+    "ernes",
+    "erne",
+    "ene",
+    "ing",
+    "ers",
+    "er",
+    "es",
+    "et",
+    "en",
+    "ed",
+    "s",
+    "e",
+)
 WORD_PATTERN = "[a-zæøåäöüéè]{4,}"
 STOP = sorted(
-    set(
-        """
-    about after again against also among another around away back because been before being
-    between both cannot could does doing down during each even ever every find finds first from
-    gets getting goes going have having into just know life lives made make makes many more most
-    much must never only other over same should since some still such take takes than that their
-    them then there these they this those through time together turns under until upon very want
-    wants well were what when where which while will with within without world would year years
-    young after alle andre bliver blev blive både dette disse eller efter fordi fra frem første
-    havde have hele hendes hans hvad hvem hvor hvordan ikke imens kommer kunne lige lille længe
-    meget mellem mens mere nogle noget når også over sammen selv sidste sine skal skulle som stor
-    store sted stadig til under unge ville være været verden vil
-    """.split(),
-    ),
+    {
+        "about",
+        "after",
+        "again",
+        "against",
+        "also",
+        "among",
+        "another",
+        "around",
+        "away",
+        "back",
+        "because",
+        "been",
+        "before",
+        "being",
+        "between",
+        "both",
+        "cannot",
+        "could",
+        "does",
+        "doing",
+        "down",
+        "during",
+        "each",
+        "even",
+        "ever",
+        "every",
+        "find",
+        "finds",
+        "first",
+        "from",
+        "gets",
+        "getting",
+        "goes",
+        "going",
+        "have",
+        "having",
+        "into",
+        "just",
+        "know",
+        "life",
+        "lives",
+        "made",
+        "make",
+        "makes",
+        "many",
+        "more",
+        "most",
+        "much",
+        "must",
+        "never",
+        "only",
+        "other",
+        "over",
+        "same",
+        "should",
+        "since",
+        "some",
+        "still",
+        "such",
+        "take",
+        "takes",
+        "than",
+        "that",
+        "their",
+        "them",
+        "then",
+        "there",
+        "these",
+        "they",
+        "this",
+        "those",
+        "through",
+        "time",
+        "together",
+        "turns",
+        "under",
+        "until",
+        "upon",
+        "very",
+        "want",
+        "wants",
+        "well",
+        "were",
+        "what",
+        "when",
+        "where",
+        "which",
+        "while",
+        "will",
+        "with",
+        "within",
+        "without",
+        "world",
+        "would",
+        "year",
+        "years",
+        "young",
+        "alle",
+        "andre",
+        "bliver",
+        "blev",
+        "blive",
+        "både",
+        "dette",
+        "disse",
+        "eller",
+        "efter",
+        "fordi",
+        "fra",
+        "frem",
+        "første",
+        "havde",
+        "hele",
+        "hendes",
+        "hans",
+        "hvad",
+        "hvem",
+        "hvor",
+        "hvordan",
+        "ikke",
+        "imens",
+        "kommer",
+        "kunne",
+        "lige",
+        "lille",
+        "længe",
+        "meget",
+        "mellem",
+        "mens",
+        "mere",
+        "nogle",
+        "noget",
+        "når",
+        "også",
+        "sammen",
+        "selv",
+        "sidste",
+        "sine",
+        "skal",
+        "skulle",
+        "som",
+        "stor",
+        "store",
+        "sted",
+        "stadig",
+        "til",
+        "unge",
+        "ville",
+        "være",
+        "været",
+        "verden",
+        "vil",
+    },
 )
 SCHEMA = 2  # bump when the tables change; older files are then not used
 
@@ -140,7 +293,7 @@ def _quote(path):
 
 def build(source, out, memory_mb=128, threads=1):
     """Build the catalog file at out from the files in source; return its info."""
-    import duckdb  # noqa: PLC0415
+    import duckdb
 
     started = time.monotonic()
     with open(os.path.join(source, "meta.json"), encoding="utf-8") as handle:
@@ -150,25 +303,37 @@ def build(source, out, memory_mb=128, threads=1):
     for leftover in (partial, f"{partial}.wal", scratch, f"{scratch}.wal"):
         if os.path.exists(leftover):
             os.remove(leftover)
-    con = duckdb.connect(partial, config={"memory_limit": f"{memory_mb}MB", "threads": threads})
+    con = duckdb.connect(
+        partial, config={"memory_limit": f"{memory_mb}MB", "threads": threads}
+    )
     try:
         _build(con, source, meta, scratch)
         info = {
             "schema": SCHEMA,
             "titles": con.execute("SELECT count(*) FROM titles").fetchone()[0],
-            "model": con.execute("SELECT count(*) FROM titles WHERE in_model").fetchone()[0],
+            "model": con.execute(
+                "SELECT count(*) FROM titles WHERE in_model"
+            ).fetchone()[0],
             "terms": con.execute("SELECT count(*) FROM terms").fetchone()[0],
-            "users": con.execute("SELECT count(DISTINCT user_id) FROM visible").fetchone()[0],
+            "users": con.execute(
+                "SELECT count(DISTINCT user_id) FROM visible"
+            ).fetchone()[0],
             "links": con.execute("SELECT count(*) FROM links").fetchone()[0],
             "plots": con.execute("SELECT count(*) FROM title_plot").fetchone()[0],
             "rated": con.execute("SELECT count(*) FROM title_ml").fetchone()[0],
             "cowatch": con.execute("SELECT count(*) FROM title_cw").fetchone()[0],
             "next": con.execute("SELECT count(*) FROM title_next").fetchone()[0],
             "plots_at": meta.get("plots_at") or 0,
-            "tags": con.execute("SELECT count(*) FROM title_tags WHERE keep").fetchone()[0],
+            "tags": con.execute(
+                "SELECT count(*) FROM title_tags WHERE keep"
+            ).fetchone()[0],
             # from the plots: without them, the few tags from keywords alone are no reason to drop the rules
-            "plot_tags": con.execute("SELECT count(*) FROM title_tags WHERE keep AND z IS NOT NULL").fetchone()[0],
-            "tag_checks": con.execute("SELECT count(*) FROM title_tags WHERE checked").fetchone()[0],
+            "plot_tags": con.execute(
+                "SELECT count(*) FROM title_tags WHERE keep AND z IS NOT NULL"
+            ).fetchone()[0],
+            "tag_checks": con.execute(
+                "SELECT count(*) FROM title_tags WHERE checked"
+            ).fetchone()[0],
         }
         info["seconds"] = round(time.monotonic() - started, 1)
         info |= NOTES
@@ -186,7 +351,9 @@ def build(source, out, memory_mb=128, threads=1):
 def _plots(con, path):
     """Plot vectors (integrations.plot_build) of the titles the model uses, and how they were shortened."""
     con.execute(f"CREATE TABLE title_plot (idx INTEGER, v FLOAT[{PLOT_DIMS}])")
-    con.execute("CREATE TABLE plot_shorten (fitted INTEGER, mean BLOB, components BLOB)")
+    con.execute(
+        "CREATE TABLE plot_shorten (fitted INTEGER, mean BLOB, components BLOB)"
+    )
     if not path or not os.path.exists(path):
         return
     con.execute(f"ATTACH {_quote(path)} AS plots (READ_ONLY)")
@@ -202,7 +369,9 @@ def _plots(con, path):
             "SELECT count(*) FROM information_schema.tables WHERE table_catalog = 'plots' AND table_name = 'shorten'",
         ).fetchone()[0]
         if has_shorten:
-            con.execute("INSERT INTO plot_shorten SELECT fitted, mean, components FROM plots.shorten")
+            con.execute(
+                "INSERT INTO plot_shorten SELECT fitted, mean, components FROM plots.shorten"
+            )
     finally:
         con.execute("DETACH plots")
 
@@ -232,7 +401,7 @@ def _neighbours(con, path):
 
 def _shorten(con, vector):
     """A full plot-model vector made like title_plot's (shortened, unit length); None without the shortening."""
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
     found = con.execute("SELECT mean, components FROM plot_shorten").fetchone()
     if not found:
@@ -263,7 +432,11 @@ def _tags(con, path, checks_path, evidence=None):
     )
     evidence = evidence or {}
     vectors = {}
-    if path and os.path.exists(path) and con.execute("SELECT count(*) FROM title_plot").fetchone()[0]:
+    if (
+        path
+        and os.path.exists(path)
+        and con.execute("SELECT count(*) FROM title_plot").fetchone()[0]
+    ):
         with open(path, encoding="utf-8") as handle:
             vectors = json.load(handle).get("tags") or {}
     if not vectors and not evidence:
@@ -276,7 +449,7 @@ def _tags(con, path, checks_path, evidence=None):
             coalesce(ml_tags, []::VARCHAR[]),
             list_transform(coalesce(trakt_genres, []::VARCHAR[]), lambda x: 'trakt:' || lower(x)))) AS words
         FROM titles
-        """,  # noqa: S608 - a constant
+        """,
     )
     low = 1.4  # integrations.tags.BORDER[0]: below this a title is far from the tag
     for tag in sorted(set(vectors) | set(evidence)):
@@ -284,7 +457,9 @@ def _tags(con, path, checks_path, evidence=None):
         short = _shorten(con, body["v"]) if body else None
         words = list(evidence.get(tag) or ())
         if short is None:
-            plot_z = "s AS (SELECT NULL::INTEGER AS idx, NULL::DOUBLE AS sim WHERE false), "
+            plot_z = (
+                "s AS (SELECT NULL::INTEGER AS idx, NULL::DOUBLE AS sim WHERE false), "
+            )
         else:
             plot_z = f"s AS (SELECT idx, array_inner_product(v, $short::FLOAT[{PLOT_DIMS}]) AS sim FROM title_plot), "
         con.execute(
@@ -302,10 +477,12 @@ def _tags(con, path, checks_path, evidence=None):
                    false
             FROM titles t LEFT JOIN z USING (idx) LEFT JOIN e USING (idx)
             WHERE z.z >= $low OR e.n > 0
-            """,  # noqa: S608 - constants
+            """,
             {
                 **({"short": short} if short is not None else {}),
-                "tag": tag, "words": words, "low": low,
+                "tag": tag,
+                "words": words,
+                "low": low,
                 "bar": float((body or {}).get("z", 2.0)),
             },
         )
@@ -313,9 +490,15 @@ def _tags(con, path, checks_path, evidence=None):
     if checks_path and os.path.exists(checks_path):
         with open(checks_path, encoding="utf-8") as handle:
             checks = json.load(handle)
-        rows = [(cid, tag, bool(yes)) for cid, verdicts in checks.items() for tag, yes in verdicts.items()]
+        rows = [
+            (cid, tag, bool(yes))
+            for cid, verdicts in checks.items()
+            for tag, yes in verdicts.items()
+        ]
         if rows:
-            con.execute("CREATE TEMP TABLE checks (content_id VARCHAR, tag VARCHAR, yes BOOLEAN)")
+            con.execute(
+                "CREATE TEMP TABLE checks (content_id VARCHAR, tag VARCHAR, yes BOOLEAN)"
+            )
             con.executemany("INSERT INTO checks VALUES (?, ?, ?)", rows)
             con.execute(
                 """
@@ -350,7 +533,8 @@ GENRE_PARTS = {
 def _genre_parts_sql():
     """SQL turning a genre name x into the list of its taste terms."""
     cases = " ".join(
-        f"WHEN '{name}' THEN [{', '.join(repr(p) for p in parts)}]" for name, parts in GENRE_PARTS.items()
+        f"WHEN '{name}' THEN [{', '.join(repr(p) for p in parts)}]"
+        for name, parts in GENRE_PARTS.items()
     )
     return f"CASE x {cases} ELSE [lower(x)] END"
 
@@ -399,7 +583,7 @@ def _parts_sql(low, high):
             lambda word: {stem}
         ))), {w["w"]}
         FROM titles WHERE {within}
-    """  # noqa: S608 - constants and numbers
+    """
 
 
 ML_DIMS = 64  # integrations.movielens_build.FACTORS
@@ -418,7 +602,7 @@ def _movielens_vectors(con, path):
         FROM read_csv({_quote(path)}, header = false, auto_detect = false,
                       columns = {{'mkey': 'VARCHAR', 'v': 'VARCHAR'}}) f
         JOIN titles t USING (mkey)
-        """,  # noqa: S608 - our own file
+        """,
     )
 
 
@@ -435,7 +619,7 @@ def _watched_next(con, path):
                       columns = {{'a': 'VARCHAR', 'b': 'VARCHAR', 'lift': 'FLOAT'}}) n
         JOIN titles a ON a.mkey = n.a JOIN titles b ON b.mkey = n.b
         ORDER BY a.idx, n.lift DESC
-        """,  # noqa: S608 - our own file
+        """,
     )
 
 
@@ -443,7 +627,9 @@ COLD_LEARN = 40_000  # titles with a plot and a place on the co-watch map to lea
 COLD_MIN = 2_000  # fewer: too little to learn from
 COLD_RIDGE = 10.0
 COLD_FIT = 0.35  # the mean cosine on titles held out it must reach to be used
-COLD_TRUST = 0.7  # a placed-by-plot title counts this much of one placed by who watches it
+COLD_TRUST = (
+    0.7  # a placed-by-plot title counts this much of one placed by who watches it
+)
 COLD_BLOCK = 20_000
 NOTES = {}  # what the last build found out, for its info
 
@@ -457,11 +643,11 @@ def _cold_cowatch(con):
     weight, so "watched like you" reaches them too. Checked on a tenth held
     out: used only when it gets near enough (COLD_FIT).
     """
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
     NOTES.pop("cold", None)
     found = con.execute(
-        f"SELECT p.v AS x, w.v AS y FROM title_plot p JOIN title_cw w USING (idx) USING SAMPLE {COLD_LEARN} ROWS",  # noqa: S608
+        f"SELECT p.v AS x, w.v AS y FROM title_plot p JOIN title_cw w USING (idx) USING SAMPLE {COLD_LEARN} ROWS",
     ).fetchnumpy()
     if len(found["x"]) < COLD_MIN:
         return
@@ -473,7 +659,9 @@ def _cold_cowatch(con):
 
     def fit(rows):
         a = x[rows]
-        return np.linalg.solve(a.T @ a + COLD_RIDGE * np.eye(a.shape[1], dtype=np.float32), a.T @ y[rows])
+        return np.linalg.solve(
+            a.T @ a + COLD_RIDGE * np.eye(a.shape[1], dtype=np.float32), a.T @ y[rows]
+        )
 
     def cosine(w, rows):
         guess = x[rows] @ w
@@ -481,7 +669,11 @@ def _cold_cowatch(con):
         return float(np.mean(np.sum(guess * y[rows], axis=1)))
 
     score = cosine(fit(~held), held)
-    NOTES["cold"] = {"learnt_from": int(len(x)), "held_out_fit": round(score, 3), "placed": 0}
+    NOTES["cold"] = {
+        "learnt_from": len(x),
+        "held_out_fit": round(score, 3),
+        "placed": 0,
+    }
     if score < COLD_FIT:
         return
     weights = fit(np.ones(len(x), dtype=bool))
@@ -502,10 +694,15 @@ def _cold_cowatch(con):
         guess = np.hstack([a, np.ones((len(a), 1), dtype=np.float32)]) @ weights
         guess /= np.maximum(np.linalg.norm(guess, axis=1, keepdims=True), 1e-9)
         guess *= COLD_TRUST
-        block = {"idx": cold["idx"].astype(np.int32), **{f"v{d}": guess[:, d].copy() for d in range(dims)}}
+        block = {
+            "idx": cold["idx"].astype(np.int32),
+            **{f"v{d}": guess[:, d].copy() for d in range(dims)},
+        }
         con.register("cold_block", block)
         columns = ", ".join(f"v{d}" for d in range(dims))
-        con.execute(f"INSERT INTO title_cw SELECT idx, [{columns}]::FLOAT[{dims}] FROM cold_block")  # noqa: S608
+        con.execute(
+            f"INSERT INTO title_cw SELECT idx, [{columns}]::FLOAT[{dims}] FROM cold_block"
+        )
         con.unregister("cold_block")
         placed += len(a)
     NOTES["cold"]["placed"] = placed
@@ -524,7 +721,7 @@ def _cowatch(con, path):
             SELECT t.idx, w.v::FLOAT[{CW_DIMS}] FROM cw.cowatch w JOIN titles t USING (mkey)
             WHERE len(w.v) = {CW_DIMS}
             ORDER BY t.idx
-            """,  # noqa: S608 - constants
+            """,
         )
     finally:
         con.execute("DETACH cw")
@@ -541,7 +738,7 @@ def _movielens_quality(con):
         f"""
         SELECT avg(rating - ml_rating), count(*) FROM titles
         WHERE ml_votes >= {ML_ALIKE_VOTES} AND vote_count >= {ML_ALIKE_VOTES} AND rating > 0
-        """,  # noqa: S608 - constants
+        """,
     ).fetchone()
     if not con.execute("SELECT count(*) FROM titles WHERE ml_votes > 0").fetchone()[0]:
         return
@@ -557,7 +754,7 @@ def _movielens_quality(con):
              / (coalesce(vote_count, 0) + coalesce(trakt_votes, 0) + least(ml_votes, {ML_VOTES_MAX}) + {PRIOR_VOTES})
              - 5.0) / 3.5))
         WHERE coalesce(ml_votes, 0) > 0
-        """,  # noqa: S608 - constants
+        """,
         {"shift": shift},
     )
 
@@ -578,26 +775,38 @@ def _series_stick(con):
             least(1.0, ln(greatest(1.0, trakt_plays / trakt_watchers)) / ln({STICK_TOP})) - 0.5)))
         WHERE media_type = 'tv' AND coalesce(trakt_watchers, 0) >= {STICK_WATCHERS}
               AND coalesce(trakt_plays, 0) > 0
-        """,  # noqa: S608 - constants
+        """,
     )
 
 
 def _build(con, source, meta, scratch):
-    chunks = sorted(name for name in os.listdir(source) if name.startswith("titles-") and name.endswith(".ndjson"))
+    chunks = sorted(
+        name
+        for name in os.listdir(source)
+        if name.startswith("titles-") and name.endswith(".ndjson")
+    )
     visible_file = _quote(os.path.join(source, "visible.ndjson"))
     columns = "{" + ", ".join(f"'{k}': '{v}'" for k, v in TITLE_COLUMNS.items()) + "}"
     suggest = SUGGEST_MIN_VOTES
     con.execute("SET preserve_insertion_order = false")
     # What is only needed while building goes in a file of its own, thrown away after
     con.execute(f"ATTACH {_quote(scratch)} AS scratch")
-    stored = {k: v for k, v in TITLE_COLUMNS.items() if k not in ("original_language", "wanted", "recommends")}
+    stored = {
+        k: v
+        for k, v in TITLE_COLUMNS.items()
+        if k not in ("original_language", "wanted", "recommends")
+    }
     con.execute(
         "CREATE TABLE titles ("
         + ", ".join(f'"{k}" {v}' for k, v in stored.items())
         + ", language VARCHAR, mkey VARCHAR, in_model BOOLEAN, suggestable BOOLEAN, quality DOUBLE)",
     )
-    con.execute("CREATE TABLE title_people (idx INTEGER, role VARCHAR, pos INTEGER, person VARCHAR, name VARCHAR)")
-    con.execute("CREATE TABLE scratch.recommends (idx INTEGER, pos INTEGER, mkey VARCHAR)")
+    con.execute(
+        "CREATE TABLE title_people (idx INTEGER, role VARCHAR, pos INTEGER, person VARCHAR, name VARCHAR)"
+    )
+    con.execute(
+        "CREATE TABLE scratch.recommends (idx INTEGER, pos INTEGER, mkey VARCHAR)"
+    )
     con.execute("CREATE TABLE scratch.parts (idx INTEGER, term VARCHAR, weight DOUBLE)")
     # A chunk at a time (the dump writes them in order, idx counting on), so
     # memory stays the same however big Silo gets
@@ -625,7 +834,7 @@ def _build(con, source, meta, scratch):
                              / (coalesce(vote_count, 0) + coalesce(trakt_votes, 0) + {PRIOR_VOTES}) - 5.0) / 3.5))
                    END AS quality
             FROM read_json({_quote(os.path.join(source, name))}, format = 'newline_delimited', columns = {columns})
-            """,  # noqa: S608 - our own file and constants
+            """,
         )
         high = con.execute("SELECT count(*) FROM titles").fetchone()[0]
         con.execute(
@@ -636,7 +845,7 @@ def _build(con, source, meta, scratch):
             UNION ALL
             SELECT idx, 'c', generate_subscripts("cast", 1), unnest("cast")[1], unnest("cast")[2]
             FROM titles WHERE idx >= {low} AND idx < {high}
-            """,  # noqa: S608 - numbers
+            """,
         )
         con.execute(
             f"""
@@ -645,9 +854,11 @@ def _build(con, source, meta, scratch):
             FROM read_json({_quote(os.path.join(source, name))}, format = 'newline_delimited',
                            columns = {{'idx': 'INTEGER', 'recommends': 'VARCHAR[]'}})
             WHERE len(recommends) > 0
-            """,  # noqa: S608 - our own file
+            """,
         )
-        con.execute(f"INSERT INTO scratch.parts {_parts_sql(low, high)}", {"stop": STOP})
+        con.execute(
+            f"INSERT INTO scratch.parts {_parts_sql(low, high)}", {"stop": STOP}
+        )
     _movielens_quality(con)
     _series_stick(con)
     con.execute(
@@ -673,7 +884,7 @@ def _build(con, source, meta, scratch):
         INSERT INTO scratch.parts
         SELECT idx, 'x:' || tag, CASE WHEN checked THEN {WEIGHTS["x"]} ELSE {WEIGHTS["x"] * UNCHECKED_TAG} END
         FROM title_tags WHERE keep AND NOT picked AND tag <> 'jul'
-        """,  # noqa: S608 - constants
+        """,
     )
     total = con.execute("SELECT count(*) FROM titles WHERE in_model").fetchone()[0]
     con.execute(
@@ -686,7 +897,7 @@ def _build(con, source, meta, scratch):
             WHERE t.in_model GROUP BY p.term
         )
         WHERE df >= 2 AND df <= {total * COMMON}
-        """,  # noqa: S608 - numbers
+        """,
     )
     # Every title gets a vector (also those left out of the model, so a
     # title page can still find what is like it); m marks the model's own
@@ -702,7 +913,7 @@ def _build(con, source, meta, scratch):
         SELECT idx, count(*)::INTEGER AS parts, sqrt(least(1.0, count(*) / {RICH_PARTS})) AS damp,
                sqrt(sum(value * value)) AS norm
         FROM scratch.weighted GROUP BY idx
-        """,  # noqa: S608 - constants
+        """,
     )
     con.execute(
         """
@@ -718,10 +929,12 @@ def _build(con, source, meta, scratch):
         CREATE TABLE scratch.seen_by AS
         SELECT u, c FROM read_json({visible_file}, format = 'newline_delimited',
                                    columns = {{'u': 'INTEGER', 'c': 'VARCHAR'}})
-        """,  # noqa: S608 - our own file
+        """,
     )
     con.execute("CREATE TABLE visible (user_id INTEGER, idx INTEGER)")
-    for (user_id,) in con.execute("SELECT DISTINCT u FROM scratch.seen_by ORDER BY u").fetchall():
+    for (user_id,) in con.execute(
+        "SELECT DISTINCT u FROM scratch.seen_by ORDER BY u"
+    ).fetchall():
         con.execute(
             """
             INSERT INTO visible
@@ -733,7 +946,9 @@ def _build(con, source, meta, scratch):
     # TMDB's "people who liked this also liked": src -> dst, best first.
     # A slice of titles at a time: all of them at once won't fit in memory.
     con.execute("CREATE TABLE links (src INTEGER, dst INTEGER, pos INTEGER)")
-    top = con.execute("SELECT coalesce(max(idx), -1) FROM scratch.recommends").fetchone()[0]
+    top = con.execute(
+        "SELECT coalesce(max(idx), -1) FROM scratch.recommends"
+    ).fetchone()[0]
     for low in range(0, top + 1, LINKS_SLICE):
         con.execute(
             f"""
@@ -743,7 +958,7 @@ def _build(con, source, meta, scratch):
             WHERE r.idx >= ? AND r.idx < ? AND d.idx <> r.idx AND r.pos <= {LINKS_KEPT}
             GROUP BY r.idx, d.idx
             ORDER BY r.idx, 3
-            """,  # noqa: S608 - constants
+            """,
             [low, low + LINKS_SLICE],
         )
     _neighbours(con, meta.get("neighbours"))

@@ -28,7 +28,7 @@ from integrations.imports import helpers
 
 logger = logging.getLogger(__name__)
 
-TOKEN_KEY = "silo-server-token:{kind}"
+TOKEN_KEY = "silo-server-token:{kind}"  # noqa: S105
 KIND_KEY = "silo-server-kind"
 # The login's own session first; then its organization admin session
 KINDS = ("account", "organization")
@@ -46,7 +46,7 @@ PAGE = 200
 MAX_PAGES = 10
 
 
-class Unavailable(Exception):  # noqa: N818
+class Unavailable(Exception):
     """Silo cannot be asked this way right now; use the per-user reads."""
 
 
@@ -66,7 +66,7 @@ def status():
 def _sign_in():
     """Sign in with the manager login; return (token, seconds it is good for)."""
     # Imported here: users.models imports integrations at import time
-    from users.models import SiloManagerLogin  # noqa: PLC0415
+    from users.models import SiloManagerLogin
 
     login = SiloManagerLogin.current()
     if login is None:
@@ -88,7 +88,7 @@ def _sign_in():
 def _organization_session(account_token):
     """Open an organization admin session, as the Grupper pages do."""
     # Imported here: users.models imports integrations at import time
-    from users.models import SiloManagerLogin  # noqa: PLC0415
+    from users.models import SiloManagerLogin
 
     orgs = silo_org.organizations(account_token)
     if not orgs:
@@ -134,21 +134,26 @@ def _sign_out_all():
         try:
             token = helpers.decrypt(saved)
         except Exception:  # noqa: BLE001
+            logger.debug("Skipping undecryptable Silo %s token during sign-out", kind)
             continue
         if kind == "account":
             silo_onboard.sign_out(token)
 
 
+_REAL_GET = requests.get
+
+
 def _request(path, params, kind):
+    getter = silo._http_session().get if requests.get is _REAL_GET else requests.get
     for attempt in range(2):
         token = _token(kind, fresh=attempt > 0)
-        response = requests.get(
+        response = getter(
             f"{settings.SILO_URL}/api/v2{path}",
             headers={"Accept": "application/json", "Authorization": f"Bearer {token}"},
             params={k: v for k, v in params.items() if v is not None},
             timeout=silo.TIMEOUT,
         )
-        if response.status_code != 401:  # noqa: PLR2004
+        if response.status_code != 401:
             return response
         # The session ended (or is not accepted): sign in again once
         _sign_out_all()
@@ -266,7 +271,10 @@ def check():
         (
             "history",
             "/admin/playback-history",
-            {"limit": 1, "ended_after": (timezone.now() - timedelta(days=1)).isoformat()},
+            {
+                "limit": 1,
+                "ended_after": (timezone.now() - timedelta(days=1)).isoformat(),
+            },
         ),
     ):
         try:
@@ -289,4 +297,3 @@ def forget():
             PATH_REFUSED_KEY.format(path="/admin/playback-history"),
         ],
     )
-

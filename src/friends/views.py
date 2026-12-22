@@ -47,10 +47,24 @@ def send_request(request, user_id):
     other = get_object_or_404(get_user_model(), id=user_id, is_active=True)
     friendship = services.send_request(request.user, other)
     if friendship is not None and friendship.status == Friendship.Status.ACCEPTED:
-        messages.success(request, _("Du og %(name)s er nu venner.") % {"name": services.display_name(other)})
+        messages.success(
+            request,
+            _("Du og %(name)s er nu venner.") % {"name": services.display_name(other)},
+        )
     elif friendship is not None:
-        messages.success(request, _("Anmodning sendt til %(name)s.") % {"name": other.username})
-    return redirect(request.POST.get("next") or reverse("friends"))
+        messages.success(
+            request, _("Anmodning sendt til %(name)s.") % {"name": other.username}
+        )
+    from django.utils.http import url_has_allowed_host_and_scheme
+
+    next_url = request.POST.get("next") or ""
+    if not next_url or not url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        next_url = reverse("friends")
+    return redirect(next_url)
 
 
 @require_POST
@@ -67,7 +81,8 @@ def answer_request(request, friendship_id):
     if request.POST.get("action") == "accept" and not request.headers.get("HX-Request"):
         messages.success(
             request,
-            _("Du og %(name)s er nu venner.") % {"name": services.display_name(friendship.from_user)},
+            _("Du og %(name)s er nu venner.")
+            % {"name": services.display_name(friendship.from_user)},
         )
     if request.POST.get("action") != "accept":
         services.decline(request.user, friendship)
@@ -78,11 +93,20 @@ def answer_request(request, friendship_id):
             url = reverse("friend_page", args=[friendship.from_user.username])
             return HttpResponse(
                 f'<p class="rounded-lg bg-[#2a2f35] p-4 text-sm" style="color:#34d399;">'
-                f'✓ Du og {escape(name)} er nu venner. '
+                f"✓ Du og {escape(name)} er nu venner. "
                 f'<a href="{url}" class="underline">Se {escape(name)}s side</a></p>',
             )
         return HttpResponse("")
-    return redirect(request.POST.get("next") or reverse("friends"))
+    from django.utils.http import url_has_allowed_host_and_scheme
+
+    next_url = request.POST.get("next") or ""
+    if not next_url or not url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        next_url = reverse("friends")
+    return redirect(next_url)
 
 
 @require_POST
@@ -123,13 +147,18 @@ def create_list_with(request, username):
     if not services.are_friends(request.user, friend):
         return HttpResponseBadRequest()
     name = request.POST.get("name", "").strip()[:255] or (
-        _("%(me)s og %(friend)s") % {"me": services.display_name(request.user), "friend": services.display_name(friend)}
+        _("%(me)s og %(friend)s")
+        % {
+            "me": services.display_name(request.user),
+            "friend": services.display_name(friend),
+        }
     )
     custom_list = CustomList.objects.create(name=name, owner=request.user)
     custom_list.collaborators.add(friend)
     messages.success(
         request,
-        _("Listen er lavet, og %(name)s kan også redigere den.") % {"name": services.display_name(friend)},
+        _("Listen er lavet, og %(name)s kan også redigere den.")
+        % {"name": services.display_name(friend)},
     )
     return redirect(reverse("list_detail", args=[custom_list.id]))
 
@@ -158,7 +187,9 @@ def title_panel(request):
         "friends/title_panel.html",
         {
             "friends": friends,
-            "activity": services.friends_on_title(request.user, media_type, media_id, source),
+            "activity": services.friends_on_title(
+                request.user, media_type, media_id, source
+            ),
             "media_type": media_type,
             "media_id": media_id,
             "source": source,
@@ -172,11 +203,15 @@ def recommend(request):
     args = _title_args(request.POST)
     if args is None:
         return HttpResponseBadRequest()
-    friend_ids = {
-        friend.id for friend in services.friends_of(request.user)
-    } & {int(value) for value in request.POST.getlist("friends") if value.isdigit()}
+    friend_ids = {friend.id for friend in services.friends_of(request.user)} & {
+        int(value) for value in request.POST.getlist("friends") if value.isdigit()
+    }
     if not friend_ids:
-        return render(request, "friends/recommend_result.html", {"error": _("Vælg mindst én ven.")})
+        return render(
+            request,
+            "friends/recommend_result.html",
+            {"error": _("Vælg mindst én ven.")},
+        )
     item = services.item_for(*args)
     note = request.POST.get("note", "").strip()[:200]
     name = services.display_name(request.user)
@@ -203,21 +238,25 @@ def recommend(request):
                 reverse("home"),
             )
         sent.append(services.display_name(friend))
-    return render(request, "friends/recommend_result.html", {"sent": sent, "title": item.title})
+    return render(
+        request, "friends/recommend_result.html", {"sent": sent, "title": item.title}
+    )
 
 
 def _book_links(user, recommendations):
     """{item id: SiloBooks page} for recommended books, when the user has the book app."""
-    from django.conf import settings  # noqa: PLC0415
+    from django.conf import settings
 
-    from app.models import BookLink, BookReader  # noqa: PLC0415
+    from app.models import BookLink, BookReader
 
     books = [r.item_id for r in recommendations if r.item.media_type == "book"]
     if not books or not BookReader.objects.filter(user=user).exists():
         return {}
     return {
         item_id: f"{settings.BOOKS_URL}/book/{book_id}"
-        for item_id, book_id in BookLink.objects.filter(item_id__in=books).values_list("item_id", "book_id")
+        for item_id, book_id in BookLink.objects.filter(item_id__in=books).values_list(
+            "item_id", "book_id"
+        )
     }
 
 
@@ -225,8 +264,9 @@ def _book_links(user, recommendations):
 def home_recommendations(request):
     """Home row: titles friends recommended, not yet dismissed."""
     recommendations = list(
-        Recommendation.objects.filter(to_user=request.user, dismissed_at__isnull=True)
-        .select_related("from_user", "item")[:HOME_RECOMMENDATIONS],
+        Recommendation.objects.filter(
+            to_user=request.user, dismissed_at__isnull=True
+        ).select_related("from_user", "item")[:HOME_RECOMMENDATIONS],
     )
     book_links = _book_links(request.user, recommendations)
     cards = [
@@ -290,7 +330,9 @@ def friend_list_view(request, username, list_id):
     )
     if custom_list.user_can_view(request.user):
         return redirect(reverse("list_detail", args=[custom_list.id]))
-    on_list = custom_list.owner_id == friend.id or friend in custom_list.collaborators.all()
+    on_list = (
+        custom_list.owner_id == friend.id or friend in custom_list.collaborators.all()
+    )
     if not on_list or not services.can_see_list(request.user, custom_list):
         messages.error(request, _("Den liste kan du ikke se."))
         return redirect(reverse("friends"))
@@ -304,7 +346,9 @@ def friend_list_view(request, username, list_id):
             "title": entry.item.title,
             "image": entry.item.image,
             "url": services.title_url(entry.item),
-            "kind": "film" if entry.item.media_type == MediaTypes.MOVIE.value else "serie",
+            "kind": "film"
+            if entry.item.media_type == MediaTypes.MOVIE.value
+            else "serie",
         }
         for entry in entries
     ]

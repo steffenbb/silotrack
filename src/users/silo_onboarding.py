@@ -138,7 +138,10 @@ def remember_password(user, password):
     if not password:
         return
     try:
-        if user.silo_password and import_helpers.decrypt(user.silo_password) == password:
+        if (
+            user.silo_password
+            and import_helpers.decrypt(user.silo_password) == password
+        ):
             return
     except Exception:  # noqa: BLE001, S110 - saved under another SECRET
         pass
@@ -233,7 +236,7 @@ def _set_up_account(session, profile, username, password, notes):
     return user, created, True
 
 
-def set_up(  # noqa: PLR0913
+def set_up(
     admin,
     username,
     password,
@@ -262,7 +265,11 @@ def set_up(  # noqa: PLR0913
             account = session.account
             primary, *others = session.profiles
             user, account_created, connected = _set_up_account(
-                session, primary, account.username, password, notes,
+                session,
+                primary,
+                account.username,
+                password,
+                notes,
             )
             for profile in others if profiles else []:
                 if profile.get("has_pin"):
@@ -271,16 +278,24 @@ def set_up(  # noqa: PLR0913
                         % {"profile": profile.get("name")},
                     )
                     continue
-                existing = get_user_model().objects.filter(
-                    silo_profile_id=str(profile["id"]),
-                ).first()
+                existing = (
+                    get_user_model()
+                    .objects.filter(
+                        silo_profile_id=str(profile["id"]),
+                    )
+                    .first()
+                )
                 name = (
                     existing.username
                     if existing
                     else _profile_username(account.username, profile.get("name", ""))
                 )
                 extra_user, _created, extra_connected = _set_up_account(
-                    session, profile, name, password, notes,
+                    session,
+                    profile,
+                    name,
+                    password,
+                    notes,
                 )
                 connected = connected or extra_connected
                 extra_accounts.append(
@@ -375,7 +390,7 @@ def set_language(user, language):
 
 def profile_language(profile_id):
     """The language of the SiloTrack user on a Silo profile, else the default."""
-    from app.middleware import default_language  # noqa: PLC0415
+    from app.middleware import default_language
 
     user = get_user_model().objects.filter(silo_profile_id=str(profile_id)).first()
     return user.ui_language if user else default_language()
@@ -386,13 +401,16 @@ def apply_preset(session, profile_id=None):
     profile_id = profile_id or session.account.profile_id
     try:
         report = silo_preset.apply(
-            session, profile_id, SiloPreset.current(), profile_language(profile_id),
+            session,
+            profile_id,
+            SiloPreset.current(),
+            profile_language(profile_id),
         )
     except silo.SiloError as error:
         return [("silo", False, str(error))]
     # A reset: the rows get a new order again from the next sync, also when
     # the user had arranged them by hand
-    from integrations import silo_layout  # noqa: PLC0415
+    from integrations import silo_layout
 
     for user in get_user_model().objects.filter(silo_profile_id=str(profile_id)):
         silo_layout.forget(user)
@@ -407,11 +425,12 @@ REPORTS_SECONDS = 7 * 24 * 60 * 60
 def queue_preset(silo_username, password, profile_ids=None):
     """Apply the preset in the background (it takes a few seconds a profile)."""
     encrypted = import_helpers.encrypt(password)
+    ids = list(profile_ids) if profile_ids is not None else None
     transaction.on_commit(
         lambda: integration_tasks.silo_apply_preset.delay(
             silo_username,
             encrypted,
-            profile_ids,
+            ids,
         ),
     )
 
@@ -483,7 +502,9 @@ def renew_keys_lacking_scopes():
     counts = {"renewed": 0, "current": 0, "waiting": 0, "failed": 0}
     lacking = [
         user
-        for user in get_user_model().objects.exclude(silo_api_key="").exclude(
+        for user in get_user_model()
+        .objects.exclude(silo_api_key="")
+        .exclude(
             silo_profile_id="",
         )
         if not silo.has_optional_scopes(user)
@@ -527,15 +548,13 @@ def stored_password(user):
             )
         except Exception:  # noqa: BLE001, S110 - saved under another SECRET
             pass
-    link = (
-        SiloOnboarding.objects.filter(
-            silo_username__iexact=user.silo_username or user.username,
-            revoked=False,
-            expires_at__gt=timezone.now(),
-        )
-        .exclude(password="")
-        .first()
-    )
+    base_qs = SiloOnboarding.objects.filter(
+        revoked=False,
+        expires_at__gt=timezone.now(),
+    ).exclude(password="")
+    link = base_qs.filter(user=user).first()
+    if link is None and user.silo_username:
+        link = base_qs.filter(silo_username__iexact=user.silo_username).first()
     if link is None:
         return None
     try:
@@ -566,7 +585,9 @@ def add_household(user, password):
     notes = []
     accounts = []
     try:
-        with silo_onboard.SiloSession(user.silo_username or user.username, password) as session:
+        with silo_onboard.SiloSession(
+            user.silo_username or user.username, password
+        ) as session:
             new_profiles = []
             for profile in session.profiles:
                 profile_id = str(profile["id"])
@@ -578,9 +599,13 @@ def add_household(user, password):
                         % {"profile": profile.get("name")},
                     )
                     continue
-                existing = get_user_model().objects.filter(
-                    silo_profile_id=profile_id,
-                ).first()
+                existing = (
+                    get_user_model()
+                    .objects.filter(
+                        silo_profile_id=profile_id,
+                    )
+                    .first()
+                )
                 name = (
                     existing.username
                     if existing
@@ -590,7 +615,11 @@ def add_household(user, password):
                     )
                 )
                 account, created, connected = _set_up_account(
-                    session, profile, name, password, notes,
+                    session,
+                    profile,
+                    name,
+                    password,
+                    notes,
                 )
                 accounts.append(
                     {
@@ -629,16 +658,20 @@ def parse_bulk(text):
     pairs = []
     for line in text.splitlines():
         parts = line.strip().split(maxsplit=1)
-        if len(parts) == 2:  # noqa: PLR2004
+        if len(parts) == 2:
             pairs.append((parts[0], parts[1].strip()))
     return pairs
 
 
 def forget_old_passwords():
     """Delete stored passwords of links that no longer work; return how many."""
-    return SiloOnboarding.objects.exclude(password="").filter(
-        Q(revoked=True) | Q(expires_at__lte=timezone.now()),
-    ).update(password="")
+    return (
+        SiloOnboarding.objects.exclude(password="")
+        .filter(
+            Q(revoked=True) | Q(expires_at__lte=timezone.now()),
+        )
+        .update(password="")
+    )
 
 
 # Official Jellyfin apps, as listed on jellyfin.org/downloads/clients/all
@@ -756,7 +789,9 @@ def getting_started(request):
             if failed:
                 messages.warning(
                     request,
-                    _("Your Silo start screen was mostly reset; these parts failed: %(steps)s")
+                    _(
+                        "Your Silo start screen was mostly reset; these parts failed: %(steps)s"
+                    )
                     % {"steps": ", ".join(failed)},
                 )
             else:
@@ -766,16 +801,15 @@ def getting_started(request):
                 )
             if user.silo_rows:
                 # The reset gave a fresh start screen: put the configured rows back
-                from integrations import tasks  # noqa: PLC0415
+                from integrations import tasks
 
                 tasks.silo_collections_all_one.delay(user.id)
         return redirect("getting_started")
-    onboarding = (
-        SiloOnboarding.objects.filter(user=user).first()
-        or SiloOnboarding.objects.filter(
-            silo_username__iexact=user.silo_username or user.username,
+    onboarding = SiloOnboarding.objects.filter(user=user).first()
+    if onboarding is None and user.silo_username:
+        onboarding = SiloOnboarding.objects.filter(
+            silo_username__iexact=user.silo_username,
         ).first()
-    )
     jellyfin = onboarding.jellyfin_details if onboarding else {}
     return render(
         request,
@@ -786,7 +820,8 @@ def getting_started(request):
             "jellyfin_apps": JELLYFIN_APPS,
             "faq": WELCOME_FAQ,
             "silo_name": user.silo_username or user.username,
-            "silo_can_rows": bool(user.silo_profile_id) and stored_password(user) is not None,
+            "silo_can_rows": bool(user.silo_profile_id)
+            and stored_password(user) is not None,
         },
     )
 
@@ -811,7 +846,7 @@ def create_users(admin, emails, group_id, *, show_password=True, language=""):
     {"email", "username", "url"/"onboarding", "notes"} or {"email", "error"}.
     """
     # Imported here: integrations imports this module's models
-    from integrations import silo_org  # noqa: PLC0415
+    from integrations import silo_org
 
     if not emails:
         return [{"email": "", "error": "Skriv mindst én e-mailadresse."}]
@@ -825,13 +860,15 @@ def create_users(admin, emails, group_id, *, show_password=True, language=""):
     except silo_org.OrgError as error:
         done = {result["email"] for result in results}
         results += [
-            {"email": email, "error": str(error)} for email in emails if email not in done
+            {"email": email, "error": str(error)}
+            for email in emails
+            if email not in done
         ]
     return results
 
 
-def _create_one(admin, org, email, group_id, show_password, language=""):  # noqa: PLR0913
-    from integrations import silo_org  # noqa: PLC0415
+def _create_one(admin, org, email, group_id, show_password, language=""):
+    from integrations import silo_org
 
     if not EMAIL_PATTERN.match(email):
         return {"email": email, "error": "Det ligner ikke en e-mailadresse."}
@@ -843,7 +880,11 @@ def _create_one(admin, org, email, group_id, show_password, language=""):  # noq
     logger.info("Created the Silo account %s for a new user", username)
     try:
         result = set_up(
-            admin, username, password, show_password=show_password, language=language,
+            admin,
+            username,
+            password,
+            show_password=show_password,
+            language=language,
         )
     except SetupError as error:
         return {
@@ -881,34 +922,63 @@ def set_email(user, email):
 
 def link_url(onboarding):
     """The full address of a welcome link."""
-    from users import mail  # noqa: PLC0415
+    from users import mail
 
     return mail.absolute(reverse("silo_welcome", args=[onboarding.token]))
 
 
 # What SiloTrack gives a new user, for the welcome mail
 SILOTRACK_BENEFITS = (
-    ("📺", gettext_noop("Fortsæt, hvor du slap"),
-     gettext_noop("Se hvad der kører, og hop direkte tilbage i Silo fra din forside.")),
-    ("✨", gettext_noop("Nyt på Silo til dig"),
-     gettext_noop("Nye film og serier, valgt ud fra det, du plejer at se.")),
-    ("🔔", gettext_noop("Nye afsnit og kalender"),
-     gettext_noop("Se når der er nye afsnit af dine serier, og hvad der kommer snart.")),
-    ("📊", gettext_noop("Statistik og SiloTrack Wrapped"),
-     gettext_noop("Hvor meget du har set, dine favoritter og dit år i film og serier.")),
-    ("🎬", gettext_noop("Ønsk film og serier"),
-     gettext_noop("Bed om titler, serveren ikke har endnu, og følg dine ønsker.")),
-    ("💌", gettext_noop("Ugens overblik på mail"),
-     gettext_noop("Hvad du så, hvad der er populært, og nyt til dig. Kan slås fra.")),
-    ("🛟", gettext_noop("Din historik er gemt"),
-     gettext_noop("En kopi af alt, du har set og bedømt, også hvis noget går galt i Silo.")),
+    (
+        "📺",
+        gettext_noop("Fortsæt, hvor du slap"),
+        gettext_noop(
+            "Se hvad der kører, og hop direkte tilbage i Silo fra din forside."
+        ),
+    ),
+    (
+        "✨",
+        gettext_noop("Nyt på Silo til dig"),
+        gettext_noop("Nye film og serier, valgt ud fra det, du plejer at se."),
+    ),
+    (
+        "🔔",
+        gettext_noop("Nye afsnit og kalender"),
+        gettext_noop(
+            "Se når der er nye afsnit af dine serier, og hvad der kommer snart."
+        ),
+    ),
+    (
+        "📊",
+        gettext_noop("Statistik og SiloTrack Wrapped"),
+        gettext_noop(
+            "Hvor meget du har set, dine favoritter og dit år i film og serier."
+        ),
+    ),
+    (
+        "🎬",
+        gettext_noop("Ønsk film og serier"),
+        gettext_noop("Bed om titler, serveren ikke har endnu, og følg dine ønsker."),
+    ),
+    (
+        "💌",
+        gettext_noop("Ugens overblik på mail"),
+        gettext_noop("Hvad du så, hvad der er populært, og nyt til dig. Kan slås fra."),
+    ),
+    (
+        "🛟",
+        gettext_noop("Din historik er gemt"),
+        gettext_noop(
+            "En kopi af alt, du har set og bedømt, også hvis noget går galt i Silo."
+        ),
+    ),
 )
 
 
 def mail_link(onboarding, email=None, kind="welcome"):
     """Mail a welcome link to the user; return the logged mail or None."""
-    from users import mail  # noqa: PLC0415
-    from users.models import MailMessage  # noqa: PLC0415
+    from users import mail
+    from users.models import MailMessage
 
     email = email or onboarding.user.email
     if not email:
@@ -948,7 +1018,9 @@ def welcome_existing(admin, user, language=""):
     set_language(user, language)
     login = stored_password(user)
     last = SiloOnboarding.objects.filter(user=user).first()
-    SiloOnboarding.objects.filter(user=user, revoked=False).update(revoked=True, password="")
+    SiloOnboarding.objects.filter(user=user, revoked=False).update(
+        revoked=True, password=""
+    )
     silo_username = (login[1] if login else "") or user.silo_username or user.username
     onboarding = SiloOnboarding.objects.create(
         token=secrets.token_urlsafe(24),
@@ -971,7 +1043,7 @@ def welcome_existing(admin, user, language=""):
 
 def welcome_mail_sent(user):
     """The latest welcome mail that reached the user's mail server, or None."""
-    from users.models import MailMessage  # noqa: PLC0415
+    from users.models import MailMessage
 
     return (
         MailMessage.objects.filter(
@@ -992,9 +1064,9 @@ def reset_password(admin, user, password, *, email=None):
     the new link is mailed when the user has an address.
     Return (onboarding, mail or None).
     """
-    from users.models import MailMessage  # noqa: PLC0415
+    from users.models import MailMessage
 
-    if len(password) < 8:  # noqa: PLR2004
+    if len(password) < 8:
         raise SetupError("Adgangskoden skal være mindst 8 tegn.")
     if email is not None:
         email = email.strip().lower()
@@ -1005,7 +1077,8 @@ def reset_password(admin, user, password, *, email=None):
     user.save(update_fields=["password"])
     remember_password(user, password)
     SiloOnboarding.objects.filter(user=user, revoked=False).update(
-        revoked=True, password="",
+        revoked=True,
+        password="",
     )
     last = SiloOnboarding.objects.filter(user=user).first()
     onboarding = SiloOnboarding.objects.create(

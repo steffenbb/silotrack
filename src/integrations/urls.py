@@ -6,7 +6,9 @@ urlpatterns = [
     path("silo/title", silo_views.silo_title_panel, name="silo_title_panel"),
     path("silo/request", silo_views.silo_request_title, name="silo_request_title"),
     path("silo/oensker", silo_views.silo_my_requests, name="silo_my_requests"),
-    path("silo/liste/<int:list_id>", silo_views.list_silo_toggle, name="list_silo_toggle"),
+    path(
+        "silo/liste/<int:list_id>", silo_views.list_silo_toggle, name="list_silo_toggle"
+    ),
     path("silo/raekker", silo_views.silo_rows_toggle, name="silo_rows_toggle"),
     path("home/new-episodes", silo_views.home_new_episodes, name="home_new_episodes"),
     path("home/rate", silo_views.home_rate, name="home_rate"),
@@ -101,7 +103,11 @@ urlpatterns = [
     ),
     path("bridge/books/friends", book_api.friends, name="book_api_friends"),
     path("bridge/books/recommend", book_api.recommend, name="book_api_recommend"),
-    path("bridge/books/recommendations", book_api.recommendations, name="book_api_recommendations"),
+    path(
+        "bridge/books/recommendations",
+        book_api.recommendations,
+        name="book_api_recommendations",
+    ),
     path(
         "bridge/books/recommendations/<int:recommendation_id>/dismiss",
         book_api.dismiss_recommendation,
@@ -111,6 +117,10 @@ urlpatterns = [
     path("bridge/books/finished", book_api.finished, name="book_api_finished"),
     path("bridge/books/adaptations", book_api.adaptations, name="book_api_adaptations"),
     path("bridge/people/active", book_api.people_active, name="book_api_people_active"),
-    path("bridge/people/follows", book_api.people_follows, name="book_api_people_follows"),
-    path("bridge/people/authors", book_api.people_authors, name="book_api_people_authors"),
+    path(
+        "bridge/people/follows", book_api.people_follows, name="book_api_people_follows"
+    ),
+    path(
+        "bridge/people/authors", book_api.people_authors, name="book_api_people_authors"
+    ),
 ]

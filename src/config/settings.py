@@ -73,9 +73,10 @@ def secret(key, default=undefined, **kwargs):
 # See https://docs.djangoproject.com/en/stable/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
+_DEFAULT_SECRET_KEY = "ifx7bdUWo5EwC2NQNihjRjOrW00Cdv5Y"  # noqa: S105
 SECRET_KEY = config(
     "SECRET",
-    default=secret("SECRET_FILE", default="ifx7bdUWo5EwC2NQNihjRjOrW00Cdv5Y"),
+    default=secret("SECRET_FILE", default=_DEFAULT_SECRET_KEY),
 )
 
 
@@ -122,7 +123,6 @@ INSTALLED_APPS = [
     "lists",
     "users",
     "friends",
-    "debug_toolbar",
     "django_celery_beat",
     "django_celery_results",
     "django_select2",
@@ -153,7 +153,6 @@ REST_FRAMEWORK = {
 APPEND_SLASH = True
 
 MIDDLEWARE = [
-    "debug_toolbar.middleware.DebugToolbarMiddleware",
     # How long each page takes on the server, for the admin health page
     "app.timing.TimingMiddleware",
     "django.middleware.security.SecurityMiddleware",
@@ -175,6 +174,10 @@ MIDDLEWARE = [
     # Convert HTML 404s for API requests into JSON responses
     "api.middleware.ApiJsonErrorMiddleware",
 ]
+
+if DEBUG:
+    INSTALLED_APPS.append("debug_toolbar")
+    MIDDLEWARE.insert(0, "debug_toolbar.middleware.DebugToolbarMiddleware")
 
 YAMTRACK_AUTO_LOGIN_USERNAME = config("YAMTRACK_AUTO_LOGIN_USERNAME", default=None)
 if YAMTRACK_AUTO_LOGIN_USERNAME:
@@ -714,10 +717,19 @@ if REDIS_PREFIX:
 CELERY_WORKER_HIJACK_ROOT_LOGGER = False
 # Background jobs that run at once; each one is its own process (~150-250 MB)
 CELERY_WORKER_CONCURRENCY = config("CELERY_WORKER_CONCURRENCY", default=1, cast=int)
-CELERY_WORKER_MAX_TASKS_PER_CHILD = 1
+CELERY_WORKER_MAX_TASKS_PER_CHILD = config(
+    "CELERY_WORKER_MAX_TASKS_PER_CHILD",
+    default=100,
+    cast=int,
+)
 CELERY_BEAT_SYNC_EVERY = 1
 
 CELERY_TASK_TRACK_STARTED = True
+CELERY_TASK_SOFT_TIME_LIMIT = config(
+    "CELERY_TASK_SOFT_TIME_LIMIT",
+    default=60 * 60 * 5,
+    cast=int,
+)
 CELERY_TASK_TIME_LIMIT = 60 * 60 * 6  # 6 hours
 
 CELERY_RESULT_EXTENDED = True
@@ -729,9 +741,10 @@ CELERY_TASK_STORE_ERRORS_EVEN_IF_IGNORED = True
 CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
 
 # https://docs.celeryq.dev/en/stable/userguide/configuration.html#task-serializer
-CELERY_TASK_SERIALIZER = "pickle"
+CELERY_TASK_SERIALIZER = "json"
 # https://docs.celeryq.dev/en/stable/userguide/configuration.html#std-setting-accept_content
-CELERY_ACCEPT_CONTENT = ["application/json", "application/x-python-serialize"]
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_RESULT_SERIALIZER = "json"
 
 
 DAILY_DIGEST_HOUR = config(
@@ -747,15 +760,21 @@ USER_MESSAGE_RETENTION_DAYS = config(
 CELERY_BEAT_SCHEDULE = {
     "fetch_local_embed": {
         "task": "AI: fetch the local search model",
-        "schedule": crontab(hour=2, minute=41),  # once; after that it finds the files there
+        "schedule": crontab(
+            hour=2, minute=41
+        ),  # once; after that it finds the files there
     },
     "silo_plot_neighbours": {
         "task": "Silo: plot neighbours",
-        "schedule": crontab(hour=3, minute=17),  # nightly: new titles become neighbours of old ones
+        "schedule": crontab(
+            hour=3, minute=17
+        ),  # nightly: new titles become neighbours of old ones
     },
     "danish_plots": {
         "task": "AI: Danish plot texts",
-        "schedule": crontab(minute=27),  # hourly, a few dozen titles; the next catalog build shows them
+        "schedule": crontab(
+            minute=27
+        ),  # hourly, a few dozen titles; the next catalog build shows them
     },
     "silo_cowatch_map": {
         "task": "Silo: co-watch map",
@@ -764,7 +783,9 @@ CELERY_BEAT_SCHEDULE = {
     },
     "opdag_refresh": {
         "task": "Opdag: refresh snapshots",
-        "schedule": crontab(minute=3),  # every hour (app.opdag_snapshot.REFRESH_HOURS); the Silo rows follow
+        "schedule": crontab(
+            minute=3
+        ),  # every hour (app.opdag_snapshot.REFRESH_HOURS); the Silo rows follow
     },
     "silo_sync_recent": {
         "task": "Silo: sync recent history",
@@ -801,7 +822,9 @@ CELERY_BEAT_SCHEDULE = {
     },
     "books_adaptations": {
         "task": "Books: adaptations",
-        "schedule": crontab(hour=4, minute=23),  # nightly: films and series based on the book app's books
+        "schedule": crontab(
+            hour=4, minute=23
+        ),  # nightly: films and series based on the book app's books
     },
     "trakt_related": {
         "task": "Silo: Trakt related titles",
@@ -830,19 +853,27 @@ CELERY_BEAT_SCHEDULE = {
     },
     "silo_plot_vectors": {
         "task": "Silo: plot vectors",
-        "schedule": crontab(minute=27),  # after the hourly TMDB run; seconds once caught up
+        "schedule": crontab(
+            minute=27
+        ),  # after the hourly TMDB run; seconds once caught up
     },
     "silo_tag_check": {
         "task": "Silo: tag check",
-        "schedule": crontab(minute=47),  # up to CHECKS_PER_RUN close calls an hour, within the day's ceiling
+        "schedule": crontab(
+            minute=47
+        ),  # up to CHECKS_PER_RUN close calls an hour, within the day's ceiling
     },
     "silo_tag_check_sprint": {
         "task": "Silo: tag check sprint",
-        "schedule": crontab(minute="*/10"),  # one day at full speed (tags.SPRINT_DAY), then nothing
+        "schedule": crontab(
+            minute="*/10"
+        ),  # one day at full speed (tags.SPRINT_DAY), then nothing
     },
     "silo_tag_picks": {
         "task": "Silo: tag picks",
-        "schedule": crontab(minute="*/10"),  # until every untagged title is through (then a no-op for a week)
+        "schedule": crontab(
+            minute="*/10"
+        ),  # until every untagged title is through (then a no-op for a week)
     },
     "silo_catalog_full": {
         "task": "Silo: catalog full",
@@ -856,7 +887,9 @@ CELERY_BEAT_SCHEDULE = {
     },
     "silo_retry_unmatched_all": {
         "task": "Silo: retry unmatched titles for everyone",
-        "schedule": crontab(hour="*/6", minute=19),  # titles that failed once usually match later
+        "schedule": crontab(
+            hour="*/6", minute=19
+        ),  # titles that failed once usually match later
     },
     "silo_check_keys": {
         "task": "Silo: check keys",
@@ -890,8 +923,43 @@ CELERY_BEAT_SCHEDULE = {
 }
 
 IS_PROD = not any(cmd in sys.argv for cmd in ("runserver", "test"))
+if (
+    IS_PROD
+    and not DEBUG
+    and SECRET_KEY == _DEFAULT_SECRET_KEY
+    and not any(
+        cmd in sys.argv
+        for cmd in (
+            "collectstatic",
+            "makemigrations",
+            "migrate",
+            "compilemessages",
+            "check",
+            "showmigrations",
+        )
+    )
+):
+    raise ImproperlyConfigured("SECRET environment variable must be set in production.")
+
 if IS_PROD:
     ALLAUTH_TRUSTED_CLIENT_IP_HEADER = "X-Real-IP"
+
+SECURE_COOKIES = config(
+    "SECURE_COOKIES",
+    default=bool(
+        IS_PROD
+        and not DEBUG
+        and any(o.startswith("https://") for o in CSRF_TRUSTED_ORIGINS)
+    ),
+    cast=bool,
+)
+if SECURE_COOKIES:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = config("SECURE_HSTS_SECONDS", default=31536000, cast=int)
+
+PUSH_ALLOW_PRIVATE = config("PUSH_ALLOW_PRIVATE", default=False, cast=bool)
+APPRISE_ALLOW_PRIVATE = config("APPRISE_ALLOW_PRIVATE", default=False, cast=bool)
 if CSRF_TRUSTED_ORIGINS:
     # Check if all origins start with http:// or https://
     all_http = all(

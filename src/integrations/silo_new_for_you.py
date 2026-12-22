@@ -77,7 +77,9 @@ def genre_da(name):
 
 
 def _genres(card):
-    return {genre.strip().lower() for genre in card.get("genres") or [] if genre.strip()}
+    return {
+        genre.strip().lower() for genre in card.get("genres") or [] if genre.strip()
+    }
 
 
 def _scores(user):
@@ -135,8 +137,9 @@ def _tracked(user):
     for model, kind in ((Movie, "movie"), (TV, "series")):
         tracked |= {
             (kind, str(media_id))
-            for media_id in model.objects.filter(user=user, item__source="tmdb")
-            .values_list("item__media_id", flat=True)
+            for media_id in model.objects.filter(
+                user=user, item__source="tmdb"
+            ).values_list("item__media_id", flat=True)
         }
     return tracked
 
@@ -166,8 +169,13 @@ def _card(card, matched):
         "url": url,
         "silo_url": silo_url,
         "content_id": str(card["content_id"]),
-        "kind": pgettext_lazy("media kind", "film") if kind == "movie" else pgettext_lazy("media kind", "serie"),
-        "reason": format_lazy(", ".join(["{}"] * len(matched[:2])), *[genre_da(genre) for genre in matched[:2]]),
+        "kind": pgettext_lazy("media kind", "film")
+        if kind == "movie"
+        else pgettext_lazy("media kind", "serie"),
+        "reason": format_lazy(
+            ", ".join(["{}"] * len(matched[:2])),
+            *[genre_da(genre) for genre in matched[:2]],
+        ),
         "added_at": card.get("added_at") or "",
     }
 
@@ -190,7 +198,11 @@ def _from_catalog(client, days):
             continue
         state = card.get("user_state") or {}
         # Already seen, started, or marked Not interested
-        if state.get("played") or state.get("watched_count") or state.get("not_interested"):
+        if (
+            state.get("played")
+            or state.get("watched_count")
+            or state.get("not_interested")
+        ):
             continue
         fresh.append(card)
     return fresh
@@ -216,14 +228,16 @@ def recently_added(client, days):
 MODEL_MIN_VOTES = {"movie": 80, "tv": 30}
 MODEL_SKIP_GENRES = ("Reality", "Talk", "News", "Soap", "Sport", "Children")
 MODEL_QUALITY = 15  # match points a title of the best quality gains
-MODEL_MIN_PCT = 85  # among the user's own top 15 %: the same bar for long and short histories
+MODEL_MIN_PCT = (
+    85  # among the user's own top 15 %: the same bar for long and short histories
+)
 MODEL_MIN_HISTORY = 5
 
 
 def from_model(user, *, days=14, limit=10, media_type=None):
     """[(Title, match)] of what Silo added lately, best fit first, or None when the
     taste model cannot say (no catalog, or too little watched)."""
-    from app import discover  # noqa: PLC0415
+    from app import discover
 
     ctx = discover.context(user)
     if len(ctx.seen) < MODEL_MIN_HISTORY:
@@ -236,9 +250,11 @@ def from_model(user, *, days=14, limit=10, media_type=None):
         "AND coalesce(s.pct, 0) >= $min_pct"
     )
     params = {
-        "min_movie": MODEL_MIN_VOTES["movie"], "min_tv": MODEL_MIN_VOTES["tv"],
+        "min_movie": MODEL_MIN_VOTES["movie"],
+        "min_tv": MODEL_MIN_VOTES["tv"],
         "since": (timezone.now() - timedelta(days=days)).timestamp(),
-        "skip_genres": list(MODEL_SKIP_GENRES), "min_pct": MODEL_MIN_PCT,
+        "skip_genres": list(MODEL_SKIP_GENRES),
+        "min_pct": MODEL_MIN_PCT,
     }
     if media_type:
         where += " AND t.media_type = $media_type"
@@ -247,7 +263,12 @@ def from_model(user, *, days=14, limit=10, media_type=None):
     if store is None:
         return None
     return discover.scored_titles(
-        user, ctx, where, params, order=f"s.exact + {MODEL_QUALITY} * t.quality DESC", limit=limit,
+        user,
+        ctx,
+        where,
+        params,
+        order=f"s.exact + {MODEL_QUALITY} * t.quality DESC",
+        limit=limit,
     )
 
 
@@ -261,7 +282,9 @@ def _model_card(title, match):
             "title": title.title,
             "year": title.year,
             "poster_url": title.image,
-            "added_at": title.added_at.isoformat() if hasattr(title.added_at, "isoformat") else "",
+            "added_at": title.added_at.isoformat()
+            if hasattr(title.added_at, "isoformat")
+            else "",
         },
         [g.lower() for g in genres],
     ) | {"match": match}
@@ -275,8 +298,10 @@ def build(user, *, days=14, limit=10):
     """
     try:
         found = from_model(user, days=days, limit=limit)
-    except Exception:  # noqa: BLE001 - the genre way still works
-        logger.warning("New for you by the taste model failed for %s", user.id, exc_info=True)
+    except Exception:
+        logger.warning(
+            "New for you by the taste model failed for %s", user.id, exc_info=True
+        )
         found = None
     if found is not None:
         return [_model_card(title, match) for title, match in found]

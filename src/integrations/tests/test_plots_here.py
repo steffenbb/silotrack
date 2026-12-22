@@ -12,7 +12,9 @@ class TickHereTests(SimpleTestCase):
         with (
             mock.patch.object(plots, "running", return_value=False),
             mock.patch.object(plots, "configured", return_value=True),
-            mock.patch.object(plots, "status", return_value={"waiting": waiting, "finished": 0}),
+            mock.patch.object(
+                plots, "status", return_value={"waiting": waiting, "finished": 0}
+            ),
             mock.patch.object(plots, "_count_finished"),
             mock.patch.object(workers_ai, "probe"),
             mock.patch.object(workers_ai, "background_left", return_value=0.0),
@@ -35,16 +37,21 @@ class TickHereTests(SimpleTestCase):
 
 class BrokenRunTests(SimpleTestCase):
     def test_a_run_that_broke_off_is_tried_again(self):
-        import json  # noqa: PLC0415
-        import tempfile  # noqa: PLC0415
-        from pathlib import Path  # noqa: PLC0415
+        import json
+        import tempfile
+        from pathlib import Path
 
-        from django.core.cache import cache  # noqa: PLC0415
+        from django.core.cache import cache
 
-        from integrations import silo_catalog  # noqa: PLC0415
+        from integrations import silo_catalog
 
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(plots, "folder", return_value=Path(tmp)):
-            (Path(tmp) / "last.json").write_text(json.dumps({"waiting": 0, "published": 0}))
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            mock.patch.object(plots, "folder", return_value=Path(tmp)),
+        ):
+            (Path(tmp) / "last.json").write_text(
+                json.dumps({"waiting": 0, "published": 0})
+            )
             version = cache.get(silo_catalog.VERSION_KEY) or 0
             cache.set(plots.SEEN_KEY, version, None)
             self.addCleanup(cache.delete, plots.SEEN_KEY)
@@ -62,9 +69,9 @@ class BrokenRunTests(SimpleTestCase):
             start.assert_called_once()
 
     def test_a_published_file_behind_the_stored_vectors_starts_a_run(self):
-        from django.core.cache import cache  # noqa: PLC0415
+        from django.core.cache import cache
 
-        from integrations import plot_build, silo_catalog  # noqa: PLC0415
+        from integrations import plot_build, silo_catalog
 
         cache.set(plots.SEEN_KEY, cache.get(silo_catalog.VERSION_KEY) or 0, None)
         self.addCleanup(cache.delete, plots.SEEN_KEY)
@@ -75,7 +82,9 @@ class BrokenRunTests(SimpleTestCase):
                 mock.patch.object(plots, "configured", return_value=True),
                 mock.patch.object(plots, "status", return_value=last),
                 mock.patch.object(plots, "_count_finished"),
-                mock.patch.object(plot_build, "_published_count", return_value=published),
+                mock.patch.object(
+                    plot_build, "_published_count", return_value=published
+                ),
                 mock.patch.object(workers_ai, "probe"),
                 mock.patch.object(workers_ai, "background_left", return_value=1e9),
                 mock.patch.object(plots, "start", return_value=True),

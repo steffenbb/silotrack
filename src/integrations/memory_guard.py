@@ -47,21 +47,32 @@ def available_mb():
 def _send_again(args, kwargs, tries, reason):
     task = current_task
     name = getattr(task, "name", "?")
-    if task is None or not getattr(task, "request", None) or task.request.called_directly:
+    if (
+        task is None
+        or not getattr(task, "request", None)
+        or task.request.called_directly
+    ):
         logger.info("Memory guard: %s skipped (%s)", name, reason)
         return {"skipped": reason}
     if tries >= MAX_TRIES:
-        logger.warning("Memory guard: %s skipped after %d tries (%s)", name, tries, reason)
+        logger.warning(
+            "Memory guard: %s skipped after %d tries (%s)", name, tries, reason
+        )
         return {"skipped": reason, "tries": tries}
-    task.apply_async(args=args, kwargs={**kwargs, TRY_ARG: tries + 1}, countdown=RETRY_SECONDS)
+    task.apply_async(
+        args=args, kwargs={**kwargs, TRY_ARG: tries + 1}, countdown=RETRY_SECONDS
+    )
     logger.info("Memory guard: %s waits %d s (%s)", name, RETRY_SECONDS, reason)
     return {"waiting": reason, "try": tries + 1}
 
 
 def _waiting():
     now = time.time()
-    return {name: (first, seen) for name, (first, seen) in (cache.get(QUEUE_KEY) or {}).items()
-            if now - seen < QUEUE_STALE}
+    return {
+        name: (first, seen)
+        for name, (first, seen) in (cache.get(QUEUE_KEY) or {}).items()
+        if now - seen < QUEUE_STALE
+    }
 
 
 def _turn(name):
@@ -73,7 +84,9 @@ def _turn(name):
     """
     waiting = _waiting()
     mine = waiting.get(name, (time.time(), 0))[0]
-    return not any(first < mine for other, (first, _seen) in waiting.items() if other != name)
+    return not any(
+        first < mine for other, (first, _seen) in waiting.items() if other != name
+    )
 
 
 def _wait_in_line(name):
@@ -91,7 +104,13 @@ def _leave_line(name):
 
 def release_all():
     """Free every slot (at worker start: the jobs that held them were cut off)."""
-    cache.delete_many([BUILD_LOCK_KEY, QUEUE_KEY, *(READ_KEY.format(slot) for slot in range(READ_SLOTS))])
+    cache.delete_many(
+        [
+            BUILD_LOCK_KEY,
+            QUEUE_KEY,
+            *(READ_KEY.format(slot) for slot in range(READ_SLOTS)),
+        ]
+    )
 
 
 def heavy(build=False, need=None):
@@ -114,16 +133,28 @@ def heavy(build=False, need=None):
                 key = BUILD_LOCK_KEY
                 if not _turn(name):
                     _wait_in_line(name)
-                    return _send_again(args, kwargs, tries, "another builder has waited longer")
+                    return _send_again(
+                        args, kwargs, tries, "another builder has waited longer"
+                    )
                 if not cache.add(key, name, BUILD_LOCK_SECONDS):
                     _wait_in_line(name)
-                    return _send_again(args, kwargs, tries, f"{cache.get(key)} is building")
+                    return _send_again(
+                        args, kwargs, tries, f"{cache.get(key)} is building"
+                    )
                 _leave_line(name)
             else:
-                key = next((READ_KEY.format(slot) for slot in range(READ_SLOTS)
-                            if cache.add(READ_KEY.format(slot), name, BUILD_LOCK_SECONDS)), None)
+                key = next(
+                    (
+                        READ_KEY.format(slot)
+                        for slot in range(READ_SLOTS)
+                        if cache.add(READ_KEY.format(slot), name, BUILD_LOCK_SECONDS)
+                    ),
+                    None,
+                )
                 if key is None:
-                    return _send_again(args, kwargs, tries, f"{READ_SLOTS} heavy jobs running")
+                    return _send_again(
+                        args, kwargs, tries, f"{READ_SLOTS} heavy jobs running"
+                    )
             try:
                 return func(*args, **kwargs)
             finally:

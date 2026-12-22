@@ -46,7 +46,12 @@ CHUNK = 1 << 20
 
 
 def folder():
-    path = Path(getattr(settings, "CATALOG_DIR", "") or settings.BASE_DIR / "db" / "catalog") / "movielens"
+    path = (
+        Path(
+            getattr(settings, "CATALOG_DIR", "") or settings.BASE_DIR / "db" / "catalog"
+        )
+        / "movielens"
+    )
     path.mkdir(parents=True, exist_ok=True)
     return path
 
@@ -74,7 +79,11 @@ def data_file():
 def _older():
     """Earlier builds of this version, oldest first."""
     return sorted(
-        (p for p in folder().glob(f"{VERSION}*.duckdb") if p != _built() and ".part" not in p.name),
+        (
+            p
+            for p in folder().glob(f"{VERSION}*.duckdb")
+            if p != _built() and ".part" not in p.name
+        ),
         key=lambda p: p.stat().st_mtime,
     )
 
@@ -104,8 +113,7 @@ def _get(url, target):
     with requests.get(url, stream=True, timeout=(20, 120)) as response:
         response.raise_for_status()
         with open(target, "wb") as out:
-            for chunk in response.iter_content(CHUNK):
-                out.write(chunk)
+            out.writelines(response.iter_content(CHUNK))
 
 
 def _from_official(work):
@@ -113,7 +121,10 @@ def _from_official(work):
     _get(OFFICIAL, archive)
     with zipfile.ZipFile(archive) as zipped:
         for name in FILES:
-            with zipped.open(f"ml-32m/{name}") as source, open(work / name, "wb") as out:
+            with (
+                zipped.open(f"ml-32m/{name}") as source,
+                open(work / name, "wb") as out,
+            ):
                 shutil.copyfileobj(source, out, CHUNK)
     archive.unlink()
 
@@ -129,20 +140,29 @@ def fetch(work):
     for source, how in tries:
         try:
             how(work)
-        except (requests.RequestException, OSError, zipfile.BadZipFile, KeyError) as error:
+        except (
+            requests.RequestException,
+            OSError,
+            zipfile.BadZipFile,
+            KeyError,
+        ) as error:
             logger.warning("MovieLens from %s failed: %s", source, error)
             continue
-        wrong = [name for name, digest in FILES.items() if _sha256(work / name) != digest]
+        wrong = [
+            name for name, digest in FILES.items() if _sha256(work / name) != digest
+        ]
         if not wrong:
             return source
-        logger.error("MovieLens from %s: wrong checksum for %s", source, ", ".join(wrong))
+        logger.error(
+            "MovieLens from %s: wrong checksum for %s", source, ", ".join(wrong)
+        )
     msg = "MovieLens could not be fetched"
     raise RuntimeError(msg)
 
 
 def ensure(force=False):
     """Fetch and build when there is no file for this version yet; a summary."""
-    from integrations import movielens_build  # noqa: PLC0415
+    from integrations import movielens_build
 
     if _built().exists() and not force:
         return {"skipped": "already built", **(status() or {})}
@@ -172,11 +192,11 @@ def ensure(force=False):
             older.unlink(missing_ok=True)
     finally:
         shutil.rmtree(work, ignore_errors=True)
-    from datetime import UTC, datetime  # noqa: PLC0415
+    from datetime import UTC, datetime
 
     info |= {"source": source, "version": VERSION, "at": datetime.now(UTC).isoformat()}
     info_file().write_text(json.dumps(info))
-    from integrations import catalog_store  # noqa: PLC0415
+    from integrations import catalog_store
 
     catalog_store.request_build()
     return info
@@ -187,14 +207,20 @@ def films():
     path = data_file()
     if not path.exists():
         return {}
-    import duckdb  # noqa: PLC0415
+    import duckdb
 
     with duckdb.connect(str(path), read_only=True) as con:
-        rows = con.execute("SELECT tmdb, rating, votes, neighbours, nearness, tags FROM films").fetchall()
+        rows = con.execute(
+            "SELECT tmdb, rating, votes, neighbours, nearness, tags FROM films"
+        ).fetchall()
         found = {row[0]: row[1:] for row in rows}
-        has_ease = con.execute("SELECT count(*) FROM duckdb_tables() WHERE table_name = 'ease'").fetchone()[0]
+        has_ease = con.execute(
+            "SELECT count(*) FROM duckdb_tables() WHERE table_name = 'ease'"
+        ).fetchone()[0]
         if USE_EASE and has_ease:
-            for tmdb, neighbours, nearness in con.execute("SELECT tmdb, neighbours, nearness FROM ease").fetchall():
+            for tmdb, neighbours, nearness in con.execute(
+                "SELECT tmdb, neighbours, nearness FROM ease"
+            ).fetchall():
                 if tmdb in found and neighbours:
                     rating, votes, _n, _s, tags = found[tmdb]
                     found[tmdb] = (rating, votes, neighbours, nearness, tags)
@@ -206,10 +232,12 @@ def watched_next():
     path = data_file()
     if not path.exists():
         return {}
-    import duckdb  # noqa: PLC0415
+    import duckdb
 
     with duckdb.connect(str(path), read_only=True) as con:
-        if not con.execute("SELECT count(*) FROM duckdb_tables() WHERE table_name = 'next'").fetchone()[0]:
+        if not con.execute(
+            "SELECT count(*) FROM duckdb_tables() WHERE table_name = 'next'"
+        ).fetchone()[0]:
             return {}
         rows = con.execute("SELECT tmdb, nexts, lifts FROM next").fetchall()
     return {tmdb: list(zip(nexts, lifts, strict=False)) for tmdb, nexts, lifts in rows}
@@ -220,13 +248,15 @@ def factors():
     path = data_file()
     if not path.exists():
         return None
-    import duckdb  # noqa: PLC0415
-    import numpy as np  # noqa: PLC0415
+    import duckdb
+    import numpy as np
 
-    from integrations import movielens_build  # noqa: PLC0415
+    from integrations import movielens_build
 
     with duckdb.connect(str(path), read_only=True) as con:
-        found = con.execute("SELECT tmdb, factors, n FROM factors ORDER BY tmdb").fetchnumpy()
+        found = con.execute(
+            "SELECT tmdb, factors, n FROM factors ORDER BY tmdb"
+        ).fetchnumpy()
     if not len(found["tmdb"]):
         return None
     unit = np.stack(found["factors"]).astype(np.float32)

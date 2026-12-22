@@ -80,7 +80,7 @@ class ImportYamtrack(TestCase):
         csv_content = b""""media_id","source","media_type","title","image","season_number","episode_number","score","status","notes","start_date","end_date","progress","created_at","progressed_at"
 "123192","tmdb","tv","The Crowded Room","https://image.tmdb.org/t/p/w500/vRmopCFp0j1eJGbILLsYsYzxmL8.jpg","","","","Completed","test
 test","2026-05-14 11:09:00+00:00","2026-05-14 11:09:00+00:00","10","2026-05-14 11:09:26.617144+00:00","2026-05-14 11:09:00+00:00"
-"""  # noqa: E501
+"""
 
         yamtrack.importer(BytesIO(csv_content), self.user, "new")
 
@@ -454,7 +454,7 @@ class ImportYamtrackNewMode(TestCase):
 
         movies = Movie.objects.filter(user=self.user)
         self.assertEqual(movies.count(), 2)
-        self.assertTrue(all(movie.score == 9 for movie in movies))  # noqa: PLR2004
+        self.assertTrue(all(movie.score == 9 for movie in movies))
 
     def test_open_anime_is_completed(self):
         """An anime still open in Yamtrack is completed by the file."""
@@ -642,7 +642,7 @@ class ImportYamtrackShowAdultTitles(TestCase):
         """A title lookup for a row without an ID follows the user preference."""
         user = get_user_model().objects.create_user(
             username="test",
-            password="12345",  # noqa: S106
+            password="12345",
             show_adult_titles=False,
         )
         mock_search.return_value = {

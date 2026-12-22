@@ -3,7 +3,7 @@ from unittest import mock
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.db import connection
-from django.test import TestCase, override_settings
+from django.test import override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
@@ -15,7 +15,7 @@ from lists.models import CustomList
 
 
 def make_user(name, **fields):
-    user = get_user_model().objects.create_user(username=name, password="x")  # noqa: S106
+    user = get_user_model().objects.create_user(username=name, password="x")
     for field, value in fields.items():
         setattr(user, field, value)
     user.save()
@@ -69,7 +69,9 @@ class FriendRequestTests(DanishTestCase):
 
         friendship = Friendship.objects.get()
         self.assertEqual(friendship.status, Friendship.Status.PENDING)
-        self.assertIn("Anna vil gerne være venner", UserMessage.objects.get(user=self.bo).message)
+        self.assertIn(
+            "Anna vil gerne være venner", UserMessage.objects.get(user=self.bo).message
+        )
         send.assert_called_once()
         self.assertEqual(send.call_args.args[0], "bo@example.com")
         self.assertEqual(send.call_args.args[3], "mail/friend_request.html")
@@ -92,7 +94,7 @@ class FriendRequestTests(DanishTestCase):
             post.return_value.ok = True
             post.return_value.json.return_value = {"id": "m1"}
             with self.settings(RESEND_API_KEY="key"):
-                from friends import tasks  # noqa: PLC0415
+                from friends import tasks
 
                 tasks.mail_friend_request(friendship.id)
         html = post.call_args.kwargs["json"]["html"]
@@ -109,25 +111,33 @@ class FriendRequestTests(DanishTestCase):
     def test_accept_and_decline(self):
         """Only the one asked can answer; a no leaves no trace."""
         asked = Friendship.objects.create(from_user=self.bo, to_user=self.anna)
-        self.client.post(reverse("friend_answer", args=[asked.id]), {"action": "accept"})
+        self.client.post(
+            reverse("friend_answer", args=[asked.id]), {"action": "accept"}
+        )
         self.assertTrue(services.are_friends(self.anna, self.bo))
         self.assertIn("har sagt ja", UserMessage.objects.get(user=self.bo).message)
 
         carl = make_user("carl")
         other = Friendship.objects.create(from_user=carl, to_user=self.anna)
-        self.client.post(reverse("friend_answer", args=[other.id]), {"action": "decline"})
+        self.client.post(
+            reverse("friend_answer", args=[other.id]), {"action": "decline"}
+        )
         self.assertFalse(Friendship.objects.filter(id=other.id).exists())
 
         # Someone else's request cannot be answered
         dora = make_user("dora")
         theirs = Friendship.objects.create(from_user=carl, to_user=dora)
-        response = self.client.post(reverse("friend_answer", args=[theirs.id]), {"action": "accept"})
+        response = self.client.post(
+            reverse("friend_answer", args=[theirs.id]), {"action": "accept"}
+        )
         self.assertEqual(response.status_code, 404)
 
     def test_home_card_and_badge(self):
         """Waiting requests show on Home and as a count in the menu."""
         asked = Friendship.objects.create(from_user=self.bo, to_user=self.anna)
-        self.assertContains(self.client.get(reverse("home_friend_requests")), "vil gerne være venner")
+        self.assertContains(
+            self.client.get(reverse("home_friend_requests")), "vil gerne være venner"
+        )
         self.assertContains(self.client.get(reverse("friend_requests_badge")), ">1<")
 
         response = self.client.post(
@@ -177,9 +187,15 @@ class FriendPageTests(DanishTestCase):
 
     def test_create_a_list_together(self):
         """The quick action makes a list both can edit."""
-        response = self.client.post(reverse("friend_list", args=["bo"]), {"name": "Juleaften"})
+        response = self.client.post(
+            reverse("friend_list", args=["bo"]), {"name": "Juleaften"}
+        )
         custom_list = CustomList.objects.get(name="Juleaften")
-        self.assertRedirects(response, reverse("list_detail", args=[custom_list.id]), fetch_redirect_response=False)
+        self.assertRedirects(
+            response,
+            reverse("list_detail", args=[custom_list.id]),
+            fetch_redirect_response=False,
+        )
         self.assertEqual(custom_list.owner, self.anna)
         self.assertTrue(custom_list.user_can_edit(self.bo))
 
@@ -191,7 +207,9 @@ class FriendPageTests(DanishTestCase):
         for media_id in ("1", "2", "3"):
             movie(self.anna, media_id, status=Status.COMPLETED.value, score=8)
             movie(self.bo, media_id, status=Status.COMPLETED.value, score=8)
-        self.assertEqual(services.taste_match(self.anna, self.bo), {"percent": 100, "common": 3})
+        self.assertEqual(
+            services.taste_match(self.anna, self.bo), {"percent": 100, "common": 3}
+        )
 
     def test_lists_are_marked_and_open_read_only(self):
         """Shared lists first and marked; the friend's own lists open read only."""
@@ -201,7 +219,9 @@ class FriendPageTests(DanishTestCase):
         CustomList.objects.create(name="Carls", owner=self.carl)
         page = self.client.get(reverse("friend_page", args=["bo"]))
         lists = page.context["lists"]
-        self.assertEqual([entry["list"].name for entry in lists], ["Sammen", "Bos egen"])
+        self.assertEqual(
+            [entry["list"].name for entry in lists], ["Sammen", "Bos egen"]
+        )
         self.assertTrue(lists[0]["shared"])
         self.assertFalse(lists[1]["shared"])
         self.assertContains(page, "I er begge på")
@@ -211,7 +231,11 @@ class FriendPageTests(DanishTestCase):
         self.assertContains(self.client.get(view), "du kan se den, men ikke ændre den")
         # A list the viewer is on opens as usual
         shared = self.client.get(reverse("friend_list_view", args=["bo", together.id]))
-        self.assertRedirects(shared, reverse("list_detail", args=[together.id]), fetch_redirect_response=False)
+        self.assertRedirects(
+            shared,
+            reverse("list_detail", args=[together.id]),
+            fetch_redirect_response=False,
+        )
 
     def test_private_friend_shows_only_shared_lists(self):
         """Not sharing: their own lists are hidden and cannot be opened."""
@@ -221,16 +245,21 @@ class FriendPageTests(DanishTestCase):
         page = self.client.get(reverse("friend_page", args=["bo"]))
         self.assertNotContains(page, "Bos egen")
         response = self.client.get(reverse("friend_list_view", args=["bo", theirs.id]))
-        self.assertRedirects(response, reverse("friends"), fetch_redirect_response=False)
+        self.assertRedirects(
+            response, reverse("friends"), fetch_redirect_response=False
+        )
 
     def test_strangers_lists_stay_closed(self):
         """Not friends: their lists cannot be opened."""
         carls = CustomList.objects.create(name="Carls", owner=self.carl)
         response = self.client.get(reverse("friend_list_view", args=["carl", carls.id]))
-        self.assertRedirects(response, reverse("friends"), fetch_redirect_response=False)
+        self.assertRedirects(
+            response, reverse("friends"), fetch_redirect_response=False
+        )
 
     def test_page_queries_do_not_grow_with_titles(self):
         """Many titles, ratings and lists: the same handful of queries."""
+
         def count():
             with CaptureQueriesContext(connection) as queries:
                 self.client.get(reverse("friend_page", args=["bo"]))
@@ -263,7 +292,11 @@ class TitleAndRecommendationTests(DanishTestCase):
         self.carl = make_user("carl")
         befriend(self.bo, self.anna)
         self.client.force_login(self.anna)
-        self.title = {"media_type": "movie", "media_id": "1", "source": Sources.MANUAL.value}
+        self.title = {
+            "media_type": "movie",
+            "media_id": "1",
+            "source": Sources.MANUAL.value,
+        }
 
     def test_panel_is_empty_without_friends(self):
         """No friends, no box."""
@@ -298,12 +331,18 @@ class TitleAndRecommendationTests(DanishTestCase):
         self.assertContains(home, "Anbefalet af Anna")
         self.assertContains(home, "Film 1")
 
-        self.client.post(reverse("friend_recommendation_dismiss", args=[recommendation.id]))
-        self.assertNotContains(self.client.get(reverse("home_recommendations")), "Film 1")
+        self.client.post(
+            reverse("friend_recommendation_dismiss", args=[recommendation.id])
+        )
+        self.assertNotContains(
+            self.client.get(reverse("home_recommendations")), "Film 1"
+        )
 
     def test_recommend_needs_a_friend(self):
         """Nobody picked: an answer saying so, nothing saved."""
-        response = self.client.post(reverse("friend_recommend"), {**self.title, "friends": [self.carl.id]})
+        response = self.client.post(
+            reverse("friend_recommend"), {**self.title, "friends": [self.carl.id]}
+        )
         self.assertContains(response, "Vælg mindst én ven")
         self.assertFalse(Recommendation.objects.exists())
 
@@ -316,7 +355,7 @@ class FriendsWatchedTests(DanishTestCase):
     """What friends watched: the Home row and the weekly mail."""
 
     def setUp(self):
-        from django.utils import timezone  # noqa: PLC0415
+        from django.utils import timezone
 
         self.now = timezone.now()
         self.anna = make_user("anna", email="anna@example.com")
@@ -326,13 +365,25 @@ class FriendsWatchedTests(DanishTestCase):
         befriend(self.anna, self.bo)
         befriend(self.cy, self.anna)
         for user in (self.bo, self.cy, self.dan):
-            movie(user, "1", status=Status.COMPLETED.value, end_date=self.now - timezone.timedelta(days=1))
-        movie(self.bo, "2", status=Status.COMPLETED.value, end_date=self.now - timezone.timedelta(days=30))
+            movie(
+                user,
+                "1",
+                status=Status.COMPLETED.value,
+                end_date=self.now - timezone.timedelta(days=1),
+            )
+        movie(
+            self.bo,
+            "2",
+            status=Status.COMPLETED.value,
+            end_date=self.now - timezone.timedelta(days=30),
+        )
 
     def test_only_sharing_friends_and_recent_titles(self):
-        from django.utils import timezone  # noqa: PLC0415
+        from django.utils import timezone
 
-        rows = services.friends_watched(self.anna, self.now - timezone.timedelta(days=14))
+        rows = services.friends_watched(
+            self.anna, self.now - timezone.timedelta(days=14)
+        )
         self.assertEqual([row["item"].title for row in rows], ["Film 1"])
         self.assertEqual(rows[0]["names"], ["bo"])
         self.assertEqual(rows[0]["who"], "bo")
@@ -347,24 +398,31 @@ class FriendsWatchedTests(DanishTestCase):
         self.assertContains(response, "Dine venner ser")
         self.assertContains(response, "Film 1")
         self.client.force_login(self.dan)
-        self.assertNotContains(self.client.get(reverse("home_friends_watched")), "Dine venner ser")
+        self.assertNotContains(
+            self.client.get(reverse("home_friends_watched")), "Dine venner ser"
+        )
 
     @override_settings(RESEND_API_KEY="re_test", SITE_URL="https://t.example")
     def test_weekly_mail_has_friends(self):
-        from django.utils import timezone  # noqa: PLC0415
+        from django.utils import timezone
 
-        from users import mail_jobs  # noqa: PLC0415
-        from users.tests.test_mail import FakeResponse  # noqa: PLC0415
+        from users import mail_jobs
+        from users.tests.test_mail import FakeResponse
 
         Recommendation.objects.create(
-            from_user=self.bo, to_user=self.anna, item=Item.objects.get(media_id="2"), note="Den er god",
+            from_user=self.bo,
+            to_user=self.anna,
+            item=Item.objects.get(media_id="2"),
+            note="Den er god",
         )
         start = self.now - timezone.timedelta(days=3)
         with (
             mock.patch("integrations.silo_new_for_you.new_for_you", return_value=[]),
             mock.patch("users.mail.requests.post", return_value=FakeResponse()) as post,
         ):
-            mail_jobs.send_digest(self.anna, start, self.now + timezone.timedelta(hours=1))
+            mail_jobs.send_digest(
+                self.anna, start, self.now + timezone.timedelta(hours=1)
+            )
         html = post.call_args.kwargs["json"]["html"]
         self.assertIn("Dine venner", html)
         self.assertIn("Set af bo", html)

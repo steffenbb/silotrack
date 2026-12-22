@@ -14,7 +14,7 @@ class ReloadCalendarLockTests(TestCase):
     def setUp(self):
         """Start with no locks."""
         cache.clear()
-        self.user = get_user_model().objects.create_user(username="u", password="x")  # noqa: S106
+        self.user = get_user_model().objects.create_user(username="u", password="x")
 
     @patch("events.tasks.fetch_releases", return_value="done")
     def test_second_full_reload_is_skipped(self, fetch):

@@ -22,7 +22,9 @@ def account_view(request, user_id):
             _save_email(request, user)
         elif action == "password":
             _new_password(request, user)
-            return redirect(reverse("admin:silotrack_account", args=[user.id]) + "#welcome")
+            return redirect(
+                reverse("admin:silotrack_account", args=[user.id]) + "#welcome"
+            )
         elif action == "digest":
             user.weekly_digest_enabled = request.POST.get("weekly_digest") == "on"
             user.save(update_fields=["weekly_digest_enabled"])
@@ -31,7 +33,9 @@ def account_view(request, user_id):
             _send_digest(request, user)
         elif action == "welcome":
             _welcome(request, user)
-            return redirect(reverse("admin:silotrack_account", args=[user.id]) + "#welcome")
+            return redirect(
+                reverse("admin:silotrack_account", args=[user.id]) + "#welcome"
+            )
         return redirect("admin:silotrack_account", user.id)
 
     link = SiloOnboarding.objects.filter(user=user).first()
@@ -58,10 +62,12 @@ def account_view(request, user_id):
 
 def _send_digest(request, user):
     """Send the user last week's digest now, e.g. to see how it looks."""
-    from users import mail_jobs  # noqa: PLC0415
+    from users import mail_jobs
 
     if not (mail.enabled() and user.email):
-        messages.error(request, "Kræver at mail er sat op og at brugeren har en e-mailadresse.")
+        messages.error(
+            request, "Kræver at mail er sat op og at brugeren har en e-mailadresse."
+        )
         return
     start, end = mail_jobs.week_bounds()
     try:
@@ -87,7 +93,9 @@ def _language_label(user):
 def _welcome(request, user):
     """A new welcome link: mailed when the user has an address, else to copy."""
     _link, sent = silo_onboarding.welcome_existing(
-        request.user, user, request.POST.get("language", ""),
+        request.user,
+        user,
+        request.POST.get("language", ""),
     )
     if sent is None:
         messages.success(
@@ -113,7 +121,9 @@ def _save_email(request, user):
     user.save(update_fields=["email"])
     messages.success(
         request,
-        f"E-mailadressen er gemt for {user.username}." if email else "E-mailadressen er fjernet.",
+        f"E-mailadressen er gemt for {user.username}."
+        if email
+        else "E-mailadressen er fjernet.",
     )
 
 

@@ -13,7 +13,10 @@ class AdminLayoutTests(TestCase):
     def setUp(self):
         cache.clear()
         self.admin = get_user_model().objects.create_user(
-            username="boss", password="pw12345!", is_staff=True, is_superuser=True,  # noqa: S106
+            username="boss",
+            password="pw12345!",
+            is_staff=True,
+            is_superuser=True,
         )
         self.client.force_login(self.admin)
 
@@ -31,7 +34,11 @@ class AdminLayoutTests(TestCase):
             response = self.client.get(reverse(f"admin:{name}"))
             self.assertEqual(response.status_code, 200, name)
             html = response.content.decode()
-            self.assertRegex(html, rf'th-tab th-on"[^>]*>\s*<span[^>]*>[^<]*</span>\s*<span>{tab}</span>', name)
+            self.assertRegex(
+                html,
+                rf'th-tab th-on"[^>]*>\s*<span[^>]*>[^<]*</span>\s*<span>{tab}</span>',
+                name,
+            )
             self.assertRegex(html, rf'th-subtab th-on"[^>]*>{sub}<', name)
 
     def test_front_page_lists_what_needs_attention(self):
@@ -45,16 +52,20 @@ class AdminLayoutTests(TestCase):
         self.assertRedirects(response, reverse("admin:silotrack_onboarding"))
         response = self.client.get("/admin/helbred/")
         self.assertRedirects(
-            response, reverse("admin:silotrack_health"), fetch_redirect_response=False,
+            response,
+            reverse("admin:silotrack_health"),
+            fetch_redirect_response=False,
         )
 
     def test_links_page_extends_a_link(self):
-        from datetime import timedelta  # noqa: PLC0415
+        from datetime import timedelta
 
-        from django.utils import timezone  # noqa: PLC0415
+        from django.utils import timezone
 
         link = SiloOnboarding.objects.create(
-            token="t1", user=self.admin, silo_username="boss",
+            token="t1",
+            user=self.admin,
+            silo_username="boss",
             expires_at=timezone.now() + timedelta(days=1),
         )
         response = self.client.post(

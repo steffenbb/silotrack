@@ -4,6 +4,8 @@ Runs from AppConfig.ready, after the admin has found every app's tables
 (django.contrib.admin comes before "app" in INSTALLED_APPS).
 """
 
+import contextlib
+
 from django.contrib import admin
 from django.contrib.admin.exceptions import NotRegistered
 
@@ -44,10 +46,44 @@ NAMES = {
 
 # The groups the Database page shows them in, in order
 SECTIONS = (
-    ("Titler og historik", (("app", "item"), ("app", "movie"), ("app", "tv"), ("app", "season"), ("app", "episode"), ("app", "anime"))),
-    ("Brugere", (("users", "user"), ("account", "emailaddress"), ("socialaccount", "socialaccount"), ("socialaccount", "socialapp"))),
-    ("Lister, kalender og beskeder", (("lists", "customlist"), ("lists", "customlistitem"), ("events", "event"), ("app", "usermessage"))),
-    ("Baggrundsjob", (("django_celery_beat", "periodictask"), ("django_celery_beat", "crontabschedule"), ("django_celery_beat", "intervalschedule"), ("django_celery_results", "taskresult"))),
+    (
+        "Titler og historik",
+        (
+            ("app", "item"),
+            ("app", "movie"),
+            ("app", "tv"),
+            ("app", "season"),
+            ("app", "episode"),
+            ("app", "anime"),
+        ),
+    ),
+    (
+        "Brugere",
+        (
+            ("users", "user"),
+            ("account", "emailaddress"),
+            ("socialaccount", "socialaccount"),
+            ("socialaccount", "socialapp"),
+        ),
+    ),
+    (
+        "Lister, kalender og beskeder",
+        (
+            ("lists", "customlist"),
+            ("lists", "customlistitem"),
+            ("events", "event"),
+            ("app", "usermessage"),
+        ),
+    ),
+    (
+        "Baggrundsjob",
+        (
+            ("django_celery_beat", "periodictask"),
+            ("django_celery_beat", "crontabschedule"),
+            ("django_celery_beat", "intervalschedule"),
+            ("django_celery_results", "taskresult"),
+        ),
+    ),
 )
 
 
@@ -85,15 +121,15 @@ def search_big_relations(model_admin, site=admin.site):
     """
     autocomplete = list(model_admin.autocomplete_fields)
     raw_id = list(model_admin.raw_id_fields)
-    for field in model_admin.model._meta.get_fields():  # noqa: SLF001
+    for field in model_admin.model._meta.get_fields():
         if field.auto_created or not (field.many_to_one or field.many_to_many):
             continue
         related = field.related_model
-        if related is None or related._meta.app_label not in BIG_TABLES:  # noqa: SLF001
+        if related is None or related._meta.app_label not in BIG_TABLES:
             continue
         if field.name in autocomplete or field.name in raw_id:
             continue
-        related_admin = site._registry.get(related)  # noqa: SLF001
+        related_admin = site._registry.get(related)
         if related_admin is not None and related_admin.search_fields:
             autocomplete.append(field.name)
         else:
@@ -104,17 +140,15 @@ def search_big_relations(model_admin, site=admin.site):
 
 def tidy(site=admin.site):
     """Unregister unused tables, give the rest Danish titles and search boxes."""
-    for model_admin in site._registry.values():  # noqa: SLF001
+    for model_admin in site._registry.values():
         search_big_relations(model_admin, site)
-    for model in list(site._registry):  # noqa: SLF001
-        key = (model._meta.app_label, model._meta.model_name)  # noqa: SLF001
+    for model in list(site._registry):
+        key = (model._meta.app_label, model._meta.model_name)
         if key in UNUSED:
-            try:
+            with contextlib.suppress(NotRegistered):
                 site.unregister(model)
-            except NotRegistered:
-                pass
             continue
-        model_admin = site._registry[model]  # noqa: SLF001
+        model_admin = site._registry[model]
         if key in NAMES and not isinstance(model_admin, DanishTitles):
             # A subclass of the admin's own class with the titles mixed in
             model_admin.__class__ = type(
@@ -126,12 +160,9 @@ def tidy(site=admin.site):
 
 def sections(site=admin.site):
     """The Database page: [(heading, [{name, url, add_url}])]."""
-    from django.urls import NoReverseMatch, reverse  # noqa: PLC0415
+    from django.urls import NoReverseMatch, reverse
 
-    by_key = {
-        (m._meta.app_label, m._meta.model_name): m  # noqa: SLF001
-        for m in site._registry  # noqa: SLF001
-    }
+    by_key = {(m._meta.app_label, m._meta.model_name): m for m in site._registry}
     result = []
     for heading, keys in SECTIONS:
         rows = []

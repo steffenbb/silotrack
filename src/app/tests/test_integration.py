@@ -1,10 +1,13 @@
 import os
 from datetime import date
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.utils import timezone
 from playwright.sync_api import expect, sync_playwright
+
+from app.models import Status
 
 
 class IntegrationTest(StaticLiveServerTestCase):
@@ -22,6 +25,7 @@ class IntegrationTest(StaticLiveServerTestCase):
 
     def setUp(self):
         """Set up test data for CustomList model."""
+        self.page.context.clear_cookies()
         self.credentials = {"username": "test", "password": "12345"}
         self.user = get_user_model().objects.create_user(**self.credentials)
         self.page.goto(f"{self.live_server_url}/")
@@ -32,6 +36,7 @@ class IntegrationTest(StaticLiveServerTestCase):
             self.credentials["password"],
         )
         self.page.get_by_role("button", name="Sign in").click()
+        expect(self.page.locator("#global-search")).to_be_visible()
 
     @classmethod
     def tearDownClass(cls):
@@ -40,10 +45,11 @@ class IntegrationTest(StaticLiveServerTestCase):
         cls.browser.close()
         cls.playwright.stop()
 
+    @patch("app.views.HOME_SECTIONS", (Status.IN_PROGRESS.value, Status.PLANNING.value))
     def test_season_progress_edit(self):
         """Test the progress edit of a season."""
-        self.page.get_by_placeholder("Search tv shows...").fill("breaking bad")
-        self.page.get_by_role("button").nth(1).click()
+        self.page.locator("#global-search").fill("breaking bad")
+        self.page.locator("#global-search").press("Enter")
         expect(self.page.locator("h2")).to_contain_text("Search Results")
         self.page.get_by_title("Breaking Bad", exact=True).click()
         expect(self.page.get_by_role("main")).to_contain_text("Breaking Bad")
@@ -63,7 +69,7 @@ class IntegrationTest(StaticLiveServerTestCase):
         expect(self.page.get_by_role("main")).to_contain_text(
             f"Last watched: {fixed_date.strftime(datetime_format)}",
         )
-        self.page.get_by_role("link", name="Home").click()
+        self.page.goto(f"{self.live_server_url}/planlagt")
         expect(self.page.get_by_text("Breaking Bad S1")).to_be_visible()
         self.page.locator("#media-grid-in-progress-season").get_by_role("button").nth(
             4,
@@ -75,11 +81,9 @@ class IntegrationTest(StaticLiveServerTestCase):
 
     def test_tv_completed(self):
         """Test the completed status of a TV show."""
-        self.page.get_by_placeholder("Search tv shows...").click()
-        self.page.get_by_placeholder("Search tv shows...").fill("breaking bad")
-        self.page.locator("form").filter(has_text="TV Shows TV").get_by_role(
-            "button",
-        ).first.click()
+        self.page.locator("#global-search").click()
+        self.page.locator("#global-search").fill("breaking bad")
+        self.page.locator("#global-search").press("Enter")
         expect(self.page.locator("h2")).to_contain_text("Search Results")
         self.page.get_by_title("Breaking Bad", exact=True).click()
         expect(self.page.get_by_role("main")).to_contain_text("Breaking Bad")
@@ -93,8 +97,8 @@ class IntegrationTest(StaticLiveServerTestCase):
 
     def test_season_completed(self):
         """Test the completed status of a season."""
-        self.page.get_by_placeholder("Search tv shows...").fill("breaking bad")
-        self.page.get_by_role("button").nth(1).click()
+        self.page.locator("#global-search").fill("breaking bad")
+        self.page.locator("#global-search").press("Enter")
         expect(self.page.locator("h2")).to_contain_text("Search Results")
         self.page.get_by_title("Breaking Bad", exact=True).click()
         expect(self.page.get_by_role("main")).to_contain_text("Breaking Bad")
@@ -111,7 +115,7 @@ class IntegrationTest(StaticLiveServerTestCase):
     def test_tv_manual(self):
         """Test the manual creation of a TV show."""
         # Create TV show
-        self.page.get_by_role("link", name="Create Custom").click()
+        self.page.goto(f"{self.live_server_url}/create")
         self.page.get_by_placeholder("Enter title").click()
         self.page.get_by_placeholder("Enter title").fill("Friends")
         self.page.get_by_placeholder("Enter image URL").click()

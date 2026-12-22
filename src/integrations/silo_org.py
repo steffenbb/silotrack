@@ -16,8 +16,8 @@ import hashlib
 import json
 import logging
 import secrets
-import time
 import string
+import time
 import uuid
 
 import requests
@@ -75,7 +75,9 @@ class AuthError(OrgError):
 
 def generate_password():
     """A password that is easy to type: three groups of four characters."""
-    groups = ["".join(secrets.choice(PASSWORD_ALPHABET) for _ in range(4)) for _ in range(3)]
+    groups = [
+        "".join(secrets.choice(PASSWORD_ALPHABET) for _ in range(4)) for _ in range(3)
+    ]
     return "-".join(groups)
 
 
@@ -84,8 +86,13 @@ def _bloem(method, path, token, body=None, *, idempotent=False):
     if idempotent:
         headers["Idempotency-Key"] = str(uuid.uuid4())
     url = f"{settings.SILO_URL}/api/bloem/v2{path}"
+    sender = (
+        silo._http_session().request
+        if requests.request is silo._REAL_REQUEST
+        else requests.request
+    )
     try:
-        response = requests.request(
+        response = sender(
             method,
             url,
             headers=headers,
@@ -94,7 +101,9 @@ def _bloem(method, path, token, body=None, *, idempotent=False):
         )
     except requests.RequestException as exc:
         logger.warning("Could not reach Silo's organization API: %s", exc)
-        raise OrgError("Kunne ikke få forbindelse til Silo. Prøv igen om lidt.") from exc
+        raise OrgError(
+            "Kunne ikke få forbindelse til Silo. Prøv igen om lidt."
+        ) from exc
     if response.ok:
         if response.status_code in (204, 205) or not response.content:
             return {}
@@ -113,17 +122,16 @@ def _error(response):
     if fields:
         message = f"{message} ({', '.join(f'{k}: {v}' for k, v in fields.items())})"
     logger.info("Silo organization API %s: %s %s", response.status_code, code, message)
-    if response.status_code == 409 or code == "authorization_state_stale":  # noqa: PLR2004
+    if response.status_code == 409 or code == "authorization_state_stale":
         return StaleError(message or "Noget blev ændret i Silo imens.")
     if response.status_code in (401, 403):
-        error_class = AuthError if response.status_code == 401 else OrgError  # noqa: PLR2004
+        error_class = AuthError if response.status_code == 401 else OrgError
         return error_class(
             "Silo tillod det ikke (%s). Er det gemte login administrator for organisationen?"
             % (message or code or response.status_code),
         )
     return OrgError(
-        "Silo svarede med en fejl (%s): %s"
-        % (response.status_code, message or code or "-"),
+        f"Silo svarede med en fejl ({response.status_code}): {message or code or '-'}",
     )
 
 
@@ -160,7 +168,7 @@ def _fresh_seconds(path):
 def _refresh_later(path):
     """Read a list from Silo again in the background, once at a time."""
     if cache.add(f"silo-org-refreshing:{path}", "1", 2 * 60):
-        from integrations import tasks  # noqa: PLC0415
+        from integrations import tasks
 
         tasks.silo_org_refresh.delay(path)
 
@@ -225,7 +233,7 @@ def _session_key(login):
 def forget_session(login=None):
     """Forget the kept admin session, so the next request signs in again."""
     # Imported here: users.models imports integrations at import time
-    from users.models import SiloManagerLogin  # noqa: PLC0415
+    from users.models import SiloManagerLogin
 
     login = login or SiloManagerLogin.current()
     key = login and _session_key(login)
@@ -244,7 +252,7 @@ class OrgSession:
     def __init__(self, login=None):
         """Use the given login, or the saved one."""
         # Imported here: users.models imports integrations at import time
-        from users.models import SiloManagerLogin  # noqa: PLC0415
+        from users.models import SiloManagerLogin
 
         self.login = login or SiloManagerLogin.current()
         if self.login is None:
@@ -302,7 +310,7 @@ class OrgSession:
         }
         try:
             cache.set(key, helpers.encrypt(json.dumps(data)), self.seconds)
-        except Exception:  # noqa: BLE001 - without the cache: sign out as before
+        except Exception:
             logger.warning("Could not keep the Silo admin session", exc_info=True)
             self.kept = False
             return
@@ -318,12 +326,16 @@ class OrgSession:
     def _admin(self, method, path, body=None, *, idempotent=False):
         """Call an admin path; a refused kept session is renewed once."""
         try:
-            return _bloem(method, f"/admin{path}", self.token, body, idempotent=idempotent)
+            return _bloem(
+                method, f"/admin{path}", self.token, body, idempotent=idempotent
+            )
         except AuthError:
             if not self.reused:
                 raise
             self._drop()
-            return _bloem(method, f"/admin{path}", self.token, body, idempotent=idempotent)
+            return _bloem(
+                method, f"/admin{path}", self.token, body, idempotent=idempotent
+            )
 
     def _ensure(self):
         """Sign in and open the organization admin session, once."""
@@ -369,8 +381,10 @@ class OrgSession:
         except (TypeError, ValueError):
             expires = 0
         # Renew a little before Silo would refuse it
-        self.seconds = min(SESSION_SECONDS, expires - 60) if expires else SESSION_SECONDS
-        if self.seconds > 60:  # noqa: PLR2004
+        self.seconds = (
+            min(SESSION_SECONDS, expires - 60) if expires else SESSION_SECONDS
+        )
+        if self.seconds > 60:
             self._keep()
         else:
             self.kept = False
@@ -475,7 +489,9 @@ class OrgSession:
             group["id"] = str(group["id"])
             if group.get("library_ids") is not None:
                 group["library_ids"] = [str(i) for i in group["library_ids"]]
-        return sorted(found, key=lambda g: (not g.get("is_default"), g.get("name", "").lower()))
+        return sorted(
+            found, key=lambda g: (not g.get("is_default"), g.get("name", "").lower())
+        )
 
     def group(self, group_id):
         """One access group, or None."""
@@ -570,9 +586,7 @@ class OrgSession:
         account_id = str(person["account_id"])
         who = person.get("display_name") or person.get("email") or account_id
         name = f"{PERSONAL_PREFIX}{who}"[:100]
-        description = (
-            f"Egne biblioteker for {who}, lavet i SiloTrack. {personal_marker(account_id)}"
-        )
+        description = f"Egne biblioteker for {who}, lavet i SiloTrack. {personal_marker(account_id)}"
         group = self.personal_group(account_id)
         if group is not None:
             self.update_group(group, name, description, library_ids)
@@ -624,7 +638,9 @@ class OrgSession:
         answer = self.change("POST", "/organization/invitations", body)
         token = answer.get("claim_token")
         if not token:
-            raise OrgError("Silo lavede invitationen, men gav ikke noget link til at tage imod den.")
+            raise OrgError(
+                "Silo lavede invitationen, men gav ikke noget link til at tage imod den."
+            )
         return accept_invitation(token, email, password)
 
 
@@ -683,7 +699,9 @@ def build_people_overview():
             entry = {
                 "profile_id": profile["id"],
                 "profile": profile.get("name") or "",
-                "group": "Egne biblioteker" if is_personal(group) else group.get("name", ""),
+                "group": "Egne biblioteker"
+                if is_personal(group)
+                else group.get("name", ""),
                 "group_id": profile.get("group_id"),
             }
             info["profiles"].append(entry)
@@ -715,8 +733,10 @@ def accept_invitation(token, email, password):
             timeout=silo.TIMEOUT,
         )
     except requests.RequestException as exc:
-        raise OrgError("Kunne ikke få forbindelse til Silo. Prøv igen om lidt.") from exc
-    if response.status_code == 409:  # noqa: PLR2004
+        raise OrgError(
+            "Kunne ikke få forbindelse til Silo. Prøv igen om lidt."
+        ) from exc
+    if response.status_code == 409:
         raise OrgError("Silo har allerede en konto med denne e-mailadresse.")
     if not response.ok:
         try:
@@ -724,8 +744,7 @@ def accept_invitation(token, email, password):
         except ValueError:
             detail = ""
         raise OrgError(
-            "Silo oprettede ikke kontoen (%s): %s"
-            % (response.status_code, detail or "-"),
+            f"Silo oprettede ikke kontoen ({response.status_code}): {detail or '-'}",
         )
     body = response.json()
     tokens = body.get("tokens") or {}

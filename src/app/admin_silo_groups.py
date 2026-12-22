@@ -108,7 +108,10 @@ def _page_data(org):
             for group in personal
         ],
         "personal": {
-            p["account_id"] for g in personal for p in profiles if p["group_id"] == g["id"]
+            p["account_id"]
+            for g in personal
+            for p in profiles
+            if p["group_id"] == g["id"]
         },
     }
 
@@ -139,7 +142,9 @@ def _apply(org, action, post):
     group_id = post.get("group_id", "")
     if action == "move_many":
         target = post.get("target_group_id", "")
-        chosen = [value.split("|", 1) for value in post.getlist("profiles") if "|" in value]
+        chosen = [
+            value.split("|", 1) for value in post.getlist("profiles") if "|" in value
+        ]
         if not chosen:
             raise silo_org.OrgError("Vælg mindst én profil at flytte.")
         group = org.group(target)
@@ -234,7 +239,9 @@ def _change_person(request, org, account_id, record):
     }
     if previous:
         defaults["previous_groups"] = previous
-    SiloPersonalLibraries.objects.update_or_create(account_id=account_id, defaults=defaults)
+    SiloPersonalLibraries.objects.update_or_create(
+        account_id=account_id, defaults=defaults
+    )
     messages.success(request, "Personens egne biblioteker er gemt i Silo.")
 
 

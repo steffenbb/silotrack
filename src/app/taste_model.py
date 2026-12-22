@@ -59,9 +59,13 @@ FRESH_LIFT = 0.05
 FRESH_DAYS = 42
 
 PROFILE_SECONDS = 30 * 60
-SILO_SIGNALS_SECONDS = 60 * 60  # Silo's favourites and given-up films, read again each hour
+SILO_SIGNALS_SECONDS = (
+    60 * 60
+)  # Silo's favourites and given-up films, read again each hour
 EVAL_KEY = "taste-model-evaluation"
-LIKED_SHARE = 0.3  # a user's strongest share of what they watched counts as liked in the check
+LIKED_SHARE = (
+    0.3  # a user's strongest share of what they watched counts as liked in the check
+)
 EVAL_MIN_LIKED = 4  # titles a user needs to be checked (a series is one title)
 
 # A taste as (term, weight) rows, from liked and disliked titles
@@ -108,7 +112,12 @@ def info():
     found = catalog_store.info()
     if not found:
         return None
-    return {**found, "at": parse_datetime(found["at"]) if isinstance(found.get("at"), str) else found.get("at")}
+    return {
+        **found,
+        "at": parse_datetime(found["at"])
+        if isinstance(found.get("at"), str)
+        else found.get("at"),
+    }
 
 
 def similarities(a, b):
@@ -120,7 +129,11 @@ def similarities(a, b):
     return {(x, y): value for x, y, value in store.rows(PAIRS_SQL, {"a": a, "b": b})}
 
 
-SIMILAR_BLEND = {"term": 0.5, "plot": 0.25, "link": 0.25}  # before the check has tuned a blend
+SIMILAR_BLEND = {
+    "term": 0.5,
+    "plot": 0.25,
+    "link": 0.25,
+}  # before the check has tuned a blend
 
 
 def similar_blend():
@@ -140,7 +153,10 @@ def similar_blend():
     if total <= 0:
         return dict(SIMILAR_BLEND)
     # Never one part alone: each keeps at least a tenth
-    shares = {k: max(0.1, v / total) for k, v in (("term", term), ("plot", plot), ("link", link))}
+    shares = {
+        k: max(0.1, v / total)
+        for k, v in (("term", term), ("plot", plot), ("link", link))
+    }
     total = sum(shares.values())
     return {k: v / total for k, v in shares.items()}
 
@@ -202,14 +218,14 @@ def plot_vectors(content_ids, table="title_plot"):
 
     table="title_ml": their MovieLens factors instead (films MovieLens knows, or placed among them).
     """
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
     store = _store()
     ids = sorted(set(content_ids))
     if store is None or not ids or not catalog_store.has_table_in(store, table):
         return {}
     rows = store.rows(
-        f"SELECT t.content_id, p.v FROM c.{table} p JOIN c.titles t USING (idx) "  # noqa: S608 - our names
+        f"SELECT t.content_id, p.v FROM c.{table} p JOIN c.titles t USING (idx) "
         "WHERE t.content_id IN (SELECT unnest(strs($ids)))",
         {"ids": ids},
     )
@@ -218,7 +234,7 @@ def plot_vectors(content_ids, table="title_plot"):
 
 def _centres(vectors, weights, k):
     """Weighted k-means: up to k centres, each scaled to length one."""
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
     k = max(1, min(k, len(vectors)))
     order = np.argsort(-weights)
@@ -249,10 +265,10 @@ def rated_taste(found, table="title_ml"):
     Empty for those who have liked too few films MovieLens knows.
     table="title_cw": the same on the co-watch map (integrations.cowatch_map), films and series.
     """
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
-    liked = [(cid, w) for cid, w in found if w > 0.2]  # noqa: PLR2004
-    disliked = [(cid, w) for cid, w in found if w < -0.2]  # noqa: PLR2004
+    liked = [(cid, w) for cid, w in found if w > 0.2]
+    disliked = [(cid, w) for cid, w in found if w < -0.2]
     vectors = plot_vectors([cid for cid, _w in liked + disliked], table=table)
     result = {}
     have = [(vectors[cid], w) for cid, w in liked if cid in vectors]
@@ -260,9 +276,11 @@ def rated_taste(found, table="title_ml"):
         matrix = np.vstack([v for v, _w in have])
         weights = np.array([w for _v, w in have], dtype=np.float32)
         k = min(PLOT_INTERESTS, 1 + len(have) // 6)
-        result["pos"] = [[round(float(x), 5) for x in c] for c in _centres(matrix, weights, k)]
+        result["pos"] = [
+            [round(float(x), 5) for x in c] for c in _centres(matrix, weights, k)
+        ]
         against = [(vectors[cid], -w) for cid, w in disliked if cid in vectors]
-        if len(against) >= 2:  # noqa: PLR2004
+        if len(against) >= 2:
             centre = sum(v * w for v, w in against)
             centre /= max(float(np.linalg.norm(centre)), 1e-6)
             result["neg"] = [[round(float(x), 5) for x in centre]]
@@ -276,10 +294,10 @@ def plot_taste(found):
     crime and family comedy do not average into anything), and what they
     turned away from as one. Empty when no plots are known yet.
     """
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
-    liked = [(cid, w) for cid, w in found if w > 0.2]  # noqa: PLR2004
-    disliked = [(cid, w) for cid, w in found if w < -0.2]  # noqa: PLR2004
+    liked = [(cid, w) for cid, w in found if w > 0.2]
+    disliked = [(cid, w) for cid, w in found if w < -0.2]
     vectors = plot_vectors([cid for cid, _w in liked + disliked])
     result = {}
     have = [(vectors[cid], w) for cid, w in liked if cid in vectors]
@@ -287,16 +305,20 @@ def plot_taste(found):
         matrix = np.vstack([v for v, _w in have])
         weights = np.array([w for _v, w in have], dtype=np.float32)
         k = min(PLOT_INTERESTS, 1 + len(have) // 6)
-        result["pos"] = [[round(float(x), 5) for x in c] for c in _centres(matrix, weights, k)]
+        result["pos"] = [
+            [round(float(x), 5) for x in c] for c in _centres(matrix, weights, k)
+        ]
     against = [(vectors[cid], -w) for cid, w in disliked if cid in vectors]
-    if len(against) >= 2:  # noqa: PLR2004
+    if len(against) >= 2:
         centre = sum(v * w for v, w in against)
         centre /= max(float(np.linalg.norm(centre)), 1e-6)
         result["neg"] = [[round(float(x), 5) for x in centre]]
     return result
 
 
-INTEREST_GROUPS = 6  # a taste split into at most this many groups (k-means on the plots) ...
+INTEREST_GROUPS = (
+    6  # a taste split into at most this many groups (k-means on the plots) ...
+)
 INTEREST_MIN = 5  # ... of at least this many liked titles each
 INTEREST_SHARE = 0.8  # a group holding more of the liked titles than this is the whole taste (Til dig), not a part
 INTEREST_NEAR = 0.85  # a title belongs with a group when this close: a share of how close its own titles are
@@ -313,9 +335,9 @@ def interests(user, every=False):
     two groups, not one blurred middle. Empty while too few liked titles
     have a plot vector.
     """
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
-    liked = [(cid, w) for cid, w in taste(user).signals if w > 0.2]  # noqa: PLR2004
+    liked = [(cid, w) for cid, w in taste(user).signals if w > 0.2]
     vectors = plot_vectors([cid for cid, _w in liked])
     have = [(cid, w) for cid, w in liked if cid in vectors]
     if len(have) < 2 * INTEREST_MIN:
@@ -334,22 +356,30 @@ def interests(user, every=False):
         others = np.flatnonzero(groups != g)
         # How much closer its titles are to its middle than the user's other liked titles are:
         # small for a leftover of unrelated titles k-means had to put somewhere
-        lift = float(np.median(close) - (np.median(closeness[others, g]) if len(others) else 0.0))
+        lift = float(
+            np.median(close) - (np.median(closeness[others, g]) if len(others) else 0.0)
+        )
         # Most liked first; the closest to the group's middle first among equals
         order = members[np.lexsort((-close, -weights[members]))]
-        found.append({
-            "centre": [round(float(x), 5) for x in centre],
-            "members": [have[i][0] for i in order],
-            # The group's most typical titles (closest to its middle): what its name is written from
-            "typical": [have[i][0] for i in members[np.argsort(-close)]],
-            "weight": round(float(weights[members].sum()), 3),
-            "near": round(float(np.median(close)) * INTEREST_NEAR, 4),
-            "lift": round(lift, 4),
-            "share": round(len(members) / len(have), 3),
-        })
+        found.append(
+            {
+                "centre": [round(float(x), 5) for x in centre],
+                "members": [have[i][0] for i in order],
+                # The group's most typical titles (closest to its middle): what its name is written from
+                "typical": [have[i][0] for i in members[np.argsort(-close)]],
+                "weight": round(float(weights[members].sum()), 3),
+                "near": round(float(np.median(close)) * INTEREST_NEAR, 4),
+                "lift": round(lift, 4),
+                "share": round(len(members) / len(have), 3),
+            }
+        )
     found.sort(key=lambda group: -group["weight"])
     # every: the loose leftovers too (to look at them)
-    return found if every else [group for group in found if group["share"] <= INTEREST_SHARE]
+    return (
+        found
+        if every
+        else [group for group in found if group["share"] <= INTEREST_SHARE]
+    )
 
 
 def plot_similar(content_id, limit=40):
@@ -390,7 +420,7 @@ def liked_also(sources, targets):
 def linked(content_id, limit=None):
     """[(content id, 0..1)] "people who liked this also liked" (TMDB's, Trakt's and
     MovieLens' in turn, integrations.catalog_build), best first; all the catalog keeps."""
-    from integrations.catalog_build import LINKS_KEPT  # noqa: PLC0415
+    from integrations.catalog_build import LINKS_KEPT
 
     limit = limit or LINKS_KEPT
     store = _store()
@@ -461,7 +491,9 @@ BLEND_DEFAULT = {
 
 
 PERSONAL_BLEND_KEY = "taste-model-blend-user-{user_id}"
-PERSONAL_MIN_HIDDEN = 40  # hidden titles a user needs in the check to be given a blend of their own
+PERSONAL_MIN_HIDDEN = (
+    40  # hidden titles a user needs in the check to be given a blend of their own
+)
 
 
 def _stored_blend(key):
@@ -499,7 +531,11 @@ def blend_params(user_id=None):
 def rarity(term):
     """How rare a part is (higher is rarer), or None when it says nothing (too common or alone)."""
     store = _store()
-    found = store.rows("SELECT rarity FROM c.terms WHERE term = $term", {"term": term}) if store else []
+    found = (
+        store.rows("SELECT rarity FROM c.terms WHERE term = $term", {"term": term})
+        if store
+        else []
+    )
     return found[0][0] if found else None
 
 
@@ -524,9 +560,9 @@ def _age_weight(when, *, rated=True):
 
 def episodes_watched(user):
     """{tmdb id of a series: episodes the user has watched of it}."""
-    from django.db.models import Count  # noqa: PLC0415
+    from django.db.models import Count
 
-    from app.models import Episode  # noqa: PLC0415
+    from app.models import Episode
 
     return {
         str(row["related_season__related_tv__item__media_id"]): row["n"]
@@ -541,9 +577,9 @@ def episodes_watched(user):
 
 def series_pace(user):
     """{tmdb id of a series: (episodes watched, days from first to last, last watched)}."""
-    from django.db.models import Count, Max, Min  # noqa: PLC0415
+    from django.db.models import Count, Max, Min
 
-    from app.models import Episode  # noqa: PLC0415
+    from app.models import Episode
 
     found = {}
     for row in (
@@ -552,11 +588,17 @@ def series_pace(user):
             related_season__related_tv__item__source="tmdb",
         )
         .values("related_season__related_tv__item__media_id")
-        .annotate(n=Count("item", distinct=True), first=Min("end_date"), last=Max("end_date"))
+        .annotate(
+            n=Count("item", distinct=True), first=Min("end_date"), last=Max("end_date")
+        )
     ):
         first, last = row["first"], row["last"]
         days = (last - first).total_seconds() / 86400 if first and last else None
-        found[str(row["related_season__related_tv__item__media_id"])] = (row["n"], days, last)
+        found[str(row["related_season__related_tv__item__media_id"])] = (
+            row["n"],
+            days,
+            last,
+        )
     return found
 
 
@@ -577,8 +619,12 @@ EARLY_STOP_WEIGHT = -0.6
 LEFT_SHARE = 0.5  # stopped before the middle ...
 LEFT_DAYS = 21  # ... and left for three weeks
 LEFT_WEIGHT = -0.3
-MAYBE_DONE_SHARE = 0.85  # from here on it may be finished ("Har du set den færdig?" asks)
-STARTED_FILM_DAYS = 21  # a film in progress counts as a like only this long after it was started
+MAYBE_DONE_SHARE = (
+    0.85  # from here on it may be finished ("Har du set den færdig?" asks)
+)
+STARTED_FILM_DAYS = (
+    21  # a film in progress counts as a like only this long after it was started
+)
 
 
 def series_weight(status, weight, pace, now=None):
@@ -588,7 +634,7 @@ def series_weight(status, weight, pace, now=None):
     one or two episodes is a clear no, and a series started and left
     after one or two episodes for weeks a mild one.
     """
-    from app.models import Status  # noqa: PLC0415
+    from app.models import Status
 
     episodes, days, last = pace or (0, None, None)
     now = now or timezone.now()
@@ -603,7 +649,11 @@ def series_weight(status, weight, pace, now=None):
                 return STALLED_WEIGHT
     if weight > 0:
         weight *= depth(episodes)
-        if episodes >= BINGE_EPISODES and days is not None and episodes / max(days, 1.0) >= BINGE_PER_DAY:
+        if (
+            episodes >= BINGE_EPISODES
+            and days is not None
+            and episodes / max(days, 1.0) >= BINGE_PER_DAY
+        ):
             weight *= BINGE_LIFT
     return weight
 
@@ -611,7 +661,11 @@ def series_weight(status, weight, pace, now=None):
 def binged(pace):
     """Whether a series' (episodes, days, last) is a binge."""
     episodes, days, _last = pace or (0, None, None)
-    return episodes >= BINGE_EPISODES and days is not None and episodes / max(days, 1.0) >= BINGE_PER_DAY
+    return (
+        episodes >= BINGE_EPISODES
+        and days is not None
+        and episodes / max(days, 1.0) >= BINGE_PER_DAY
+    )
 
 
 def depth(episodes):
@@ -649,7 +703,7 @@ def silo_signals(user):
     Read with the user's API key and kept for a few hours; empty when Silo
     cannot be asked.
     """
-    from integrations import silo  # noqa: PLC0415
+    from integrations import silo
 
     key = f"taste-silo-signals-2:{user.id}"
     found = cache.get(key)
@@ -662,7 +716,7 @@ def silo_signals(user):
             body = client.get("/favorites", limit=200) or {}
             for item in body.get("items") or []:
                 found[str(item.get("content_id"))] = 0.9
-            from django.utils.dateparse import parse_datetime  # noqa: PLC0415
+            from django.utils.dateparse import parse_datetime
 
             body = client.get("/progress", status="in_progress", limit=200) or {}
             entries = [e for e in body.get("items") or [] if not e.get("completed")]
@@ -695,8 +749,8 @@ def signals(user, leave_out=frozenset(), *, with_dates=False):
     leave_out: content ids to act as if the user had never seen (the check).
     with_dates: also {content id: when last watched} ((list, dict)).
     """
-    from app import not_interested  # noqa: PLC0415
-    from app.models import TV, Movie, Status, TastePick  # noqa: PLC0415
+    from app import not_interested
+    from app.models import TV, Movie, Status, TastePick
 
     status_weight = {
         Status.COMPLETED.value: 0.45,
@@ -710,18 +764,25 @@ def signals(user, leave_out=frozenset(), *, with_dates=False):
     rows = [
         ("movie", media_id, status, score, ended, created, started)
         for media_id, status, score, ended, created, started in Movie.objects.filter(
-            user=user, item__source="tmdb",
-        ).values_list("item__media_id", "status", "score", "end_date", "created_at", "start_date")
+            user=user,
+            item__source="tmdb",
+        ).values_list(
+            "item__media_id", "status", "score", "end_date", "created_at", "start_date"
+        )
     ] + [
         ("tv", media_id, status, score, None, created, None)
         for media_id, status, score, created in TV.objects.filter(
-            user=user, item__source="tmdb",
+            user=user,
+            item__source="tmdb",
         ).values_list("item__media_id", "status", "score", "created_at")
     ]
-    picks = list(TastePick.objects.filter(user=user).values_list("media_type", "tmdb_id"))
+    picks = list(
+        TastePick.objects.filter(user=user).values_list("media_type", "tmdb_id")
+    )
     marked = list(not_interested.keys(user))
     by_tmdb = silo_catalog.lookup_many(
-        [(m, str(i)) for m, i, *_rest in rows] + [(m, str(i)) for m, i in picks + marked],
+        [(m, str(i)) for m, i, *_rest in rows]
+        + [(m, str(i)) for m, i in picks + marked],
     )
     pace = series_pace(user)
     now = timezone.now()
@@ -745,9 +806,13 @@ def signals(user, leave_out=frozenset(), *, with_dates=False):
                 weight = series_weight(status, weight, pace.get(str(media_id)))
                 ended = ended or (pace.get(str(media_id)) or (0, None, None))[2]
         # A rewatch is a second row: it adds up, as it should
-        found[title.content_id] += weight * _age_weight(ended or created, rated=score is not None)
+        found[title.content_id] += weight * _age_weight(
+            ended or created, rated=score is not None
+        )
         when = ended or created
-        if when is not None and (title.content_id not in latest or when > latest[title.content_id]):
+        if when is not None and (
+            title.content_id not in latest or when > latest[title.content_id]
+        ):
             latest[title.content_id] = when
     for media_type, tmdb_id in picks:
         title = by_tmdb.get((media_type, str(tmdb_id)))
@@ -759,7 +824,11 @@ def signals(user, leave_out=frozenset(), *, with_dates=False):
         title = by_tmdb.get((media_type, str(tmdb_id)))
         if title is not None:
             found[title.content_id] = min(found[title.content_id], 0) - 1.0
-    result = [(cid, max(-1.5, min(1.5, w))) for cid, w in found.items() if w and cid not in leave_out]
+    result = [
+        (cid, max(-1.5, min(1.5, w)))
+        for cid, w in found.items()
+        if w and cid not in leave_out
+    ]
     return (result, latest) if with_dates else result
 
 
@@ -770,13 +839,17 @@ class Taste:
     vector: dict  # term -> weight
     seeds: list  # [(content id, weight)] liked most, for "Fordi du kunne lide …"
     strength: float  # how much we know: the sum of the weights
-    signals: list = field(default_factory=list)  # [(content id, weight)] the strongest, both ways
-    vector_tv: dict = field(default_factory=dict)  # term -> weight from their series ({}: too few, use vector)
+    signals: list = field(
+        default_factory=list
+    )  # [(content id, weight)] the strongest, both ways
+    vector_tv: dict = field(
+        default_factory=dict
+    )  # term -> weight from their series ({}: too few, use vector)
 
 
 def taste(user):
     """The user's Taste, kept for half an hour (and until their titles change)."""
-    from app import stats_cache  # noqa: PLC0415
+    from app import stats_cache
 
     key = stats_cache.key(user, "taste-model-7")
     store = _store()
@@ -791,7 +864,7 @@ def taste(user):
 
 def forget_taste(user):
     """Work out the user's taste again on next use (a new mark, say)."""
-    from app import stats_cache  # noqa: PLC0415
+    from app import stats_cache
 
     cache.delete(stats_cache.key(user, "taste-model-7"))
     stats_cache.forget(user.id)
@@ -834,7 +907,9 @@ def capped_broad(terms, most=None):
     if broad <= most * (broad + rest) or not rest:
         return terms
     scale = math.sqrt(most * rest / ((1 - most) * broad))
-    found = {t: v * scale if t.startswith(BROAD_PREFIXES) else v for t, v in terms.items()}
+    found = {
+        t: v * scale if t.startswith(BROAD_PREFIXES) else v for t, v in terms.items()
+    }
     norm = math.sqrt(sum(v * v for v in found.values())) or 1.0
     return {t: v / norm for t, v in found.items()}
 
@@ -859,20 +934,26 @@ SESSION_DECAY = 0.7  # ... each older one lifted this much less
 def _session(found, latest):
     """[(content id, weight)] found with the newest liked titles lifted, and those ids."""
     newest = [cid for cid, _w in _recent(found, latest)[:SESSION_TITLES]]
-    lift = {cid: 1 + SESSION_LIFT * SESSION_DECAY**rank for rank, cid in enumerate(newest)}
+    lift = {
+        cid: 1 + SESSION_LIFT * SESSION_DECAY**rank for rank, cid in enumerate(newest)
+    }
     return [(cid, w * lift.get(cid, 1.0)) for cid, w in found], newest
 
 
 def _recent(found, latest, now=None):
     """[(content id, weight)] liked lately, newest first."""
     since = (now or timezone.now()) - timedelta(days=RECENT_DAYS)
-    recent = [(cid, w) for cid, w in found if w > 0 and latest.get(cid) and _aware(latest[cid]) >= since]
+    recent = [
+        (cid, w)
+        for cid, w in found
+        if w > 0 and latest.get(cid) and _aware(latest[cid]) >= since
+    ]
     return sorted(recent, key=lambda e: _aware(latest[e[0]]), reverse=True)
 
 
 def _aware(when):
     """A date or datetime as an aware datetime (end dates may be either)."""
-    import datetime as _dt  # noqa: PLC0415
+    import datetime as _dt
 
     if not isinstance(when, _dt.datetime):
         when = _dt.datetime.combine(when, _dt.time())
@@ -899,19 +980,29 @@ def build_taste(user, leave_out=frozenset()):
         recent_terms, _s = vector(recent)
         if recent_terms:
             terms = _mixed(terms, recent_terms, RECENT_SHARE)
-    seeds = sorted((e for e in found if e[1] > 0.3), key=lambda e: e[1], reverse=True)[:SEEDS_KEPT]  # noqa: PLR2004
+    seeds = sorted((e for e in found if e[1] > 0.3), key=lambda e: e[1], reverse=True)[
+        :SEEDS_KEPT
+    ]
     lifted, session = _session(found, latest)
     by_id = dict(lifted)
-    strongest = sorted(lifted, key=lambda e: (-abs(e[1]), e[0]))[: SIGNALS_KEPT - (RECENT_SIGNALS if recent else 0)]
+    strongest = sorted(lifted, key=lambda e: (-abs(e[1]), e[0]))[
+        : SIGNALS_KEPT - (RECENT_SIGNALS if recent else 0)
+    ]
     taken = {cid for cid, _w in strongest}
     # The newest few always lead the links and plot interests
     strongest += [(cid, by_id[cid]) for cid in session if cid not in taken]
     if recent:
         # The plot interests and links start from what they liked lately too
         taken = {cid for cid, _w in strongest}
-        strongest += [(cid, by_id[cid]) for cid, _w in recent if cid not in taken][:RECENT_SIGNALS]
+        strongest += [(cid, by_id[cid]) for cid, _w in recent if cid not in taken][
+            :RECENT_SIGNALS
+        ]
     return Taste(
-        vector=terms, seeds=seeds, strength=strength, signals=strongest, vector_tv=series_vector(found, terms),
+        vector=terms,
+        seeds=seeds,
+        strength=strength,
+        signals=strongest,
+        vector_tv=series_vector(found, terms),
     )
 
 
@@ -919,7 +1010,9 @@ def build_taste(user, leave_out=frozenset()):
 # another thing than their films (family films, adult sitcoms), and a long
 # history's broad genres otherwise fit genre-stacked series best
 TV_TASTE_MIN = 5  # liked series needed
-TV_TASTE_ALL_SHARE = 0.2  # of the whole taste mixed in, for what the series alone do not show
+TV_TASTE_ALL_SHARE = (
+    0.2  # of the whole taste mixed in, for what the series alone do not show
+)
 
 
 def series_vector(found, terms):
@@ -956,7 +1049,9 @@ def reasons(seeds, content_ids):
     found = similarities(list(order), content_ids)
     # TMDB's "people who liked this also liked" makes a seed a good reason too
     for seed, target, pos in liked_also(list(order), content_ids):
-        found[(seed, target)] = max(found.get((seed, target), 0.0), LINK_REASON - 0.01 * pos)
+        found[(seed, target)] = max(
+            found.get((seed, target), 0.0), LINK_REASON - 0.01 * pos
+        )
     for (seed, target), value in found.items():
         if value <= REASON_MIN:
             continue
@@ -965,7 +1060,9 @@ def reasons(seeds, content_ids):
         if current is None or (value, -order[seed]) > (current[1], -order[current[0]]):
             best[target] = (seed, value)
     titles = silo_catalog.get_many(seed for seed, _v in best.values())
-    return {target: titles[seed] for target, (seed, _v) in best.items() if seed in titles}
+    return {
+        target: titles[seed] for target, (seed, _v) in best.items() if seed in titles
+    }
 
 
 def reason(seeds, content_id):
@@ -979,8 +1076,12 @@ def reason(seeds, content_id):
 def suggestable(title):
     """Known well enough to suggest: a poster and enough TMDB votes."""
     if (title.language or "") in catalog_build.NORDIC_LANGUAGES:
-        return bool(title.image) and (title.vote_count or 0) >= catalog_build.NORDIC_MIN_VOTES.get(title.media_type, 8)
-    return bool(title.image) and (title.vote_count or 0) >= SUGGEST_MIN_VOTES.get(title.media_type, 40)
+        return bool(title.image) and (
+            title.vote_count or 0
+        ) >= catalog_build.NORDIC_MIN_VOTES.get(title.media_type, 8)
+    return bool(title.image) and (title.vote_count or 0) >= SUGGEST_MIN_VOTES.get(
+        title.media_type, 40
+    )
 
 
 # The user's suggestable, unseen titles scored, a film series standing in by
@@ -1012,7 +1113,7 @@ def ranked(user, media_type=None, limit=POOL):
     their "Ikke interesseret" marks; films in a series replaced by the
     first part not seen.
     """
-    from app import discover  # noqa: PLC0415
+    from app import discover
 
     ctx = discover.context(user)
     store, table = discover.scores(ctx)
@@ -1026,7 +1127,7 @@ def ranked(user, media_type=None, limit=POOL):
         {
             **moment_params,
             "user_id": user.id,
-            "blocked": discover._mkeys(ctx.blocked),  # noqa: SLF001
+            "blocked": discover._mkeys(ctx.blocked),
             "type": media_type or "",
             "lift": FRESH_LIFT,
             "days": FRESH_DAYS,
@@ -1034,7 +1135,7 @@ def ranked(user, media_type=None, limit=POOL):
             "limit": limit,
         },
     )
-    return [(catalog_store._as_title(row[:-1]), row[-1]) for row in rows]  # noqa: SLF001
+    return [(catalog_store._as_title(row[:-1]), row[-1]) for row in rows]
 
 
 CALIBRATION = 0.6  # how hard a row is pulled towards the user's own mix
@@ -1043,7 +1144,9 @@ SAME_DIRECTOR = 0.7  # as alike as this, at least, when made by the same directo
 SAME_SERIES = 0.85
 
 
-RECENT_MIX = 0.5  # how much of the genre mix a row is held to comes from what they liked lately
+RECENT_MIX = (
+    0.5  # how much of the genre mix a row is held to comes from what they liked lately
+)
 RECENT_MIX_FROM = 3.0  # liked weight in the last discover.RECENT_DAYS before it counts
 
 
@@ -1074,9 +1177,9 @@ def mix(ctx):
 
 def _overshoot(counts, picked, title, target):
     """How far over the user's own mix a row gets with this title in it."""
-    from app import discover  # noqa: PLC0415
+    from app import discover
 
-    if not target or picked < 3:  # noqa: PLR2004
+    if not target or picked < 3:
         return 0.0
     over = 0.0
     genres = target.get("genres") or {}
@@ -1100,7 +1203,7 @@ def diversify(entries, size, *, spread=0.75, target=None):
     genres and the films/series share the user likes, so a row is not ten
     of one kind even when one kind scores best.
     """
-    from app import discover  # noqa: PLC0415
+    from app import discover
 
     pool = list(entries)
     ids = [t.content_id for t, _s in pool]
@@ -1149,14 +1252,18 @@ def rotation(user, media_type=None, size=20, previous=(), now=None, skip=()):
     outside the user's usual taste. The same window always gives the same
     row; the next window gives a new one.
     """
-    from app import discover  # noqa: PLC0415
+    from app import discover
 
     skip = set(skip)
     # As many to choose among as without the titles other rows show
-    entries = [e for e in ranked(user, media_type, limit=POOL + len(skip)) if e[0].content_id not in skip]
+    entries = [
+        e
+        for e in ranked(user, media_type, limit=POOL + len(skip))
+        if e[0].content_id not in skip
+    ]
     if not entries:
         return []
-    from app import impressions  # noqa: PLC0415
+    from app import impressions
 
     tired = impressions.penalties(user)
     if tired:
@@ -1167,7 +1274,7 @@ def rotation(user, media_type=None, size=20, previous=(), now=None, skip=()):
             reverse=True,
         )
     window = slot(now)
-    rng = random.Random(f"{user.id}:{media_type}:{window}")  # noqa: S311 - not security
+    rng = random.Random(f"{user.id}:{media_type}:{window}")
     previous = set(previous)
     # The very best keep their place hour after hour (the impression penalty
     # moves one passed over too often); the rest of the head is the best not
@@ -1179,14 +1286,19 @@ def rotation(user, media_type=None, size=20, previous=(), now=None, skip=()):
     rest = [e for e in entries if e[0].content_id not in taken]
     drawn = []
     weights = [
-        max(0.01, score) ** 3 * (SHOWN_AGAIN if t.content_id in previous else 1.0) for t, score in rest
+        max(0.01, score) ** 3 * (SHOWN_AGAIN if t.content_id in previous else 1.0)
+        for t, score in rest
     ]
     while rest and len(drawn) < size * 2:
         position = rng.choices(range(len(rest)), weights=weights, k=1)[0]
         drawn.append(rest.pop(position))
         weights.pop(position)
     ctx = discover.context(user)
-    chosen = diversify(head + drawn, size - explore_count(user), target=mix(ctx) if not media_type else {"genres": mix(ctx)["genres"]})
+    chosen = diversify(
+        head + drawn,
+        size - explore_count(user),
+        target=mix(ctx) if not media_type else {"genres": mix(ctx)["genres"]},
+    )
     ids = [t.content_id for t, _s in chosen]
     # Outside the usual: well rated, not a close taste match; the hot ones likelier
     store, table = discover.scores(ctx)
@@ -1201,13 +1313,16 @@ def rotation(user, media_type=None, size=20, previous=(), now=None, skip=()):
         {
             "user_id": user.id,
             "type": media_type or "",
-            "blocked": discover._mkeys(ctx.blocked),  # noqa: SLF001
+            "blocked": discover._mkeys(ctx.blocked),
             "skip": sorted(set(ids) | previous | skip),
         },
     )
     heat = discover.hot_keys()
     picks = []
-    weights = [(quality or 0) ** 2 + EXPLORE_HOT * heat.get(mkey, 0.0) for _c, mkey, quality in outside]
+    weights = [
+        (quality or 0) ** 2 + EXPLORE_HOT * heat.get(mkey, 0.0)
+        for _c, mkey, quality in outside
+    ]
     pool = [cid for cid, _m, _q in outside]
     while pool and len(picks) < explore_count(user):
         n = rng.choices(range(len(pool)), weights=weights, k=1)[0]
@@ -1239,7 +1354,11 @@ def remember_explore(user, content_ids):
     key = EXPLORE_KEY.format(user_id=user.id)
     found = cache.get(key) or {}
     now = time.time()
-    found = {cid: when for cid, when in found.items() if now - when < EXPLORE_KEPT_DAYS * 86400}
+    found = {
+        cid: when
+        for cid, when in found.items()
+        if now - when < EXPLORE_KEPT_DAYS * 86400
+    }
     found.update(dict.fromkeys(content_ids, now))
     cache.set(key, found, EXPLORE_KEPT_DAYS * 86400)
 
@@ -1251,7 +1370,11 @@ def explore_picks(user):
 
 def explore_stats(user):
     """(shown, started) of the outside picks, faded to now."""
-    shown, started, when = cache.get(EXPLORE_STATS_KEY.format(user_id=user.id)) or (0.0, 0.0, time.time())
+    shown, started, when = cache.get(EXPLORE_STATS_KEY.format(user_id=user.id)) or (
+        0.0,
+        0.0,
+        time.time(),
+    )
     fade = 0.5 ** (max(0.0, time.time() - when) / (EXPLORE_HALF_DAYS * 86400))
     return shown * fade, started * fade
 
@@ -1293,20 +1416,30 @@ TUNE_MIN_HIDDEN = 12  # and the check must have hidden at least this many
 
 def liked_dates(user):
     """{content id: when the user watched it} for what they tracked (None when unknown)."""
-    from app.models import TV, Movie  # noqa: PLC0415
+    from app.models import TV, Movie
 
     found = {}
     rows = [
         (("movie", str(media_id)), ended or created)
-        for media_id, ended, created in Movie.objects.filter(user=user, item__source="tmdb").values_list(
-            "item__media_id", "end_date", "created_at",
+        for media_id, ended, created in Movie.objects.filter(
+            user=user, item__source="tmdb"
+        ).values_list(
+            "item__media_id",
+            "end_date",
+            "created_at",
         )
     ]
     pace = series_pace(user)
     rows += [
-        (("tv", str(media_id)), (pace.get(str(media_id)) or (0, None, None))[2] or created)
-        for media_id, created in TV.objects.filter(user=user, item__source="tmdb").values_list(
-            "item__media_id", "created_at",
+        (
+            ("tv", str(media_id)),
+            (pace.get(str(media_id)) or (0, None, None))[2] or created,
+        )
+        for media_id, created in TV.objects.filter(
+            user=user, item__source="tmdb"
+        ).values_list(
+            "item__media_id",
+            "created_at",
         )
     ]
     by_key = silo_catalog.lookup_many([key for key, _w in rows])
@@ -1317,7 +1450,9 @@ def liked_dates(user):
     return found
 
 
-PLAYS_SINCE_SHOWN_DAYS = 7  # tracked this long after it was last shown in Silo still counts as a play
+PLAYS_SINCE_SHOWN_DAYS = (
+    7  # tracked this long after it was last shown in Silo still counts as a play
+)
 PASSED_SHOWINGS = 2.0  # shown this often (faded) and never started: passed over
 
 
@@ -1328,23 +1463,31 @@ def silo_plays(user):
     What people did with what they were offered, the second thing the check
     measures: a blend should put what they started above what they passed.
     """
-    from app.models import TV, Movie  # noqa: PLC0415
+    from app.models import TV, Movie
 
     shown = cache.get(f"silo-shown-{user.id}")  # app.impressions.record_silo
     if not isinstance(shown, dict) or not shown:
         return set(), set()
     tracked = {
         ("movie", str(media_id)): created
-        for media_id, created in Movie.objects.filter(user=user, item__source="tmdb").values_list(
-            "item__media_id", "created_at",
+        for media_id, created in Movie.objects.filter(
+            user=user, item__source="tmdb"
+        ).values_list(
+            "item__media_id",
+            "created_at",
         )
     }
-    tracked.update({
-        ("tv", str(media_id)): created
-        for media_id, created in TV.objects.filter(user=user, item__source="tmdb").values_list(
-            "item__media_id", "created_at",
-        )
-    })
+    tracked.update(
+        {
+            ("tv", str(media_id)): created
+            for media_id, created in TV.objects.filter(
+                user=user, item__source="tmdb"
+            ).values_list(
+                "item__media_id",
+                "created_at",
+            )
+        }
+    )
     by_id = silo_catalog.get_many(list(shown))
     now = time.time()
     played, passed = set(), set()
@@ -1368,14 +1511,24 @@ def _held_out(user, positive, hidden_share):
     what suggestions have to do; hiding at random lets the model peek at the
     future. Titles with no date (picks, Silo favourites) are never hidden.
     """
-    import hashlib  # noqa: PLC0415
+    import hashlib
 
     dates = liked_dates(user)
-    liked = [cid for cid, _w in positive[: max(EVAL_MIN_LIKED, int(len(positive) * LIKED_SHARE))]]
-    dated = sorted((cid for cid in liked if cid in dates), key=lambda cid: dates[cid], reverse=True)
+    liked = [
+        cid
+        for cid, _w in positive[: max(EVAL_MIN_LIKED, int(len(positive) * LIKED_SHARE))]
+    ]
+    dated = sorted(
+        (cid for cid in liked if cid in dates), key=lambda cid: dates[cid], reverse=True
+    )
     if len(dated) < EVAL_MIN_LIKED:
         # Too little dated history: fall back to a fixed shuffle
-        dated = sorted(liked, key=lambda cid: hashlib.md5(f"{user.id}:{cid}".encode()).hexdigest())  # noqa: S324
+        dated = sorted(
+            liked,
+            key=lambda cid: hashlib.md5(
+                f"{user.id}:{cid}".encode(), usedforsecurity=False
+            ).hexdigest(),
+        )
     return set(dated[: max(1, int(len(liked) * hidden_share))])
 
 
@@ -1397,11 +1550,27 @@ def _scores(parts, weights, has_taste, watched=None):
 
     watched: how many titles the user has seen (popularity's share of the match).
     """
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
-    from app import discover  # noqa: PLC0415
+    from app import discover
 
-    q, fit, plot, has_plot, simple, friendly, link, fresh, penalty, _pop, new_lift, aff, pop, cf, has_cf = parts[:15]
+    (
+        q,
+        fit,
+        plot,
+        has_plot,
+        simple,
+        friendly,
+        link,
+        fresh,
+        penalty,
+        _pop,
+        new_lift,
+        aff,
+        pop,
+        cf,
+        has_cf,
+    ) = parts[:15]
     is_tv = _is_tv(parts)
     kind = _kind(parts)
     if has_taste:
@@ -1409,22 +1578,26 @@ def _scores(parts, weights, has_taste, watched=None):
         def part(name):
             """A taste part's weight per candidate: series' own, films' for films."""
             film = weights.get(name, 0.0)
-            return np.where(is_tv > 0.5, weights.get(TV_AFF[name], film), film)  # noqa: PLR2004
+            return np.where(is_tv > 0.5, weights.get(TV_AFF[name], film), film)
 
         aff = (
-            part("a_fit") * fit + part("a_simple") * simple
-            + part("a_plot") * np.where(has_plot > 0.5, plot, fit)  # noqa: PLR2004
-            + part("a_cf") * np.where(has_cf > 0.5, cf, fit)  # noqa: PLR2004
+            part("a_fit") * fit
+            + part("a_simple") * simple
+            + part("a_plot") * np.where(has_plot > 0.5, plot, fit)
+            + part("a_cf") * np.where(has_cf > 0.5, cf, fit)
         ).clip(-1, 1)
         base = (
-            weights["w_quality"] * q + weights["w_aff"] * (aff + 1) / 2 + weights["w_friends"] * friendly
-            + weights["w_link"] * (0.5 + 0.5 * link) + weights.get("w_kind", 0.0) * kind
+            weights["w_quality"] * q
+            + weights["w_aff"] * (aff + 1) / 2
+            + weights["w_friends"] * friendly
+            + weights["w_link"] * (0.5 + 0.5 * link)
+            + weights.get("w_kind", 0.0) * kind
         )
     else:
         base = 0.45 * q + 0.4 * (aff + 1) / 2 + 0.15 * friendly
     seen = discover.TRUST_AT if watched is None else watched
     share = np.where(
-        is_tv > 0.5,  # noqa: PLR2004
+        is_tv > 0.5,
         discover.pop_share(seen, weights.get("w_pop_tv", weights.get("w_pop", 0.0))),
         discover.pop_share(seen, weights.get("w_pop", 0.0)),
     )
@@ -1449,30 +1622,38 @@ LEARN_POP_MAX = 0.2
 # Series: popularity alone has done better than the taste (in the check,
 # each taste part alone found series no better than chance), so it may weigh far more
 LEARN_POP_TV_MAX = 0.9
-LEARN_KIND_MAX = 0.3  # series or films as the user watches them: never more than this of the match
-BASE_PARTS = ("w_quality", "w_aff", "w_friends", "w_link", "w_kind")  # the match's parts, summing to 1
+LEARN_KIND_MAX = (
+    0.3  # series or films as the user watches them: never more than this of the match
+)
+BASE_PARTS = (
+    "w_quality",
+    "w_aff",
+    "w_friends",
+    "w_link",
+    "w_kind",
+)  # the match's parts, summing to 1
 
 
 def _is_tv(parts):
     """1 for a series, 0 for a film, per candidate (all films for parts from before series were told apart)."""
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
-    return parts[15] if len(parts) > 15 else np.zeros(len(parts[0]))  # noqa: PLR2004
+    return parts[15] if len(parts) > 15 else np.zeros(len(parts[0]))
 
 
 def _kind(parts):
     """How much of what the user likes is of each candidate's kind (discover.kind_tv), 0.5 when not known."""
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
-    return parts[16] if len(parts) > 16 else np.full(len(parts[0]), 0.5)  # noqa: PLR2004
+    return parts[16] if len(parts) > 16 else np.full(len(parts[0]), 0.5)
 
 
 def with_kind(parts, share_tv):
     """parts with the kind column (index 16) for a user who likes share_tv series."""
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
     is_tv = _is_tv(parts)
-    return [*parts[:16], np.where(is_tv > 0.5, share_tv, 1 - share_tv), *parts[16:]]  # noqa: PLR2004
+    return [*parts[:16], np.where(is_tv > 0.5, share_tv, 1 - share_tv), *parts[16:]]
 
 
 def _features(parts):
@@ -1480,19 +1661,48 @@ def _features(parts):
 
     Popularity is two columns, films' and series', as each kind has its own share.
     """
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
-    q, fit, plot, has_plot, simple, friendly, link, _fresh, _penalty, _p, _new, _aff, pop, cf, has_cf = parts[:15]
+    (
+        q,
+        fit,
+        plot,
+        has_plot,
+        simple,
+        friendly,
+        link,
+        _fresh,
+        _penalty,
+        _p,
+        _new,
+        _aff,
+        pop,
+        cf,
+        has_cf,
+    ) = parts[:15]
     is_tv = _is_tv(parts)
-    plot = np.where(has_plot > 0.5, plot, fit)  # noqa: PLR2004 - no plot: its share goes to fit
-    cf = np.where(has_cf > 0.5, cf, fit)  # noqa: PLR2004 - not a film MovieLens knows: the same
+    plot = np.where(has_plot > 0.5, plot, fit)
+    cf = np.where(has_cf > 0.5, cf, fit)
     film = 1 - is_tv
-    return np.column_stack([
-        fit / 2 * film, plot / 2 * film, simple / 2 * film, q, friendly, 0.5 + 0.5 * link, pop * film,
-        cf / 2 * film, pop * is_tv, _kind(parts),
-        # Series' own taste mix
-        fit / 2 * is_tv, plot / 2 * is_tv, simple / 2 * is_tv, cf / 2 * is_tv,
-    ])
+    return np.column_stack(
+        [
+            fit / 2 * film,
+            plot / 2 * film,
+            simple / 2 * film,
+            q,
+            friendly,
+            0.5 + 0.5 * link,
+            pop * film,
+            cf / 2 * film,
+            pop * is_tv,
+            _kind(parts),
+            # Series' own taste mix
+            fit / 2 * is_tv,
+            plot / 2 * is_tv,
+            simple / 2 * is_tv,
+            cf / 2 * is_tv,
+        ]
+    )
 
 
 def _fit_logistic(x, y, weight, *, scaled=True):
@@ -1500,7 +1710,7 @@ def _fit_logistic(x, y, weight, *, scaled=True):
 
     scaled=False: features are differences (pairs), kept centred on zero.
     """
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
     mean, scale = x.mean(axis=0), x.std(axis=0) + 1e-9
     if not scaled:
@@ -1521,15 +1731,34 @@ def _fit_logistic(x, y, weight, *, scaled=True):
 
 def _to_blend(coef):
     """A blend (BLEND_DEFAULT's keys) from coefficients of _features' columns, or None."""
-    c_fit, c_plot, c_simple, c_q, c_f, c_l, c_pop, c_cf, c_pop_tv, c_kind, *series = (float(c) for c in coef)
-    c_fit_tv, c_plot_tv, c_simple_tv, c_cf_tv = series or (c_fit, c_plot, c_simple, c_cf)
+    c_fit, c_plot, c_simple, c_q, c_f, c_l, c_pop, c_cf, c_pop_tv, c_kind, *series = (
+        float(c) for c in coef
+    )
+    c_fit_tv, c_plot_tv, c_simple_tv, c_cf_tv = series or (
+        c_fit,
+        c_plot,
+        c_simple,
+        c_cf,
+    )
     c_aff = c_fit + c_plot + c_simple + c_cf
     c_aff_tv = c_fit_tv + c_plot_tv + c_simple_tv + c_cf_tv
     # A check with one kind only says nothing of the other's mix: it takes this one's
     if c_aff_tv <= 0:
-        c_fit_tv, c_plot_tv, c_simple_tv, c_cf_tv, c_aff_tv = c_fit, c_plot, c_simple, c_cf, c_aff
+        c_fit_tv, c_plot_tv, c_simple_tv, c_cf_tv, c_aff_tv = (
+            c_fit,
+            c_plot,
+            c_simple,
+            c_cf,
+            c_aff,
+        )
     if c_aff <= 0:
-        c_fit, c_plot, c_simple, c_cf, c_aff = c_fit_tv, c_plot_tv, c_simple_tv, c_cf_tv, c_aff_tv
+        c_fit, c_plot, c_simple, c_cf, c_aff = (
+            c_fit_tv,
+            c_plot_tv,
+            c_simple_tv,
+            c_cf_tv,
+            c_aff_tv,
+        )
     if c_aff <= 0:
         return None
     # One w_aff for both kinds: each kind's own mix is a shape; the strength is their average
@@ -1558,9 +1787,16 @@ def _to_blend(coef):
 
 
 AFF_PARTS = ("a_fit", "a_plot", "a_simple", "a_cf")
-TV_AFF = {"a_fit": "a_fit_tv", "a_plot": "a_plot_tv", "a_simple": "a_simple_tv", "a_cf": "a_cf_tv"}
+TV_AFF = {
+    "a_fit": "a_fit_tv",
+    "a_plot": "a_plot_tv",
+    "a_simple": "a_simple_tv",
+    "a_cf": "a_cf_tv",
+}
 AFF_PARTS_TV = tuple(TV_AFF.values())
-SEARCH_TRIES = 60  # random steps around the current blend, judged on the hits themselves
+SEARCH_TRIES = (
+    60  # random steps around the current blend, judged on the hits themselves
+)
 SEARCH_STEP = 0.25  # each weight moved up to this share
 
 
@@ -1569,14 +1805,19 @@ def search_blend(current, value, masks, seed=0):
 
     value(weights, masks): how well a blend does (higher is better).
     """
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
     rng = np.random.default_rng(seed)
     best = dict(current)
     best_value = value(best, masks)
     for _ in range(SEARCH_TRIES):
-        trial = {k: max(0.0, v * (1 + rng.uniform(-SEARCH_STEP, SEARCH_STEP))) for k, v in best.items()}
-        if not best.get("a_cf"):  # a part that is off is tried a little, else it could never come on
+        trial = {
+            k: max(0.0, v * (1 + rng.uniform(-SEARCH_STEP, SEARCH_STEP)))
+            for k, v in best.items()
+        }
+        if not best.get(
+            "a_cf"
+        ):  # a part that is off is tried a little, else it could never come on
             trial["a_cf"] = rng.choice([0.0, rng.uniform(0.0, SEARCH_STEP / 2)])
         if not best.get("a_cf_tv"):
             trial["a_cf_tv"] = rng.choice([0.0, rng.uniform(0.0, SEARCH_STEP / 2)])
@@ -1586,7 +1827,15 @@ def search_blend(current, value, masks, seed=0):
         trial["w_pop"] = min(LEARN_POP_MAX, trial["w_pop"])
         # Series' share is also tried well above where it is: small steps would take many checks to get there
         tv = min(LEARN_POP_TV_MAX, trial.get("w_pop_tv", trial["w_pop"]))
-        trial["w_pop_tv"] = round(float(min(LEARN_POP_TV_MAX, rng.choice([tv, rng.uniform(tv, LEARN_POP_TV_MAX)]))), 3)
+        trial["w_pop_tv"] = round(
+            float(
+                min(
+                    LEARN_POP_TV_MAX,
+                    rng.choice([tv, rng.uniform(tv, LEARN_POP_TV_MAX)]),
+                )
+            ),
+            3,
+        )
         trial["w_pop"] = round(float(trial["w_pop"]), 3)
         w = sum(trial.get(k, 0.0) for k in BASE_PARTS)
         a = sum(trial[k] for k in AFF_PARTS)
@@ -1605,12 +1854,14 @@ def search_blend(current, value, masks, seed=0):
     return best
 
 
-PAIRS_ABOVE = 60  # each hidden title against this many titles the current blend put above it
+PAIRS_ABOVE = (
+    60  # each hidden title against this many titles the current blend put above it
+)
 
 
 def learn_pairs(checked, train_masks, current, seed=0):
     """A blend from pairs (RankNet): each hidden title should beat the titles ranked above it, or None."""
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
     rng = np.random.default_rng(seed)
     diffs = []
@@ -1626,11 +1877,18 @@ def learn_pairs(checked, train_masks, current, seed=0):
         rank[order] = np.arange(len(score))
         for pos in np.flatnonzero(positive):
             above = order[: rank[pos]]
-            above = above[~mask[above] & (is_tv[above] == is_tv[pos])]  # the titles of its own kind above it
+            above = above[
+                ~mask[above] & (is_tv[above] == is_tv[pos])
+            ]  # the titles of its own kind above it
             if not len(above):
                 continue
             # The nearest above matter most; a few from further up too
-            pick = np.concatenate([above[-PAIRS_ABOVE // 2:], rng.choice(above, min(len(above), PAIRS_ABOVE // 2))])
+            pick = np.concatenate(
+                [
+                    above[-PAIRS_ABOVE // 2 :],
+                    rng.choice(above, min(len(above), PAIRS_ABOVE // 2)),
+                ]
+            )
             diffs.append(features[pos] - features[pick])
     if not diffs:
         return None
@@ -1647,7 +1905,7 @@ def learn_blend(checked, train_masks=None, seed=0, current=None):
     checked: [(parts, hidden mask, has taste, pool, watched)]; train_masks:
     which hidden titles to learn from (all when None).
     """
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
     rng = np.random.default_rng(seed)
     xs, ys, ws = [], [], []
@@ -1664,20 +1922,29 @@ def learn_blend(checked, train_masks=None, seed=0, current=None):
             hard = np.array([], dtype=np.int64)
             if hard_n:
                 # What the current blend ranks high and the user did not pick
-                order = np.argsort(-_scores(parts, current, has_taste, _watched), kind="stable")
+                order = np.argsort(
+                    -_scores(parts, current, has_taste, _watched), kind="stable"
+                )
                 top = order[~mask[order]][:LEARN_TOP]
                 hard = rng.choice(top, min(hard_n, len(top)), replace=False)
             rest = np.setdiff1d(negatives, hard)
-            easy = rng.choice(rest, min(len(rest), LEARN_NEGATIVES - len(hard)), replace=False)
+            easy = rng.choice(
+                rest, min(len(rest), LEARN_NEGATIVES - len(hard)), replace=False
+            )
             negatives = np.concatenate([hard, easy])
         positives = np.flatnonzero(positive)
         xs += [features[positives], features[negatives]]
         ys += [np.ones(len(positives)), np.zeros(len(negatives))]
         # Each user's hidden titles weigh as much as their negatives
-        ws += [np.full(len(positives), len(negatives) / len(positives)), np.ones(len(negatives))]
+        ws += [
+            np.full(len(positives), len(negatives) / len(positives)),
+            np.ones(len(negatives)),
+        ]
     if not xs:
         return None
-    return _to_blend(_fit_logistic(np.vstack(xs), np.concatenate(ys), np.concatenate(ws)))
+    return _to_blend(
+        _fit_logistic(np.vstack(xs), np.concatenate(ys), np.concatenate(ws))
+    )
 
 
 def _ranks(scores, hidden_mask, kinds=None):
@@ -1687,7 +1954,7 @@ def _ranks(scores, hidden_mask, kinds=None):
     its own kind, as the rows show them: the series and film rows hold one
     kind, and the mixed "Til dig" row keeps each kind to the user's own share.
     """
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
     order = np.argsort(-scores, kind="stable")
     place = np.empty(len(scores), dtype=np.int64)
@@ -1707,16 +1974,18 @@ def _blends():
         for link in (0.10, 0.18, 0.26):
             for plot in (0.10, 0.25, 0.40):
                 for cf in (0.0, 0.15):  # rated like you: off, or a share taken from fit
-                    found.append({
-                        "w_quality": quality,
-                        "w_link": link,
-                        "w_friends": 0.10,
-                        "w_aff": round(1 - quality - link - 0.10, 2),
-                        "a_plot": plot,
-                        "a_simple": 0.25,
-                        "a_cf": cf,
-                        "a_fit": round(0.75 - plot - cf, 2),
-                    })
+                    found.append(
+                        {
+                            "w_quality": quality,
+                            "w_link": link,
+                            "w_friends": 0.10,
+                            "w_aff": round(1 - quality - link - 0.10, 2),
+                            "a_plot": plot,
+                            "a_simple": 0.25,
+                            "a_cf": cf,
+                            "a_fit": round(0.75 - plot - cf, 2),
+                        }
+                    )
     return found
 
 
@@ -1727,12 +1996,12 @@ def _learned(checked, current, value):
     judged on the other half, against the current blend on the same half.
     value(weights, masks): how well a blend does on those hidden titles.
     """
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
     rng = np.random.default_rng(7)
     halves = []
     for _parts, mask, *_rest in checked:
-        side = rng.random(len(mask)) < 0.5  # noqa: PLR2004
+        side = rng.random(len(mask)) < 0.5
         halves.append((mask & side, mask & ~side))
     # Learned alone, and half way between it and the current blend
     values = {"learned": 0, "mixed": 0, "pairs": 0, "pairs_mixed": 0, "search": 0}
@@ -1743,16 +2012,26 @@ def _learned(checked, current, value):
         pairs_half = learn_pairs(checked, train_masks, current, seed=train)
         masks = [h[judge] for h in halves]
         for name, candidate in (
-            ("learned", blend_half), ("mixed", blend_half and _halfway(current, blend_half)),
-            ("pairs", pairs_half), ("pairs_mixed", pairs_half and _halfway(current, pairs_half)),
+            ("learned", blend_half),
+            ("mixed", blend_half and _halfway(current, blend_half)),
+            ("pairs", pairs_half),
+            ("pairs_mixed", pairs_half and _halfway(current, pairs_half)),
             ("search", search_blend(current, value, train_masks, seed=train)),
         ):
             # A way of learning that found nothing on a half is out
-            values[name] = None if candidate is None or values[name] is None else values[name] + value(candidate, masks)
+            values[name] = (
+                None
+                if candidate is None or values[name] is None
+                else values[name] + value(candidate, masks)
+            )
         current_value += value(current, masks)
     values = {name: found for name, found in values.items() if found is not None}
     best = max(values, key=values.get)
-    logger.info("Learned blend on unseen halves: %s against %s for the current one", values, current_value)
+    logger.info(
+        "Learned blend on unseen halves: %s against %s for the current one",
+        values,
+        current_value,
+    )
     if values[best] <= current_value:
         return None
     if best == "search":
@@ -1767,7 +2046,10 @@ def _learned(checked, current, value):
 
 
 def _halfway(one, other):
-    return {key: round((one.get(key, BLEND_DEFAULT[key]) + other[key]) / 2, 3) for key in BLEND_DEFAULT}
+    return {
+        key: round((one.get(key, BLEND_DEFAULT[key]) + other[key]) / 2, 3)
+        for key in BLEND_DEFAULT
+    }
 
 
 def evaluate(users, hidden_share=0.2, top=50, *, tune=True):
@@ -1790,12 +2072,12 @@ def evaluate(users, hidden_share=0.2, top=50, *, tune=True):
     "rate", "rate_20", "per_user", "blend", "tuned", "when"}; kept for the
     admin page, with a history of earlier checks.
     """
-    import statistics  # noqa: PLC0415
-    import uuid  # noqa: PLC0415
+    import statistics
+    import uuid
 
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
-    from app import discover  # noqa: PLC0415
+    from app import discover
 
     hidden_total = unknown = counted = 0
     places, base_places, per_user, checked = [], [], [], []
@@ -1804,7 +2086,9 @@ def evaluate(users, hidden_share=0.2, top=50, *, tune=True):
     store = _store()
     current = blend()
     for user in users if store is not None else ():
-        positive = sorted(((cid, w) for cid, w in signals(user) if w > 0), key=lambda e: (-e[1], e[0]))
+        positive = sorted(
+            ((cid, w) for cid, w in signals(user) if w > 0), key=lambda e: (-e[1], e[0])
+        )
         if len(positive) < EVAL_MIN_LIKED:
             continue
         hidden_ids = _held_out(user, positive, hidden_share)
@@ -1831,7 +2115,7 @@ def evaluate(users, hidden_share=0.2, top=50, *, tune=True):
             EVAL_SQL.format(table=table),
             {
                 "user_id": user.id,
-                "blocked": discover._mkeys(ctx.blocked),  # noqa: SLF001
+                "blocked": discover._mkeys(ctx.blocked),
                 "lift": FRESH_LIFT,
                 "days": FRESH_DAYS,
                 "now": timezone.now().timestamp(),
@@ -1842,7 +2126,10 @@ def evaluate(users, hidden_share=0.2, top=50, *, tune=True):
             unknown += len(hidden_ids)
             continue
         ids = [row[0] for row in rows]
-        parts = [np.array([row[n] for row in rows], dtype=np.float64) for n in range(1, len(rows[0]))]
+        parts = [
+            np.array([row[n] for row in rows], dtype=np.float64)
+            for n in range(1, len(rows[0]))
+        ]
         parts = with_kind(parts, discover.kind_tv(ctx))
         mask = np.array([cid in hidden_ids for cid in ids])
         ranked_ids = {cid for cid, m in zip(ids, mask, strict=True) if m}
@@ -1856,39 +2143,58 @@ def evaluate(users, hidden_share=0.2, top=50, *, tune=True):
         checked.append((parts, mask, has_taste, pool, watched, own, user.id))
         series_mask = np.array([cid in hidden_series for cid in ids])
         kinds.append({"movie": mask & ~series_mask, "tv": mask & series_mask})
-        plays.append((np.array([cid in played for cid in ids]), np.array([cid in passed for cid in ids])))
+        plays.append(
+            (
+                np.array([cid in played for cid in ids]),
+                np.array([cid in passed for cid in ids]),
+            )
+        )
         places += [100 * p / pool for p in mine]
         base_places += [100 * p / pool for p in popular]
         # The table is in the store that made it (a newer file when the catalog was rebuilt meanwhile)
-        why = _why_unranked(scores_store or store, table, user, ctx, hidden_ids - ranked_ids)
+        why = _why_unranked(
+            scores_store or store, table, user, ctx, hidden_ids - ranked_ids
+        )
         held_back = _held_back(scores_store or store, hidden_ids - ranked_ids)
-        per_user.append({
-            "name": user.get_username(),
-            "titles": len(positive),
-            "hidden": len(hidden_ids),
-            "ranked": len(mine),
-            "found_20": int((mine <= 20).sum()),  # noqa: PLR2004
-            "found": int((mine <= top).sum()),
-            "median": round(statistics.median(100 * p / pool for p in mine), 1) if len(mine) else None,
-            "pool": pool,
-            "own_blend": own != current,
-            "silo": _silo_read(user),
-            "why": why,
-            # Hidden titles never suggested for their votes or poster: which, and of what kind
-            "held_back": held_back,
-            "series_fit": _series_fit(scores_store or store, ctx, ids, parts, series_mask),
-        })
+        per_user.append(
+            {
+                "name": user.get_username(),
+                "titles": len(positive),
+                "hidden": len(hidden_ids),
+                "ranked": len(mine),
+                "found_20": int((mine <= 20).sum()),
+                "found": int((mine <= top).sum()),
+                "median": round(statistics.median(100 * p / pool for p in mine), 1)
+                if len(mine)
+                else None,
+                "pool": pool,
+                "own_blend": own != current,
+                "silo": _silo_read(user),
+                "why": why,
+                # Hidden titles never suggested for their votes or poster: which, and of what kind
+                "held_back": held_back,
+                "series_fit": _series_fit(
+                    scores_store or store, ctx, ids, parts, series_mask
+                ),
+            }
+        )
         counted += 1
 
     def totals(weights=None, popularity=False, masks=None):
         """(top 20, top 50, top 500) over everyone; weights None: each user's own blend."""
         found_20 = found_50 = found_500 = 0
-        for n, (parts, mask, has_taste, _pool, watched, own, _uid) in enumerate(checked):
-            score = parts[9] if popularity else _scores(parts, weights or own, has_taste, watched)
+        for n, (parts, mask, has_taste, _pool, watched, own, _uid) in enumerate(
+            checked
+        ):
+            score = (
+                parts[9]
+                if popularity
+                else _scores(parts, weights or own, has_taste, watched)
+            )
             ranks = _ranks(score, mask if masks is None else masks[n], _is_tv(parts))
-            found_20 += int((ranks <= 20).sum())  # noqa: PLR2004
+            found_20 += int((ranks <= 20).sum())
             found_50 += int((ranks <= top).sum())
-            found_500 += int((ranks <= 500).sum())  # noqa: PLR2004
+            found_500 += int((ranks <= 500).sum())
         return found_20, found_50, found_500
 
     found_20, found_total, found_500 = totals()
@@ -1910,12 +2216,14 @@ def evaluate(users, hidden_share=0.2, top=50, *, tune=True):
         mine_value = _value(checked, current)
         best, best_value = None, mine_value
         for weights in _blends():
-            weights = {  # noqa: PLW2901
+            weights = {
                 **weights,
                 # The grid is around films' taste mix: series keep theirs
                 **{k: current[k] for k in AFF_PARTS_TV if k in current},
                 "w_pop": current.get("w_pop", BLEND_DEFAULT["w_pop"]),
-                "w_pop_tv": current.get("w_pop_tv", current.get("w_pop", BLEND_DEFAULT["w_pop_tv"])),
+                "w_pop_tv": current.get(
+                    "w_pop_tv", current.get("w_pop", BLEND_DEFAULT["w_pop_tv"])
+                ),
                 "w_kind": 0.0,
             }
             weights_value = _value(checked, weights)
@@ -1932,9 +2240,22 @@ def evaluate(users, hidden_share=0.2, top=50, *, tune=True):
             and _wins_resampled(checked, best, current) >= TUNE_MIN_WINS
             and _plays_allow(checked, plays, best, current)
         ):
-            cache.set(BLEND_KEY, {"weights": best, "when": timezone.now(), "gain": best_value - mine_value}, None)
+            cache.set(
+                BLEND_KEY,
+                {
+                    "weights": best,
+                    "when": timezone.now(),
+                    "gain": best_value - mine_value,
+                },
+                None,
+            )
             f20, f50, _f500 = totals(best)
-            tuned = {"weights": best, "found_20": f20, "found": f50, "learned": best is learned}
+            tuned = {
+                "weights": best,
+                "found_20": f20,
+                "found": f50,
+                "learned": best is learned,
+            }
         personal = _tune_personal(checked, best or current)
     result = {
         "users": counted,
@@ -1964,10 +2285,32 @@ def evaluate(users, hidden_share=0.2, top=50, *, tune=True):
     }
     cache.set(EVAL_KEY, result, 60 * 24 * 60 * 60)
     history = cache.get(EVAL_HISTORY_KEY) or []
-    history.insert(0, {k: result[k] for k in ("when", "users", "hidden", "found", "found_20", "median", "rate",
-                                                "rate_20", "rate_users", "rate_users_ci", "shipped_10",
-                                                "page_18", "page_found", "debiased",
-                                                "baseline", "tuned", "by_type", "plays")})
+    history.insert(
+        0,
+        {
+            k: result[k]
+            for k in (
+                "when",
+                "users",
+                "hidden",
+                "found",
+                "found_20",
+                "median",
+                "rate",
+                "rate_20",
+                "rate_users",
+                "rate_users_ci",
+                "shipped_10",
+                "page_18",
+                "page_found",
+                "debiased",
+                "baseline",
+                "tuned",
+                "by_type",
+                "plays",
+            )
+        },
+    )
     cache.set(EVAL_HISTORY_KEY, history[:EVAL_HISTORY_KEPT], None)
     return result
 
@@ -1979,7 +2322,9 @@ KIND_PROBE = 0.15  # the share of the match "series or films as the user watches
 def _with_kind(weights, share=KIND_PROBE):
     """weights with "series or films as the user watches them" at share of the match, the other parts scaled down."""
     rest = sum(weights.get(k, 0.0) for k in BASE_PARTS if k != "w_kind") or 1.0
-    scaled = {k: weights.get(k, 0.0) * (1 - share) / rest for k in BASE_PARTS if k != "w_kind"}
+    scaled = {
+        k: weights.get(k, 0.0) * (1 - share) / rest for k in BASE_PARTS if k != "w_kind"
+    }
     return {**weights, **scaled, "w_kind": share}
 
 
@@ -1988,9 +2333,14 @@ def _with_cf(weights, share=CF_PROBE):
     found = dict(weights)
     for parts, cf in ((AFF_PARTS, "a_cf"), (AFF_PARTS_TV, "a_cf_tv")):
         others = [k for k in parts if k != cf]
-        rest = sum(found.get(k, found.get(k.removesuffix("_tv"), 0.0)) for k in others) or 1.0
+        rest = (
+            sum(found.get(k, found.get(k.removesuffix("_tv"), 0.0)) for k in others)
+            or 1.0
+        )
         for k in others:
-            found[k] = found.get(k, found.get(k.removesuffix("_tv"), 0.0)) * (1 - share) / rest
+            found[k] = (
+                found.get(k, found.get(k.removesuffix("_tv"), 0.0)) * (1 - share) / rest
+            )
         found[cf] = share
     return found
 
@@ -1998,8 +2348,18 @@ def _with_cf(weights, share=CF_PROBE):
 # Each part of a match alone, as the check's columns hold it: which of them
 # finds the titles people go on to watch (one kind at a time)
 PART_PROBES = {
-    "quality": 0, "fit": 1, "plot": 2, "simple": 4, "link": 6, "new": 10, "aff": 11, "pop": 12, "cf": 13,
-    "added": 17, "near": 18, "link+near": (6, 18),
+    "quality": 0,
+    "fit": 1,
+    "plot": 2,
+    "simple": 4,
+    "link": 6,
+    "new": 10,
+    "aff": 11,
+    "pop": 12,
+    "cf": 13,
+    "added": 17,
+    "near": 18,
+    "link+near": (6, 18),
 }
 
 
@@ -2012,12 +2372,17 @@ def _parts_alone(checked, masks):
             columns = column if isinstance(column, tuple) else (column,)
             if max(columns) < len(parts) and mask.any():
                 score = sum(parts[c] for c in columns)
-                count += int((_ranks(score, mask, _is_tv(parts)) <= 50).sum())  # noqa: PLR2004
+                count += int((_ranks(score, mask, _is_tv(parts)) <= 50).sum())
         found[name] = count
     return found
 
 
-POP_TV_PROBES = (0.35, 0.5, 0.7, 0.9)  # series' popularity share tried in the check, to see the curve
+POP_TV_PROBES = (
+    0.35,
+    0.5,
+    0.7,
+    0.9,
+)  # series' popularity share tried in the check, to see the curve
 
 
 def _by_type(checked, kinds, totals, current):
@@ -2038,15 +2403,23 @@ def _by_type(checked, kinds, totals, current):
         now_20, now_50, _ = totals(current, masks=masks)
         cf_20, cf_50, _ = totals(_with_cf(current), masks=masks)
         kind_20, kind_50, _ = totals(_with_kind(current), masks=masks)
-        pop_20, pop_50, _ = totals(popularity=True, masks=masks)
+        _pop_20, pop_50, _ = totals(popularity=True, masks=masks)
         found[kind] = {
-            "hidden": hidden, "found_20": now_20, "found": now_50,
-            "cf_found_20": cf_20, "cf_found": cf_50, "pop_found": pop_50,
-            "kind_found_20": kind_20, "kind_found": kind_50,
+            "hidden": hidden,
+            "found_20": now_20,
+            "found": now_50,
+            "cf_found_20": cf_20,
+            "cf_found": cf_50,
+            "pop_found": pop_50,
+            "kind_found_20": kind_20,
+            "kind_found": kind_50,
             "alone": _parts_alone(checked, masks),
             # Each share as [top 20, top 50] (it moves films too: they share the ranking)
             "pop_tv": {
-                str(share): list(totals({**current, "w_pop_tv": share}, masks=masks)[:2]) for share in POP_TV_PROBES
+                str(share): list(
+                    totals({**current, "w_pop_tv": share}, masks=masks)[:2]
+                )
+                for share in POP_TV_PROBES
             },
         }
     return found
@@ -2061,13 +2434,19 @@ def _plays_value(checked, plays, weights=None, popularity=False):
 
     Pairs within each user; 0.5 is chance. weights None: each user's own blend.
     """
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
     above = pairs = started = left = 0
-    for (parts, _mask, has_taste, _pool, watched, own, _uid), (played, passed) in zip(checked, plays, strict=True):
+    for (parts, _mask, has_taste, _pool, watched, own, _uid), (played, passed) in zip(
+        checked, plays, strict=True
+    ):
         if not played.any() or not passed.any():
             continue
-        score = parts[9] if popularity else _scores(parts, weights or own, has_taste, watched)
+        score = (
+            parts[9]
+            if popularity
+            else _scores(parts, weights or own, has_taste, watched)
+        )
         passed_scores, started_scores = np.sort(score[passed]), score[played]
         # For each started title: the passed ones below it (ties count half)
         lower = np.searchsorted(passed_scores, started_scores, side="left")
@@ -2079,12 +2458,13 @@ def _plays_value(checked, plays, weights=None, popularity=False):
     return (above / pairs if pairs else None), started, left
 
 
-def _plays_summary(checked, plays, current):
+def _plays_summary(checked, plays, _current):
     """For the admin page: the plays measured with the blend in use and by popularity alone."""
     value, started, left = _plays_value(checked, plays)
     popular, _s, _l = _plays_value(checked, plays, popularity=True)
     return {
-        "started": started, "passed": left,
+        "started": started,
+        "passed": left,
         "share": round(100 * value, 1) if value is not None else None,
         "popular": round(100 * popular, 1) if popular is not None else None,
     }
@@ -2114,15 +2494,19 @@ def _user_values(checked, weights):
             values.append(None)
             continue
         ranks = _ranks(_scores(parts, weights, has_taste, watched), mask, _is_tv(parts))
-        values.append((int((ranks <= 20).sum()) + int((ranks <= 50).sum())) / hidden)  # noqa: PLR2004
+        values.append((int((ranks <= 20).sum()) + int((ranks <= 50).sum())) / hidden)
     return values
 
 
 def _wins_resampled(checked, new, old, seed=0):
     """The share of resamples of the users (drawn with replacement) in which new beats old on average."""
-    rng = random.Random(seed)  # noqa: S311 - not security
+    rng = random.Random(seed)
     pairs = [
-        (a, b) for a, b in zip(_user_values(checked, new), _user_values(checked, old), strict=True) if a is not None
+        (a, b)
+        for a, b in zip(
+            _user_values(checked, new), _user_values(checked, old), strict=True
+        )
+        if a is not None
     ]
     if not pairs:
         return 0.0
@@ -2135,16 +2519,22 @@ def _wins_resampled(checked, new, old, seed=0):
 
 def _interval(shares, seed=0):
     """[low, high]: where the per-user average lands in 90 % of resamples of the users (percent)."""
-    if len(shares) < 2:  # noqa: PLR2004
+    if len(shares) < 2:
         return None
-    rng = random.Random(seed)  # noqa: S311 - not security
+    rng = random.Random(seed)
     means = sorted(
-        sum(shares[rng.randrange(len(shares))] for _s in shares) / len(shares) for _ in range(RESAMPLES)
+        sum(shares[rng.randrange(len(shares))] for _s in shares) / len(shares)
+        for _ in range(RESAMPLES)
     )
-    return [round(100 * means[int(0.05 * RESAMPLES)], 1), round(100 * means[int(0.95 * RESAMPLES) - 1], 1)]
+    return [
+        round(100 * means[int(0.05 * RESAMPLES)], 1),
+        round(100 * means[int(0.95 * RESAMPLES) - 1], 1),
+    ]
 
 
-PAGE_TITLES = 18  # the start screen's first three rows of six, films and series together
+PAGE_TITLES = (
+    18  # the start screen's first three rows of six, films and series together
+)
 DEBIAS_POWER = 0.5  # a hidden title counts 1 / (popularity + DEBIAS_FLOOR) ** this
 
 
@@ -2153,16 +2543,18 @@ DEBIAS_FLOOR = 0.05
 
 def _aligned(score, is_tv):
     """Scores with each kind's best (discover.TYPE_ALIGN_Q) lifted to the other's, as SCORES_SQL aligns them."""
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
-    from app import discover  # noqa: PLC0415
+    from app import discover
 
-    tv = is_tv > 0.5  # noqa: PLR2004
+    tv = is_tv > 0.5
     if not tv.any() or tv.all():
         return score
     q = discover.TYPE_ALIGN_Q
     top_tv, top_film = np.quantile(score[tv], q), np.quantile(score[~tv], q)
-    return score + np.where(tv, max(0.0, top_film - top_tv), max(0.0, top_tv - top_film))
+    return score + np.where(
+        tv, max(0.0, top_film - top_tv), max(0.0, top_tv - top_film)
+    )
 
 
 def _page_and_debiased(checked, top=50):
@@ -2173,7 +2565,7 @@ def _page_and_debiased(checked, top=50):
     The popularity of then is not kept, so the debiased rate stands in: a check that
     finds only the hits a user watched says little (Steck's unbiased recall).
     """
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
     with_page = page_found = users = 0
     weight_found = weight_all = 0.0
@@ -2188,7 +2580,9 @@ def _page_and_debiased(checked, top=50):
         page_found += hits
         with_page += hits > 0
         ranks = _ranks(score, mask, is_tv)
-        weights = 1.0 / (np.clip(parts[9][mask], 0, None) + DEBIAS_FLOOR) ** DEBIAS_POWER
+        weights = (
+            1.0 / (np.clip(parts[9][mask], 0, None) + DEBIAS_FLOOR) ** DEBIAS_POWER
+        )
         weight_all += float(weights.sum())
         weight_found += float(weights[ranks <= top].sum())
     return {
@@ -2201,7 +2595,7 @@ def _page_and_debiased(checked, top=50):
 def _shipped(checked, screen=10):
     """Per user on average, the percent of hidden titles on "Til dig"'s first screen as
     rotation() makes it: the best BEST_FIRST, then a draw by score cubed from the pool."""
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
     shares = []
     for n, (parts, mask, has_taste, _pool, watched, own, _uid) in enumerate(checked):
@@ -2212,7 +2606,7 @@ def _shipped(checked, screen=10):
         order = np.argsort(-score, kind="stable")[:POOL]
         found = 0.0
         for draw in range(SHIPPED_DRAWS):
-            rng = random.Random(f"{n}:{draw}")  # noqa: S311 - not security
+            rng = random.Random(f"{n}:{draw}")
             head = list(order[:BEST_FIRST])
             rest = list(order[BEST_FIRST:])
             weights = [max(0.01, float(score[i])) ** 3 for i in rest]
@@ -2238,8 +2632,10 @@ def _value(checked, weights, masks=None):
         hidden = int(positive.sum())
         if not hidden:
             continue
-        ranks = _ranks(_scores(parts, weights, has_taste, watched), positive, _is_tv(parts))
-        shares.append((int((ranks <= 20).sum()) + int((ranks <= 50).sum())) / hidden)  # noqa: PLR2004
+        ranks = _ranks(
+            _scores(parts, weights, has_taste, watched), positive, _is_tv(parts)
+        )
+        shares.append((int((ranks <= 20).sum()) + int((ranks <= 50).sum())) / hidden)
     return sum(shares) / len(shares) if shares else 0.0
 
 
@@ -2257,11 +2653,15 @@ def _tune_personal(checked, everyone):
             cache.delete(key)
             continue
         alone = [entry]
-        learned = _learned(alone, everyone, lambda w, masks, alone=alone: _value(alone, w, masks))
+        learned = _learned(
+            alone, everyone, lambda w, masks, alone=alone: _value(alone, w, masks)
+        )
         base = _value(alone, everyone)
         gain = (_value(alone, learned) - base) if learned is not None else 0.0
         if learned is not None and gain >= base * TUNE_MIN_GAIN + TUNE_MIN_STEP:
-            cache.set(key, {"weights": learned, "when": timezone.now(), "gain": gain}, None)
+            cache.set(
+                key, {"weights": learned, "when": timezone.now(), "gain": gain}, None
+            )
             found[user_id] = round(gain, 4)
         else:
             cache.delete(key)
@@ -2275,30 +2675,36 @@ def evaluation_history():
 
 def _silo_read(user):
     """How many titles were read from the user's Silo, and when in full (or "never")."""
-    from users.models import SiloVisible  # noqa: PLC0415
+    from users.models import SiloVisible
 
-    found = SiloVisible.objects.filter(user=user).values_list("content_ids", "full_at").first()
+    found = (
+        SiloVisible.objects.filter(user=user)
+        .values_list("content_ids", "full_at")
+        .first()
+    )
     if found is None:
         return "never read"
     ids, full_at = found
-    return f"{len(ids or ())} read" + (f", in full {full_at:%d.%m %H:%M}" if full_at else ", never in full")
+    return f"{len(ids or ())} read" + (
+        f", in full {full_at:%d.%m %H:%M}" if full_at else ", never in full"
+    )
 
 
 def _pool_size(store, table, user, ctx):
     """How many titles the user can be suggested at all."""
-    from app import discover  # noqa: PLC0415
+    from app import discover
 
     return store.rows(
         f"SELECT count(*) FROM c.titles t JOIN {table} s USING (idx) "
         "WHERE t.idx IN (SELECT idx FROM c.visible WHERE user_id = $user_id) AND t.suggestable AND NOT s.seen "
         "AND t.mkey NOT IN (SELECT unnest(strs($blocked)))",
-        {"user_id": user.id, "blocked": discover._mkeys(ctx.blocked)},  # noqa: SLF001
+        {"user_id": user.id, "blocked": discover._mkeys(ctx.blocked)},
     )[0][0]
 
 
 def _why_unranked(store, table, user, ctx, content_ids):
     """{reason: count} for hidden titles the check could not rank."""
-    from app import discover  # noqa: PLC0415
+    from app import discover
 
     if not content_ids:
         return {}
@@ -2308,7 +2714,11 @@ def _why_unranked(store, table, user, ctx, content_ids):
             f"SELECT t.content_id, t.idx IN (SELECT idx FROM c.visible WHERE user_id = $user_id), "
             f"t.suggestable, t.mkey IN (SELECT unnest(strs($blocked))), s.seen "
             f"FROM c.titles t JOIN {table} s USING (idx) WHERE t.content_id IN (SELECT unnest(strs($ids)))",
-            {"user_id": user.id, "blocked": discover._mkeys(ctx.blocked), "ids": sorted(content_ids)},  # noqa: SLF001
+            {
+                "user_id": user.id,
+                "blocked": discover._mkeys(ctx.blocked),
+                "ids": sorted(content_ids),
+            },
         )
     }
     why = Counter()
@@ -2346,7 +2756,7 @@ def _series_fit(store, ctx, ids, parts, series_mask):
 
 
 def _series_fit_now(store, ctx, ids, parts, series_mask):
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
     is_tv = _is_tv(parts) > 0
     if not series_mask.any() or not is_tv.any():
@@ -2358,10 +2768,12 @@ def _series_fit_now(store, ctx, ids, parts, series_mask):
     taste = sorted(ctx.taste.items(), key=lambda e: -abs(e[1]))
     shown = [ids[i] for i in order[:SERIES_FIT_SHOWN]]
     worst = [ids[i] for i in np.flatnonzero(series_mask)][:SERIES_FIT_SHOWN]
-    names = dict(store.rows(
-        "SELECT content_id, title FROM c.titles WHERE content_id IN (SELECT unnest(strs($ids)))",
-        {"ids": shown + worst},
-    ))
+    names = dict(
+        store.rows(
+            "SELECT content_id, title FROM c.titles WHERE content_id IN (SELECT unnest(strs($ids)))",
+            {"ids": shown + worst},
+        )
+    )
     made_of = {}
     for cid, term, value in store.rows(
         """
