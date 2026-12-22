@@ -373,7 +373,9 @@ class Remote:
             else:
                 body = (
                     self._call(
-                        "GET", f"/library/{library_id}/sections/{section_id}/items"
+                        "GET",
+                        f"/library/{library_id}/sections/{section_id}/items",
+                        item_limit=1,
                     )
                     or {}
                 )
@@ -964,15 +966,11 @@ def _season(user):
 # Syncing ------------------------------------------------------------------------------
 
 
-def _fill(remote, collection_id, ids):
-    """Make the collection hold exactly these ids, in this order.
+ORDER_UNSUPPORTED_KEY = "silo-order-unsupported"
+ORDER_UNSUPPORTED_SECONDS = 24 * 60 * 60
 
-    Titles no longer wanted are taken out. When the ones kept are in the
-    wanted order already (the usual case), each new one goes straight to its
-    place, one call per new title; else new ones go at the end and the order
-    is set in one call (one call per title if Silo will not).
-    """
-    current = remote.items(collection_id)
+
+def _apply_fill(remote, collection_id, current, ids):
     wanted_ids = set(ids)
     for content_id in current:
         if content_id not in wanted_ids:
@@ -992,14 +990,35 @@ def _fill(remote, collection_id, ids):
             remote.put(collection_id, content_id, len(kept))
             kept.append(content_id)
             have.add(content_id)
+    if cache.get(ORDER_UNSUPPORTED_KEY):
+        return
     try:
         remote.order(collection_id, ids)
     except SyncError as error:
+        cache.set(ORDER_UNSUPPORTED_KEY, True, ORDER_UNSUPPORTED_SECONDS)
         logger.info(
-            "Silo row order in one call refused (%s); one title at a time", error
+            "Silo row order in one call refused (%s); skipping reorder for 24h",
+            error,
         )
-        for position, content_id in enumerate(ids):
-            remote.put(collection_id, content_id, position)
+
+
+def _fill(remote, collection_id, ids, *, known_current=None):
+    """Make the collection hold exactly these ids, in this order.
+
+    When known_current is provided and non-empty, diff against it directly to
+    skip GET /collections/{id}/items, falling back to a fresh read on write
+    error. When kept items are already in order, new ones go straight to their
+    position; otherwise new ones append and remote.order() reorders in one call
+    (skipping reorder for 24h if Silo refuses the order endpoint).
+    """
+    if known_current:
+        try:
+            _apply_fill(remote, collection_id, list(known_current), ids)
+            return
+        except SyncError:
+            pass
+    current = remote.items(collection_id)
+    _apply_fill(remote, collection_id, current, ids)
 
 
 def _by_match(user, ids):
@@ -1085,17 +1104,18 @@ ACTIVE_DAYS = 7  # who watched or signed in this lately is "active"
 QUIET_HOURS = 6  # (kept for older callers) the quiet ones' pace
 
 # How often a user's rows are looked at again (hours), by how they watch:
-# every hour around the hours they usually watch and while they watch now,
-# every few hours the rest of the day, seldom for who has been away a while
-WATCHING_NOW_HOURS = 3  # watched this lately: every hour
+# every few hours around the hours they usually watch and while they watch now,
+# less often the rest of the day, and daily for who has been away a while
+WATCHING_NOW_HOURS = 3  # watched this lately: prime pace
 PRIME_DAYS = 60  # the watching hours are learnt from this many days
 PRIME_SHARE = 0.07  # an hour holding this share of their watching is one of theirs
 PRIME_MIN = 10  # watches needed before their hours are known
 PRIME_BEFORE = 1  # rows freshen this many hours before a usual hour too
-PACE_ACTIVE = 4  # active (ACTIVE_DAYS), outside their hours
-PACE_QUIET = 6  # watched or signed in within PACE_QUIET_DAYS
+PACE_PRIME = 3  # active (ACTIVE_DAYS) during their hours, or watching now
+PACE_ACTIVE = 6  # active (ACTIVE_DAYS), outside their hours
+PACE_QUIET = 12  # watched or signed in within PACE_QUIET_DAYS
 PACE_QUIET_DAYS = 30
-PACE_AWAY = 12  # away longer
+PACE_AWAY = 24  # away longer
 PRIME_SECONDS = 6 * 60 * 60
 
 
@@ -1134,15 +1154,19 @@ def prime_hours(user):
 
 
 def sync_every(user, active, recent=None, now=None):
-    """Hours between looks at this user's rows now (1 = every hour).
+    """Hours between looks at this user's rows now.
 
     active: the ids of active_users(); recent: of active_users(days=PACE_QUIET_DAYS).
     """
     now = now or timezone.now()
     if _watched_within(user, WATCHING_NOW_HOURS):
-        return 1
+        return PACE_PRIME
     if user.id in active:
-        return 1 if timezone.localtime(now).hour in prime_hours(user) else PACE_ACTIVE
+        return (
+            PACE_PRIME
+            if timezone.localtime(now).hour in prime_hours(user)
+            else PACE_ACTIVE
+        )
     if recent is not None and user.id in recent:
         return PACE_QUIET
     return PACE_AWAY
@@ -1640,8 +1664,13 @@ def sync_managed(user, remote, existing, rows=HOME_ROWS):
             ids = impressions.freshen(user, row, ids, window)
         shown[row] = ids
         try:
+            known = (
+                list(link.members or ())
+                if link.silo_id in existing and due.get(row) != "renew"
+                else None
+            )
             _ensure_collection(remote, link, name, existing)
-            _fill(remote, link.silo_id, ids)
+            _fill(remote, link.silo_id, ids, known_current=known)
             theme = None
             if kind == "theme":
                 theme = (memo.get("theme-of") or {}).get(row)
@@ -1667,34 +1696,46 @@ def sync_managed(user, remote, existing, rows=HOME_ROWS):
 
 BASE_ORDER_KEY = "silo-row-order:{user_id}:{row}"
 BASE_ORDER_SECONDS = 4 * 24 * 60 * 60
+KEEP_FRESHEN_HOURS = 12
 
 
 def _keep(user, remote, link, row, seen_ids, window):
-    """A row in its time: drop titles watched since, turn the first screen (as a new fill does)."""
+    """A row in its time: drop watched titles immediately, freshen order at most every 12h."""
     base = link.kind.rpartition(".")[2]
     members = list(link.members or ())
-    ordered = (
-        cache.get(BASE_ORDER_KEY.format(user_id=user.id, row=row))
-        if base not in KEEP_ORDER
-        else None
+    has_seen = base not in NOT_COUNTED and bool(set(members) & seen_ids)
+    now = timezone.now()
+    last_freshened = link.synced_at or link.built_at
+    due_freshen = (
+        base not in KEEP_ORDER
+        and last_freshened is not None
+        and (now - last_freshened).total_seconds() >= KEEP_FRESHEN_HOURS * 3600
     )
-    # The row's own order, of the titles it still holds (Silo may have lost some)
-    held = set(members)
-    ids = [cid for cid in (ordered or members) if cid in held] or members
-    ids = [cid for cid in ids if cid not in seen_ids or base in NOT_COUNTED]
-    if base not in KEEP_ORDER:
+    if not has_seen and not due_freshen:
+        return
+    if due_freshen:
+        ordered = cache.get(BASE_ORDER_KEY.format(user_id=user.id, row=row))
+        # The row's own order, of the titles it still holds (Silo may have lost some)
+        held = set(members)
+        ids = [cid for cid in (ordered or members) if cid in held] or members
+        ids = [cid for cid in ids if cid not in seen_ids or base in NOT_COUNTED]
         from app import impressions
 
         ids = impressions.freshen(user, row, ids, window)
-    if ids == list(link.members or ()):
+    else:
+        ids = [cid for cid in members if cid not in seen_ids]
+    if ids == members:
+        if due_freshen:
+            link.synced_at = now
+            link.save(update_fields=["synced_at"])
         return
     try:
-        _fill(remote, link.silo_id, ids)
+        _fill(remote, link.silo_id, ids, known_current=members)
     except SyncError as error:
         logger.info("Silo row %s for %s: %s", row, user.id, error)
         return
     link.members = ids
-    link.synced_at = timezone.now()
+    link.synced_at = now
     link.save(update_fields=["members", "synced_at"])
 
 
@@ -2175,13 +2216,78 @@ def sync_smart_list(user, remote, link, existing):
         link.delete()
         return False
     ids = discover_more.smart_list_items(user, entry["query"], limit=SMART_ROW_SIZE)
+    known = list(link.members or ()) if link.silo_id in existing else None
     _ensure_collection(remote, link, entry["name"], existing)
-    _fill(remote, link.silo_id, ids)
+    _fill(remote, link.silo_id, ids, known_current=known)
     link.members = ids
     link.error = ""
     link.synced_at = timezone.now()
     link.save()
     return True
+
+
+LIST_PULL_HOURS = 24
+
+
+def lists_need_sync(user, now=None):
+    """Whether any shown list or SmartList changed locally or has not synced for 24h.
+
+    Used by periodic batch runs so they skip opening a SiloSession for users
+    whose lists have not changed recently.
+    """
+    from app import discover_more
+    from lists.models import CustomList
+    from users.models import SiloCollection
+
+    if not silo_catalog.has_index(user):
+        return False
+    now = now or timezone.now()
+    cutoff = now - timezone.timedelta(hours=LIST_PULL_HOURS)
+    list_links = list(SiloCollection.objects.filter(user=user, kind="list"))
+    smart_links = list(SiloCollection.objects.filter(user=user, kind="smart"))
+    if not (list_links or smart_links):
+        return False
+    for link in (*list_links, *smart_links):
+        if (
+            not link.silo_id
+            or link.error
+            or link.synced_at is None
+            or link.synced_at <= cutoff
+        ):
+            return True
+    for link in list_links:
+        if not link.key.isdigit():
+            return True
+        custom_list = CustomList.objects.filter(id=int(link.key), owner=user).first()
+        if custom_list is None or custom_list.name != link.name:
+            return True
+        items = list(
+            custom_list.items.filter(source="tmdb", media_type__in=("movie", "tv"))
+        )
+        in_silo = silo_catalog.find_many(
+            user, [(item.media_type, item.media_id) for item in items]
+        )
+        local_ids = {
+            title.content_id
+            for item in items
+            if (title := in_silo.get((item.media_type, str(item.media_id)))) is not None
+        }
+        if local_ids != set(link.members or ()):
+            return True
+    if smart_links:
+        saved = {
+            s["key"]: s for s in discover_more.saved_filters(user) if s.get("in_silo")
+        }
+        for link in smart_links:
+            entry = saved.get(link.key)
+            if entry is None or entry["name"] != link.name:
+                return True
+            ids = discover_more.smart_list_items(
+                user, entry["query"], limit=SMART_ROW_SIZE
+            )
+            if ids != list(link.members or ()):
+                return True
+    return False
 
 
 def sync_list(user, remote, link, existing):
@@ -2252,11 +2358,14 @@ def sync_user(user, *, lists_only=False, rotating_only=False):
     """Everything above for one user; return a short report or None.
 
     rotating_only: the rows only (every hour, with Opdag); the
-    lists wait for the daily run. "Til dig" gets a new mix every hour.
+    lists wait for the daily run. "Til dig" gets a new mix every few hours.
     Living SmartLists refresh alongside both rows and lists.
     """
+    from integrations import silo, silo_onboard
     from users.models import SiloCollection
 
+    if silo.is_rate_limited():
+        return {"error": "Silo rate-limited"}
     want_rows = user.silo_rows and not lists_only
     list_links = (
         []
@@ -2266,7 +2375,6 @@ def sync_user(user, *, lists_only=False, rotating_only=False):
     smart_links = list(SiloCollection.objects.filter(user=user, kind="smart"))
     if not (want_rows or list_links or smart_links) or not silo_catalog.has_index(user):
         return None
-    from integrations import silo_onboard
 
     refused = LOGIN_REFUSED_KEY.format(user_id=user.id)
     fingerprint = _login_fingerprint(user)
@@ -2285,6 +2393,9 @@ def sync_user(user, *, lists_only=False, rotating_only=False):
             rotating_only=rotating_only,
             smart_links=smart_links,
         )
+    except silo.SiloRateLimited as error:
+        logger.info("Silo rows for %s paused (rate-limited): %s", user.id, error)
+        return {"error": str(error)}
     except silo_onboard.SiloLoginError as error:
         # A changed password: rows wait for a new login instead of failing every hour
         cache.set(refused, fingerprint, LOGIN_REFUSED_SECONDS)

@@ -73,6 +73,10 @@ class AuthError(OrgError):
     """Silo no longer accepts the session token (401)."""
 
 
+class OrgRateLimited(OrgError, silo.SiloRateLimited):
+    """Silo rate-limited the organization API (HTTP 429)."""
+
+
 def generate_password():
     """A password that is easy to type: three groups of four characters."""
     groups = [
@@ -82,6 +86,10 @@ def generate_password():
 
 
 def _bloem(method, path, token, body=None, *, idempotent=False):
+    if silo.is_rate_limited():
+        raise OrgRateLimited(
+            retry_after=max(1, int(silo.rate_limit_remaining() + 0.999))
+        )
     headers = {"Accept": "application/json", "Authorization": f"Bearer {token}"}
     if idempotent:
         headers["Idempotency-Key"] = str(uuid.uuid4())
@@ -92,18 +100,22 @@ def _bloem(method, path, token, body=None, *, idempotent=False):
         else requests.request
     )
     try:
-        response = sender(
-            method,
-            url,
-            headers=headers,
-            json=body,
-            timeout=silo.TIMEOUT,
-        )
+        with silo._CONCURRENCY:
+            response = sender(
+                method,
+                url,
+                headers=headers,
+                json=body,
+                timeout=silo.TIMEOUT,
+            )
     except requests.RequestException as exc:
         logger.warning("Could not reach Silo's organization API: %s", exc)
         raise OrgError(
             "Kunne ikke få forbindelse til Silo. Prøv igen om lidt."
         ) from exc
+    if response.status_code == 429:
+        wait = silo.note_rate_limit(response)
+        raise OrgRateLimited(retry_after=wait)
     if response.ok:
         if response.status_code in (204, 205) or not response.content:
             return {}
@@ -346,7 +358,7 @@ class OrgSession:
         username, password = self.login.credentials()
         try:
             self.user_token, _account = silo_onboard.sign_in(username, password)
-        except silo_onboard.SiloLoginError as error:
+        except (silo_onboard.SiloLoginError, silo.SiloRateLimited) as error:
             self._remember_error(str(error))
             raise OrgError(str(error)) from error
         try:
@@ -724,18 +736,26 @@ def build_people_overview():
 
 def accept_invitation(token, email, password):
     """Accept an invitation link as the new user; return their username."""
+    if silo.is_rate_limited():
+        raise OrgRateLimited(
+            retry_after=max(1, int(silo.rate_limit_remaining() + 0.999))
+        )
     url = f"{settings.SILO_URL}/api/v2/invitations/accept"
     try:
-        response = requests.post(
-            url,
-            json={"token": token, "email": email, "password": password},
-            headers={"Accept": "application/json"},
-            timeout=silo.TIMEOUT,
-        )
+        with silo._CONCURRENCY:
+            response = requests.post(
+                url,
+                json={"token": token, "email": email, "password": password},
+                headers={"Accept": "application/json"},
+                timeout=silo.TIMEOUT,
+            )
     except requests.RequestException as exc:
         raise OrgError(
             "Kunne ikke få forbindelse til Silo. Prøv igen om lidt."
         ) from exc
+    if response.status_code == 429:
+        wait = silo.note_rate_limit(response)
+        raise OrgRateLimited(retry_after=wait)
     if response.status_code == 409:
         raise OrgError("Silo har allerede en konto med denne e-mailadresse.")
     if not response.ok:

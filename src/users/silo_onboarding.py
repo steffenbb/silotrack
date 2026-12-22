@@ -261,7 +261,9 @@ def set_up(
     notes = []
     extra_accounts = []
     try:
-        with silo_onboard.SiloSession(username, password) as session:
+        with silo_onboard.SiloSession(
+            username, password, with_jellyfin=True
+        ) as session:
             account = session.account
             primary, *others = session.profiles
             user, account_created, connected = _set_up_account(
@@ -301,7 +303,7 @@ def set_up(
                 extra_accounts.append(
                     {"username": extra_user.username, "profile": profile.get("name")},
                 )
-    except silo_onboard.SiloLoginError as error:
+    except (silo_onboard.SiloLoginError, silo.SiloRateLimited) as error:
         raise SetupError(str(error)) from error
 
     set_language(user, language)
@@ -356,7 +358,7 @@ def ensure_key(user, session):
         return False
     try:
         api_key = session.create_key(user.silo_profile_id)
-    except silo_onboard.SiloLoginError as error:
+    except (silo_onboard.SiloLoginError, silo.SiloRateLimited) as error:
         logger.warning("Could not renew the Silo key of %s: %s", user.username, error)
         return False
     connect(
@@ -487,7 +489,7 @@ def reset_with_login(username, password, profile_id=None):
                     user.save(update_fields=["silo_username"])
                 ensure_key(user, session)
             return apply_preset(session, profile_id)
-    except silo_onboard.SiloLoginError as error:
+    except (silo_onboard.SiloLoginError, silo.SiloRateLimited) as error:
         raise SetupError(str(error)) from error
 
 
@@ -500,6 +502,8 @@ def renew_keys_lacking_scopes():
     and failed accounts.
     """
     counts = {"renewed": 0, "current": 0, "waiting": 0, "failed": 0}
+    if silo.is_rate_limited():
+        return counts
     lacking = [
         user
         for user in get_user_model()
@@ -518,6 +522,8 @@ def renew_keys_lacking_scopes():
         password, name = kept
         by_login.setdefault((name.lower(), password), (name, []))[1].append(user)
     for (_key, password), (name, users) in by_login.items():
+        if silo.is_rate_limited():
+            break
         try:
             with silo_onboard.SiloSession(name, password) as session:
                 for user in users:
@@ -527,7 +533,7 @@ def renew_keys_lacking_scopes():
                         counts["current"] += 1  # fine once e-books stopped counting
                     else:
                         counts["failed"] += 1
-        except silo_onboard.SiloLoginError as error:
+        except (silo_onboard.SiloLoginError, silo.SiloRateLimited) as error:
             logger.warning("Could not sign in to Silo as %s: %s", name, error)
             counts["failed"] += len(users)
     logger.info("Silo keys lacking scopes: %s", counts)
@@ -630,7 +636,7 @@ def add_household(user, password):
                 )
                 if connected:
                     new_profiles.append(profile_id)
-    except silo_onboard.SiloLoginError as error:
+    except (silo_onboard.SiloLoginError, silo.SiloRateLimited) as error:
         raise SetupError(str(error)) from error
     if new_profiles:
         queue_preset(user.silo_username or user.username, password, new_profiles)

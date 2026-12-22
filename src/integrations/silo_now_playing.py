@@ -39,8 +39,8 @@ SHOW_WITHIN = timedelta(hours=1)
 POSITION_TOLERANCE = 2
 # How long the last seen position is remembered between lookups
 TRACK_SECONDS = 2 * 60 * 60
-# How long one lookup is reused for the same user (the page polls every 15s)
-CACHE_SECONDS = 10
+# How long one lookup is reused for the same user (the page polls every 30s)
+CACHE_SECONDS = 25
 SESSIONS_REFUSED_SECONDS = 60 * 60
 
 
@@ -74,12 +74,12 @@ def _newest_for(sessions, user):
 
 
 def _from_server(user):
-    """The user's live session from the server-wide list, or None to look further."""
+    """The user's live session from the server-wide list, {} when idle, or None to look further."""
     sessions = silo_server.live_sessions()
-    if not sessions:
+    if sessions is None:
         return None
     session = _newest_for(sessions, user)
-    return _session_result(session) if session else None
+    return _session_result(session) if session else {}
 
 
 def _from_sessions(client, user):
@@ -204,7 +204,7 @@ def now_playing(user):
     return result
 
 
-CONTINUE_CACHE_SECONDS = 60
+CONTINUE_CACHE_SECONDS = 240
 CONTINUE_LIMIT = 6
 
 

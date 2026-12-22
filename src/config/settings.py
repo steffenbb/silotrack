@@ -799,11 +799,6 @@ CELERY_BEAT_SCHEDULE = {
         "task": "Push: Silo notifications",
         "schedule": 60 * 10,  # every 10 minutes
     },
-    "silo_collections_all": {
-        "task": "Silo: SiloTrack rows and lists",
-        # Daily: the shown lists both ways (the rows are made every hour)
-        "schedule": crontab(hour=15, minute=47),
-    },
     "silo_collections_for_you": {
         "task": "Silo: Til dig rows",
         # Every hour right after Opdag's snapshots (app.tasks.refresh_opdag); this
@@ -837,11 +832,11 @@ CELERY_BEAT_SCHEDULE = {
     },
     "silo_collections_lists_all": {
         "task": "Silo: shown lists",
-        "schedule": 3 * 60 * 60,  # changes made to shown lists in Silo
+        "schedule": 6 * 60 * 60,  # every 6 hours: changes made to shown lists in Silo
     },
     "silo_requests_follow_up": {
         "task": "Silo: requests follow-through",
-        "schedule": 60 * 15,  # filled requests go to Planlagt
+        "schedule": 60 * 60,  # every hour: filled requests go to Planlagt
     },
     "silo_catalog_news": {
         "task": "Silo: catalog news",
@@ -877,8 +872,8 @@ CELERY_BEAT_SCHEDULE = {
     },
     "silo_catalog_full": {
         "task": "Silo: catalog full",
-        # Nightly: full catalog pass to detect titles removed from Silo
-        "schedule": crontab(hour=5, minute=11),
+        # Weekly (Sunday 05:11): full catalog pass to detect titles removed from Silo
+        "schedule": crontab(day_of_week=0, hour=5, minute=11),
     },
     "silo_new_seasons": {
         "task": "Silo: new seasons",
@@ -893,7 +888,7 @@ CELERY_BEAT_SCHEDULE = {
     },
     "silo_check_keys": {
         "task": "Silo: check keys",
-        "schedule": 60 * 60 * 6,  # every 6 hours
+        "schedule": 60 * 60 * 24,  # daily
     },
     "mail_weekly_digest": {
         "task": "Mail: weekly digest",

@@ -1,14 +1,10 @@
 """Template tags linking SiloTrack titles to Silo."""
 
-import logging
-
 from django import template
-from django.conf import settings
 
 from app.models import MediaTypes, Sources
-from integrations import silo, silo_catalog, silo_lists
+from integrations import silo_catalog
 
-logger = logging.getLogger(__name__)
 register = template.Library()
 
 
@@ -40,17 +36,7 @@ def silo_item_url(context, media):
     if media_type is None:
         return ""
     indexed = silo_catalog.find(user, media_type, media_id)
-    if indexed is not None:
-        return indexed.silo_url
-    client = silo.client_for(user)
-    if client is None:
-        return ""
-    try:
-        content_id = silo_lists.content_id_for(client, media_type, media_id)
-    except silo.SiloError as error:
-        logger.info("Could not look up %s in Silo: %s", media_id, error)
-        return ""
-    return f"{settings.SILO_URL}/item/{content_id}" if content_id else ""
+    return indexed.silo_url if indexed is not None else ""
 
 
 @register.simple_tag(takes_context=True)

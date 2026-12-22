@@ -4,7 +4,7 @@
 
 {% block extrahead %}
   {{ block.super }}
-  <meta http-equiv="refresh" content="15">
+  <script>setInterval(() => { if (!document.hidden) location.reload(); }, 30000);</script>
 {% endblock extrahead %}
 
 {% block breadcrumbs %}{% endblock breadcrumbs %}
@@ -23,7 +23,7 @@
     {% plural %}
       {{ counter }} users are watching something in Silo right now.
     {% endblocktrans %}
-    {% trans "This page refreshes every 15 seconds." %}
+    {% trans "This page refreshes every 30 seconds." %}
   </p>
   {% if bridge_configured and not bridge_known %}
     <p class="errornote">{% trans "The bridge's status page did not answer, so its column is empty." %}</p>

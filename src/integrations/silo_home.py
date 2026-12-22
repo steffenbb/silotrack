@@ -96,7 +96,7 @@ def new_episodes(user):
 def _thread_client(client):
     """A client of its own for a worker thread (its item memory is not shared)."""
     if isinstance(client, silo.SiloClient):
-        return silo.SiloClient(client.api_key, client.profile_id)
+        return silo.SiloClient(client.api_key, client.profile_id, user=client.user)
     return client
 
 

@@ -84,5 +84,5 @@ class HomeCacheTests(DanishTestCase):
     def test_timed_rows_pause_in_a_hidden_tab(self):
         """Live playback and Continue only poll while the page is visible."""
         page = self.client.get(reverse("home"))
-        self.assertContains(page, "every 15s [!document.hidden]")
-        self.assertContains(page, "every 60s [!document.hidden]")
+        self.assertContains(page, "every 30s [!document.hidden]")
+        self.assertContains(page, "every 300s [!document.hidden]")

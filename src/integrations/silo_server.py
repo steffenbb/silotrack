@@ -41,7 +41,7 @@ PATH_REFUSED_KEY = "silo-server-refused:{path}"  # Silo refused one read
 REFUSED_SECONDS = 6 * 60 * 60
 STATUS_KEY = "silo-server-status"
 SESSIONS_KEY = "silo-server-sessions"
-SESSIONS_SECONDS = 10
+SESSIONS_SECONDS = 25
 PAGE = 200
 MAX_PAGES = 10
 
@@ -144,15 +144,23 @@ _REAL_GET = requests.get
 
 
 def _request(path, params, kind):
+    silo.ensure_not_rate_limited()
     getter = silo._http_session().get if requests.get is _REAL_GET else requests.get
     for attempt in range(2):
         token = _token(kind, fresh=attempt > 0)
-        response = getter(
-            f"{settings.SILO_URL}/api/v2{path}",
-            headers={"Accept": "application/json", "Authorization": f"Bearer {token}"},
-            params={k: v for k, v in params.items() if v is not None},
-            timeout=silo.TIMEOUT,
-        )
+        with silo._CONCURRENCY:
+            response = getter(
+                f"{settings.SILO_URL}/api/v2{path}",
+                headers={
+                    "Accept": "application/json",
+                    "Authorization": f"Bearer {token}",
+                },
+                params={k: v for k, v in params.items() if v is not None},
+                timeout=silo.TIMEOUT,
+            )
+        if response.status_code == 429:
+            wait = silo.note_rate_limit(response)
+            raise silo.SiloRateLimited(retry_after=wait)
         if response.status_code != 401:
             return response
         # The session ended (or is not accepted): sign in again once

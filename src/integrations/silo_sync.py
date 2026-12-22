@@ -567,7 +567,7 @@ def exported_key(user_id):
     return f"silo-exported-{user_id}"
 
 
-def import_from_silo(user, *, since=None, run=None):
+def import_from_silo(user, *, since=None, run=None, include_started=True):
     """Copy finished movies and episodes from Silo; return counts by outcome.
 
     Silo lists progress newest first, with the time of the latest finish of
@@ -585,12 +585,12 @@ def import_from_silo(user, *, since=None, run=None):
     newest = None
     try:
         # The ongoing sync asks the server-wide playback history first (every
-        # finish, rewatches included); with nothing there, or if Silo does
-        # not allow it, the profile's own progress list is read as before.
+        # finish, rewatches included); only when Silo cannot be asked (None)
+        # does it fall back to the profile's own progress list.
         entries = (
             silo_server.finished_since(user.silo_profile_id, since) if since else None
         )
-        if not entries:
+        if entries is None:
             entries = _finished_from_progress(client, since, run)
 
         exported = cache.get(exported_key(user.id)) or {}
@@ -605,7 +605,8 @@ def import_from_silo(user, *, since=None, run=None):
             counts[outcome] = counts.get(outcome, 0) + 1
             if run:
                 run.progress(done, len(entries), "importing")
-        _import_started(user, client, since, counts)
+        if include_started:
+            _import_started(user, client, since, counts)
     except silo.SiloError as error:
         _set_status(user, error=str(error))
         raise

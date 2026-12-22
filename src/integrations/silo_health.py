@@ -81,9 +81,11 @@ def check_key(user):
     result = {"state": "missing", "missing": []} if client is None else _probe(client)
     result["checked_at"] = timezone.now()
     result["label"] = KEY_STATES[result["state"]]
+    previous = cache.get(_key_state_key(user.id))
     if result["state"] != "unknown":
         cache.set(_key_state_key(user.id), result, KEY_STATE_SECONDS)
-        silo.forget_scopes(user)
+        if result["state"] != "ok" or (previous and previous.get("state") != "ok"):
+            silo.forget_scopes(user)
     if result["state"] == "rejected":
         mark_rejected(user)
     elif result["state"] in ("ok", "limited"):
