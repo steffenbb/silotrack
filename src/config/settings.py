@@ -614,9 +614,13 @@ HARDCOVER_API = config(
     ),
 )
 HARDCOVER_API = HARDCOVER_API.strip()
-if not HARDCOVER_API.startswith("Bearer "):
-    msg = "HARDCOVER_API must start with 'Bearer '."
+# Hardcover's settings page shows the bare key; accept it with or without "Bearer ".
+if HARDCOVER_API.lower().startswith("bearer "):
+    HARDCOVER_API = HARDCOVER_API[len("bearer ") :].strip()
+if not HARDCOVER_API:
+    msg = "HARDCOVER_API is empty."
     raise ImproperlyConfigured(msg)
+HARDCOVER_API = f"Bearer {HARDCOVER_API}"
 
 COMICVINE_API = config(
     "COMICVINE_API",
