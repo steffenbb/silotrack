@@ -17,6 +17,7 @@ from app.models import (
     Status,
 )
 from app.providers import services
+from app.tests.hardcover_mock import mock_hardcover_api
 from integrations.imports import (
     goodreads,
 )
@@ -34,6 +35,7 @@ class ImportGoodreads(TestCase):
         """Create user for the tests."""
         self.credentials = {"username": "test", "password": "12345"}
         self.user = get_user_model().objects.create_user(**self.credentials)
+        mock_hardcover_api(self)
         with Path(mock_path / "import_goodreads.csv").open("rb") as file:
             self.import_results = goodreads.importer(file, self.user, "new")
 
