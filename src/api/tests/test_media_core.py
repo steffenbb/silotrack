@@ -2,10 +2,24 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 from uuid import UUID
 
+from django.conf import settings
+from django.core.cache import cache
 from django.utils import timezone
 
-from api.helpers import MEDIA_STATUS_MAP, error_response
-from app.models import TV, Episode, MediaTypes, Movie, Season, Sources, Status
+from api.exceptions import ApiError, api_exception_handler
+from api.helpers import MEDIA_STATUS_MAP
+from app.models import (
+    TV,
+    Episode,
+    Game,
+    Item,
+    MediaTypes,
+    Movie,
+    Season,
+    Sources,
+    Status,
+)
+from app.sync import SYNC_COOLDOWN
 
 from .base import YamtrackApiTestCase
 from .helpers import (
@@ -15,6 +29,7 @@ from .helpers import (
     check_media_structure,
     check_minimized_lists_structure,
     check_pagination_structure,
+    provider_api_error,
 )
 
 
@@ -95,6 +110,21 @@ class MediaCoreTests(YamtrackApiTestCase):
             check_media_structure(self, item)
             self.assertEqual(item["item"]["media_type"], MediaTypes.MOVIE.value)
             self.assertEqual(item["status"], 3)
+
+    def test_media_list_get_accepts_every_documented_status(self):
+        """Media list endpoint should accept every status value of the API."""
+        for value in MEDIA_STATUS_MAP.values():
+            with self.subTest(status=value):
+                response = self.call_api(
+                    "get",
+                    "api_media_list",
+                    params={"status": str(value)},
+                    headers=self.auth_headers,
+                )
+
+                self.assertEqual(response.status_code, 200)
+                for item in response.json()["results"]:
+                    self.assertEqual(item["status"], value)
 
     def test_media_list_get_with_search_filter_returns_filtered_results(self):
         """Media list endpoint should filter results by search query."""
@@ -393,6 +423,51 @@ class MediaCoreTests(YamtrackApiTestCase):
             Status.COMPLETED.value,
         )
 
+    def test_media_type_list_post_game_progress_is_minutes(self):
+        """Tracking a game should store the progress in minutes, like PATCH."""
+        response = self._post_manual(
+            MediaTypes.GAME.value,
+            {"title": "Manual Game", "progress": 90},
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["progress"], 90)
+        self.assertEqual(
+            Game.objects.get(id=response.json()["consumption_id"]).progress,
+            90,
+        )
+
+    def test_media_type_list_post_rejects_end_date_before_start_date(self):
+        """Tracking a media should check the date order, like updating it."""
+        response = self._post_manual(
+            MediaTypes.MOVIE.value,
+            {
+                "title": "Manual Movie",
+                "start_date": "2024-02-01T00:00:00Z",
+                "end_date": "2024-01-01T00:00:00Z",
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.json()["errors"],
+            {"end_date": ["End date cannot be before start date."]},
+        )
+        self.assertFalse(Movie.objects.filter(item__title="Manual Movie").exists())
+
+    def test_media_type_list_post_returns_form_errors_as_validation_errors(self):
+        """Invalid media data should be returned in the validation error format."""
+        response = self._post_manual(MediaTypes.MOVIE.value, {})
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.json(),
+            {
+                "detail": "Invalid request: title.",
+                "errors": {"title": ["Title is required for this media type"]},
+            },
+        )
+
     def _post_manual(self, media_type, payload, headers=None):
         return self.call_api(
             "post",
@@ -464,28 +539,212 @@ class MediaCoreTests(YamtrackApiTestCase):
 
         self.assertEqual(response.status_code, 400)
 
-    def test_media_type_list_post_provider_rejects_season_and_episode(self):
-        """Tracking seasons and episodes from a provider isn't supported yet."""
-        for media_type in (MediaTypes.SEASON.value, MediaTypes.EPISODE.value):
-            with self.subTest(media_type=media_type):
-                response = self.call_api(
-                    "post",
-                    "api_media_type_list",
-                    args=(media_type,),
-                    payload={
-                        "source": Sources.TMDB.value,
-                        "media_id": "1001",
-                        "season_number": 1,
-                        "episode_number": 1,
-                    },
-                    headers=self.auth_headers,
-                )
+    def _tv_show_metadata(self, media_type, _media_id, _source, season_numbers=None):
+        """Return the provider metadata of the first TV show and its seasons."""
+        tv_item = self.items_by_type[MediaTypes.TV.value][0]
+        season = {
+            "title": tv_item.title,
+            "image": "https://example.com/season.jpg",
+            "max_progress": 4,
+            "episodes": [
+                {"episode_number": number, "air_date": "2020-01-01"}
+                for number in (1, 2, 3, 4)
+            ],
+        }
+        if media_type == MediaTypes.SEASON.value:
+            return season
+        if media_type == "tv_with_seasons":
+            return {
+                "title": tv_item.title,
+                "image": tv_item.image,
+                **{f"season/{number}": season for number in season_numbers},
+            }
+        return {
+            "title": tv_item.title,
+            "image": tv_item.image,
+            "max_progress": 16,
+            "details": {"seasons": 4},
+            "related": {"seasons": []},
+        }
+
+    def _post_provider(self, media_type, payload):
+        tv_item = self.items_by_type[MediaTypes.TV.value][0]
+        return self.call_api(
+            "post",
+            "api_media_type_list",
+            args=(media_type,),
+            payload={
+                "source": tv_item.source,
+                "media_id": tv_item.media_id,
+                **payload,
+            },
+            headers=self.auth_headers,
+        )
+
+    @patch("app.providers.services.get_media_metadata")
+    def test_media_type_list_post_tracks_a_provider_season(self, mock_metadata):
+        """A season from a provider should be tracked with the request data."""
+        mock_metadata.side_effect = self._tv_show_metadata
+
+        response = self._post_provider(
+            MediaTypes.SEASON.value,
+            {"season_number": 4, "status": 0, "score": 8, "notes": "Next"},
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["item"]["season_number"], 4)
+        self.assertEqual(response.json()["status"], 0)
+        season = Season.objects.get(
+            item__media_id=self.tv_medias[0].item.media_id,
+            item__season_number=4,
+            user=self.user1,
+        )
+        self.assertEqual(season.status, Status.PLANNING.value)
+        self.assertEqual(season.score, 8)
+        self.assertEqual(season.notes, "Next")
+        self.assertEqual(season.related_tv, self.tv_medias[0])
+
+    @patch("app.providers.services.get_media_metadata")
+    def test_media_type_list_post_provider_season_already_tracked_returns_conflict(
+        self,
+        mock_metadata,
+    ):
+        """Tracking again a tracked season should return 409."""
+        mock_metadata.side_effect = self._tv_show_metadata
+
+        response = self._post_provider(MediaTypes.SEASON.value, {"season_number": 1})
+
+        self.assertEqual(response.status_code, 409)
+
+    def test_media_type_list_post_provider_season_and_episode_require_numbers(self):
+        """Seasons and episodes from a provider should require their numbers."""
+        cases = (
+            (MediaTypes.SEASON.value, {}, ["season_number"]),
+            (MediaTypes.EPISODE.value, {}, ["season_number", "episode_number"]),
+            (MediaTypes.EPISODE.value, {"season_number": 1}, ["episode_number"]),
+        )
+        for media_type, payload, fields in cases:
+            with self.subTest(media_type=media_type, payload=payload):
+                response = self._post_provider(media_type, payload)
 
                 self.assertEqual(response.status_code, 400)
+                msg = f"This field is required to track a {media_type} from a provider."
+                self.assertEqual(
+                    response.json()["errors"],
+                    {field: [msg] for field in fields},
+                )
 
-    def test_media_type_list_post_provider_already_tracked_returns_conflict(self):
+    @patch("app.providers.services.get_media_metadata")
+    def test_media_type_list_post_watches_a_provider_episode(self, mock_metadata):
+        """An episode from a provider should get a new watch."""
+        mock_metadata.side_effect = self._tv_show_metadata
+        season = self.season_medias[0]
+        watches = Episode.objects.filter(
+            related_season=season,
+            item__episode_number=2,
+        )
+        watch_count = watches.count()
+
+        response = self._post_provider(
+            MediaTypes.EPISODE.value,
+            {
+                "season_number": 1,
+                "episode_number": 2,
+                "end_date": "2025-01-02T20:00:00Z",
+                "notes": "Rewatched",
+            },
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["item"]["episode_number"], 2)
+        self.assertEqual(watches.count(), watch_count + 1)
+        watch = watches.order_by("-id").first()
+        self.assertEqual(watch.end_date, datetime(2025, 1, 2, 20, tzinfo=UTC))
+        self.assertEqual(watch.notes, "Rewatched")
+
+    @patch("app.providers.services.get_media_metadata")
+    def test_media_type_list_post_provider_episode_tracks_its_season(
+        self,
+        mock_metadata,
+    ):
+        """Watching an episode of an untracked season should track the season."""
+        mock_metadata.side_effect = self._tv_show_metadata
+
+        response = self._post_provider(
+            MediaTypes.EPISODE.value,
+            {"season_number": 4, "episode_number": 1},
+        )
+
+        self.assertEqual(response.status_code, 201)
+        season = Season.objects.get(
+            item__media_id=self.tv_medias[0].item.media_id,
+            item__season_number=4,
+            user=self.user1,
+        )
+        self.assertEqual(season.status, Status.IN_PROGRESS.value)
+        self.assertTrue(
+            Episode.objects.filter(
+                related_season=season,
+                item__episode_number=1,
+            ).exists(),
+        )
+
+    @patch("app.providers.services.get_media_metadata")
+    def test_media_type_list_post_provider_episode_not_in_season_returns_not_found(
+        self,
+        mock_metadata,
+    ):
+        """Watching an episode the provider doesn't have should return 404."""
+        mock_metadata.side_effect = self._tv_show_metadata
+        episode_count = Episode.objects.count()
+
+        response = self._post_provider(
+            MediaTypes.EPISODE.value,
+            {"season_number": 1, "episode_number": 9},
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json()["detail"], "Episode not found.")
+        self.assertEqual(Episode.objects.count(), episode_count)
+
+    @patch("app.providers.services.get_media_metadata")
+    def test_media_type_list_post_provider_ignores_season_number_of_movies(
+        self,
+        mock_metadata,
+    ):
+        """Only seasons and episodes should have a season number."""
+        mock_metadata.return_value = {
+            "title": "New Movie",
+            "image": "https://example.com/new-movie.jpg",
+            "max_progress": 1,
+            "related": {},
+        }
+
+        response = self.call_api(
+            "post",
+            "api_media_type_list",
+            args=(MediaTypes.MOVIE.value,),
+            payload={"source": "tmdb", "media_id": "9999", "season_number": 3},
+            headers=self.auth_headers,
+        )
+
+        self.assertEqual(response.status_code, 201)
+        item = Item.objects.get(media_id="9999", media_type=MediaTypes.MOVIE.value)
+        self.assertIsNone(item.season_number)
+
+    @patch("app.providers.services.get_media_metadata")
+    def test_media_type_list_post_provider_already_tracked_returns_conflict(
+        self,
+        mock_metadata,
+    ):
         """Tracking again a media allowed only once per user should return 409."""
         tv_item = self.items_by_type[MediaTypes.TV.value][0]
+        mock_metadata.return_value = {
+            "title": tv_item.title,
+            "image": tv_item.image,
+            "max_progress": None,
+            "related": {"seasons": []},
+        }
         response = self.call_api(
             "post",
             "api_media_type_list",
@@ -1078,6 +1337,64 @@ class MediaCoreTests(YamtrackApiTestCase):
         self.assertIn("no valid fields", response.json().get("detail", "").lower())
 
     @patch("app.providers.services.get_media_metadata")
+    def test_media_detail_get_normalizes_provider_details(self, mock_metadata):
+        """Provider details should be normalized whatever their format."""
+        cases = (
+            (
+                MediaTypes.BOARDGAME.value,
+                Sources.BGG.value,
+                {
+                    "year": "2017",
+                    "players": "2-4 players",
+                    "playtime": "60 min",
+                    "min_age": "12+",
+                    "designers": "Ann, Bob",
+                    "publishers": None,
+                },
+                {
+                    "year": 2017,
+                    "players": ["2", "4"],
+                    "playtime": 60,
+                    "min_age": 12,
+                    "designers": ["Ann", "Bob"],
+                    "publishers": None,
+                },
+            ),
+            (
+                MediaTypes.BOARDGAME.value,
+                Sources.BGG.value,
+                {"year": None, "players": None, "playtime": "a while"},
+                {"year": None, "players": None, "playtime": "a while"},
+            ),
+            (
+                MediaTypes.BOOK.value,
+                Sources.OPENLIBRARY.value,
+                {"publishers": ["Penguin", "Vintage"]},
+                {"publishers": ["Penguin", "Vintage"]},
+            ),
+        )
+        for media_type, source, details, expected in cases:
+            with self.subTest(media_type=media_type, details=details):
+                mock_metadata.return_value = {
+                    "media_id": "1",
+                    "source": source,
+                    "media_type": media_type,
+                    "title": "Title",
+                    "max_progress": None,
+                    "details": details,
+                    "related": {},
+                }
+                response = self.call_api(
+                    "get",
+                    "api_media_detail",
+                    args=(media_type, source, "1"),
+                    headers=self.auth_headers,
+                )
+
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json()["details"], expected)
+
+    @patch("app.providers.services.get_media_metadata")
     def test_media_detail_patch_null_clears_nullable_field(self, mock_metadata):
         """Media PATCH with a null value should clear a nullable field."""
         movie = self.movie_medias[0]
@@ -1159,26 +1476,80 @@ class MediaCoreTests(YamtrackApiTestCase):
         movie = self.movie_medias[0]
         args = (MediaTypes.MOVIE.value, movie.item.source, movie.item.media_id)
 
-        with self.settings(DEBUG=False), self.assertLogs("api.helpers", "ERROR"):
+        with self.settings(DEBUG=False), self.assertLogs("api.exceptions", "ERROR"):
             response = self.call_api(
                 "get", "api_media_detail", args=args, headers=self.auth_headers
             )
         self.assertEqual(response.status_code, 500)
         self.assertNotIn("boom", response.content.decode())
 
-    def test_error_response_adds_exception_only_with_debug(self):
+    def test_errors_add_exception_only_with_debug(self):
         """The exception message should be returned only when DEBUG is enabled."""
-        # The helper is tested directly, since enabling DEBUG during a request
+        # The handler is tested directly, since enabling DEBUG during a request
         # activates the debug toolbar, whose urls are registered only at startup
         exc = Exception("boom")
+        api_error = ApiError("Not found.", 404, exc=exc)
 
         with self.settings(DEBUG=False):
-            response = error_response("Not found.", 404, exc)
-        self.assertEqual(response.data, {"detail": "Not found."})
+            response = api_exception_handler(api_error, {})
+            self.assertEqual(response.data, {"detail": "Not found."})
+            with self.assertLogs("api.exceptions", level="ERROR"):
+                response = api_exception_handler(exc, {})
+            self.assertEqual(response.status_code, 500)
+            self.assertEqual(response.data, {"detail": "Internal server error."})
 
         with self.settings(DEBUG=True):
-            response = error_response("Not found.", 404, exc)
-        self.assertEqual(response.data, {"detail": "Not found.", "debug": "boom"})
+            response = api_exception_handler(api_error, {})
+            self.assertEqual(response.data, {"detail": "Not found.", "debug": "boom"})
+            with self.assertLogs("api.exceptions", level="ERROR"):
+                response = api_exception_handler(exc, {})
+            self.assertEqual(
+                response.data,
+                {"detail": "Internal server error.", "debug": "boom"},
+            )
+
+    def test_provider_errors_return_the_provider_message(self):
+        """Provider failures should return a 404 or a 502 with their message."""
+        movie = self.movie_medias[0]
+        args = (MediaTypes.MOVIE.value, movie.item.source, movie.item.media_id)
+
+        for provider_status, status in (
+            (404, 404),
+            (401, 502),
+            (503, 502),
+            (None, 502),
+        ):
+            with self.subTest(provider_status=provider_status):
+                with self.assertLogs("app.providers.services", "ERROR"):
+                    error = provider_api_error(provider_status)
+                with patch(
+                    "app.providers.services.get_media_metadata",
+                    side_effect=error,
+                ):
+                    response = self.call_api(
+                        "get", "api_media_detail", args=args, headers=self.auth_headers
+                    )
+                self.assertEqual(response.status_code, status)
+                self.assertEqual(response.json(), {"detail": str(error)})
+
+    def test_provider_error_during_patch_does_not_save(self):
+        """Media PATCH shouldn't save changes when the provider fails."""
+        movie = self.movie_medias[0]
+        with self.assertLogs("app.providers.services", "ERROR"):
+            error = provider_api_error(503)
+
+        with patch("app.providers.services.get_media_metadata", side_effect=error):
+            response = self.call_api(
+                "patch",
+                "api_media_detail",
+                args=(MediaTypes.MOVIE.value, movie.item.source, movie.item.media_id),
+                payload={"score": 4},
+                headers=self.auth_headers,
+            )
+
+        self.assertEqual(response.status_code, 502)
+        movie.refresh_from_db()
+        self.assertNotEqual(movie.score, 4)
 
     def test_media_changes_history_returns_paginated_payload(self):
         """Changes history endpoint should return change entries."""
@@ -1348,6 +1719,52 @@ class MediaCoreTests(YamtrackApiTestCase):
         check_consumption_structure(self, payload)
         self.assertEqual(payload["progress"], 120)
         self.assertEqual(payload["status"], 1)
+
+    def test_updates_are_validated_like_the_web_forms(self):
+        """Media and history PATCH should apply the rules of the app forms."""
+        movie_item = self.items_by_type[MediaTypes.MOVIE.value][0]
+        game_item = self.items_by_type[MediaTypes.GAME.value][0]
+        score = self.movie_medias[0].score
+        cases = (
+            (
+                "api_media_detail",
+                (MediaTypes.MOVIE.value, movie_item.source, movie_item.media_id),
+                {"score": 7.25},
+                {"score": ["Ensure that there are no more than 1 decimal place."]},
+            ),
+            (
+                "api_media_consumption_entry_detail",
+                (
+                    MediaTypes.MOVIE.value,
+                    movie_item.source,
+                    movie_item.media_id,
+                    self.movie_medias[0].id,
+                ),
+                {"score": 11},
+                {"score": ["Ensure this value is less than or equal to 10."]},
+            ),
+            (
+                "api_media_detail",
+                (MediaTypes.GAME.value, game_item.source, game_item.media_id),
+                {"progress": -5},
+                {"progress": ["Ensure this value is greater than or equal to 0."]},
+            ),
+        )
+        for url_name, args, payload, errors in cases:
+            with self.subTest(url_name=url_name, payload=payload):
+                response = self.call_api(
+                    "patch",
+                    url_name,
+                    args=args,
+                    payload=payload,
+                    headers=self.auth_headers,
+                )
+
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.json()["errors"], errors)
+
+        self.movie_medias[0].refresh_from_db()
+        self.assertEqual(self.movie_medias[0].score, score)
 
     def test_media_consumption_entry_detail_invalid_type_methods(self):
         """Entry-detail endpoints should reject unsupported media types."""
@@ -1661,6 +2078,40 @@ class MediaCoreTests(YamtrackApiTestCase):
             check_minimized_lists_structure(self, item)
             self.assertEqual(item["list_id"], list_id)
 
+    def test_media_list_detail_put_numbers_the_list_item(self):
+        """Media added to a list should be reachable from the list items route."""
+        list_id = self.lists_by_name["favorites"].id
+        movie_item = self.items_by_type[MediaTypes.MOVIE.value][1]
+
+        response = self.call_api(
+            "put",
+            "api_media_list_detail",
+            args=(
+                MediaTypes.MOVIE.value,
+                movie_item.source,
+                movie_item.media_id,
+                list_id,
+            ),
+            headers=self.auth_headers,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        (membership,) = [
+            entry for entry in response.json() if entry["list_id"] == list_id
+        ]
+        self.assertIsNotNone(membership["list_item_id"])
+
+        delete_response = self.call_api(
+            "delete",
+            "api_list_item_detail",
+            args=(list_id, membership["list_item_id"]),
+            headers=self.auth_headers,
+        )
+        self.assertEqual(delete_response.status_code, 204)
+        self.assertFalse(
+            self.lists_by_name["favorites"].items.filter(id=movie_item.id).exists()
+        )
+
     def test_media_list_detail_put_invalid_media_id_returns_not_found(self):
         """Media list detail PUT should reject unknown media ids."""
         list_id = self.lists_by_name["favorites"].id
@@ -1852,6 +2303,46 @@ class MediaCoreTests(YamtrackApiTestCase):
         }
         self.assertEqual(tracked_by_number, {1: True, 2: True, 4: False})
 
+    @patch("app.providers.services.get_media_metadata")
+    def test_media_detail_patch_tv_returns_the_detail_of_get(self, mock_metadata):
+        """TV detail PATCH should respond with the tracked seasons, like GET."""
+        tv_item = self.items_by_type[MediaTypes.TV.value][0]
+        mock_metadata.side_effect = lambda *_args, **_kwargs: {
+            "media_id": tv_item.media_id,
+            "source": tv_item.source,
+            "media_type": MediaTypes.TV.value,
+            "title": tv_item.title,
+            "related": {
+                "seasons": [
+                    {"season_number": number, "season_title": f"Season {number}"}
+                    for number in (1, 2, 4)
+                ],
+            },
+        }
+        args = (MediaTypes.TV.value, tv_item.source, tv_item.media_id)
+
+        patch_response = self.call_api(
+            "patch",
+            "api_media_detail",
+            args=args,
+            payload={"notes": "Updated"},
+            headers=self.auth_headers,
+        )
+        get_response = self.call_api(
+            "get",
+            "api_media_detail",
+            args=args,
+            headers=self.auth_headers,
+        )
+
+        self.assertEqual(patch_response.status_code, 200)
+        seasons = patch_response.json()["related"]["seasons"]
+        tracked_by_number = {
+            season["item"]["season_number"]: season["tracked"] for season in seasons
+        }
+        self.assertEqual(tracked_by_number, {1: True, 2: True, 4: False})
+        self.assertEqual(patch_response.json(), get_response.json())
+
     def test_media_seasons_invalid_type_returns_bad_request(self):
         """Media seasons endpoint should reject non-tv media types."""
         movie_item = self.items_by_type[MediaTypes.MOVIE.value][0]
@@ -1880,8 +2371,8 @@ class MediaCoreTests(YamtrackApiTestCase):
         self.assertEqual(response.status_code, 500)
 
     @patch("app.providers.services.get_media_metadata")
-    def test_media_sync_returns_accepted_and_updates_item(self, mock_metadata):
-        """Sync endpoint should refresh metadata and return accepted."""
+    def test_media_sync_returns_ok_and_updates_item(self, mock_metadata):
+        """Sync endpoint should refresh metadata and return OK."""
         movie_item = self.items_by_type[MediaTypes.MOVIE.value][0]
         mock_metadata.return_value = {
             "title": "Movie 1 Synced",
@@ -1895,13 +2386,34 @@ class MediaCoreTests(YamtrackApiTestCase):
             headers=self.auth_headers,
         )
 
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.status_code, 200)
         payload = response.json()
         self.assertIn("Metadata synced successfully", payload["detail"])
 
         movie_item.refresh_from_db()
         self.assertEqual(movie_item.title, "Movie 1 Synced")
         self.assertEqual(movie_item.image, "https://example.com/movie-1-synced.jpg")
+
+    def test_media_sync_rate_limit_returns_seconds_to_wait(self):
+        """A sync right after another should say how many seconds to wait."""
+        movie_item = self.items_by_type[MediaTypes.MOVIE.value][0]
+        cache_key = (
+            f"{movie_item.source}_{MediaTypes.MOVIE.value}_{movie_item.media_id}"
+        )
+        # The providers cache the metadata with the default timeout, which is
+        # CACHE_TIMEOUT outside of the tests
+        cache.set(cache_key, {"title": movie_item.title}, settings.CACHE_TIMEOUT)
+        self.addCleanup(cache.delete, cache_key)
+
+        response = self.call_api(
+            "post",
+            "api_media_sync",
+            args=(MediaTypes.MOVIE.value, movie_item.source, movie_item.media_id),
+            headers=self.auth_headers,
+        )
+
+        self.assertEqual(response.status_code, 429)
+        self.assertIn(int(response["Retry-After"]), range(1, SYNC_COOLDOWN + 1))
 
     @patch("app.providers.services.get_media_metadata", side_effect=Exception("boom"))
     def test_media_sync_invalid_media_id_returns_internal_server_error(

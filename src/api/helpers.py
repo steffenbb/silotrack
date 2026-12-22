@@ -2,41 +2,33 @@ import calendar
 import logging
 from calendar import monthrange
 from collections import defaultdict
-from datetime import date, datetime
+from datetime import date
 from http import HTTPStatus as HTTP  # noqa: N814
 from urllib.parse import urlencode
 
 from dateutil.relativedelta import relativedelta
-from django.conf import settings
-from django.contrib.auth import get_user_model
-from django.core.exceptions import FieldDoesNotExist
-from django.db.models import Count, F, OrderBy, OuterRef, Subquery
-from django.utils.dateparse import parse_date, parse_datetime
-from django.utils.timezone import is_naive, localdate, make_aware
+from django.apps import apps
+from django.core.exceptions import NON_FIELD_ERRORS
+from django.db.models import F, OrderBy
+from django.utils.dateparse import parse_date
+from django.utils.timezone import localdate
 from rest_framework.exceptions import ParseError, ValidationError
-from rest_framework.response import Response
 
+from api.exceptions import ApiError
+from app import sync
 from app.config import get_sources as get_media_type_sources
+from app.forms import get_update_form
 from app.models import (
-    TV,
-    Anime,
     BasicMedia,
-    BoardGame,
-    Book,
-    Comic,
     Episode,
-    Game,
     Item,
-    Manga,
     MediaTypes,
-    Movie,
-    Season,
     Sources,
     Status,
 )
 from app.providers import services
-from lists.models import CustomListItem
-from users.models import MediaSortChoices, MediaStatusChoices
+from lists.models import CustomList, CustomListItem
+from users.models import ListSortChoices, MediaSortChoices, MediaStatusChoices
 
 logger = logging.getLogger(__name__)
 
@@ -57,33 +49,14 @@ MEDIA_STATUS_CHOICES = [
     (value, Status(status).label) for status, value in MEDIA_STATUS_MAP.items()
 ]
 
-MEDIA_TYPE_COMPLETE_MODEL_MAP = {
-    MediaTypes.TV.value: TV,
-    MediaTypes.SEASON.value: Season,
-    MediaTypes.EPISODE.value: Episode,
-    MediaTypes.MOVIE.value: Movie,
-    MediaTypes.ANIME.value: Anime,
-    MediaTypes.MANGA.value: Manga,
-    MediaTypes.GAME.value: Game,
-    MediaTypes.BOOK.value: Book,
-    MediaTypes.COMIC.value: Comic,
-    MediaTypes.BOARDGAME.value: BoardGame,
-}
+MEDIA_TYPE_COMPLETE_VALID_LIST = MediaTypes.values
 
-MEDIA_TYPE_COMPLETE_VALID_LIST = list(MEDIA_TYPE_COMPLETE_MODEL_MAP.keys())
-
-MEDIA_TYPE_MODEL_MAP = {
-    MediaTypes.TV.value: TV,
-    MediaTypes.MOVIE.value: Movie,
-    MediaTypes.ANIME.value: Anime,
-    MediaTypes.MANGA.value: Manga,
-    MediaTypes.GAME.value: Game,
-    MediaTypes.BOOK.value: Book,
-    MediaTypes.COMIC.value: Comic,
-    MediaTypes.BOARDGAME.value: BoardGame,
-}
-
-MEDIA_TYPE_VALID_LIST = list(MEDIA_TYPE_MODEL_MAP.keys())
+# Seasons and episodes are reached through the routes of their TV show
+MEDIA_TYPE_VALID_LIST = [
+    media_type
+    for media_type in MediaTypes.values
+    if media_type not in (MediaTypes.SEASON.value, MediaTypes.EPISODE.value)
+]
 
 MAX_RESULT_LIMIT = 200
 
@@ -117,12 +90,13 @@ EPISODE_SORTS = [
     "title",
 ]
 
-LIST_SORTS = [
-    "items",
-    "name",
-    "new",
-    "update",
-]
+# The api names of the sorts of the lists page
+LIST_SORTS = {
+    "items": ListSortChoices.ITEMS_COUNT,
+    "name": ListSortChoices.NAME,
+    "new": ListSortChoices.NEWEST_FIRST,
+    "update": ListSortChoices.LAST_ITEM_ADDED,
+}
 
 VALID_SOURCES = {
     media_type: [
@@ -137,36 +111,6 @@ SOURCES_VALID_LIST = [source.value for source in Sources if source != Sources.MA
 SOURCES_COMPLETE_VALID_LIST = [*SOURCES_VALID_LIST, Sources.MANUAL.value]
 
 
-def resolve_collaborators(collaborator_ids):
-    """Return the users for the given collaborator ids.
-
-    Duplicated ids are ignored. Raise a ValidationError if any id doesn't match
-    an existing user.
-    """
-    unique_ids = set(collaborator_ids)
-    collaborators = get_user_model().objects.filter(id__in=unique_ids)
-    if collaborators.count() != len(unique_ids):
-        raise ValidationError(
-            {"collaborators": ["One or more collaborator IDs are invalid."]},
-        )
-    return collaborators
-
-
-def error_response(detail, status, exc=None):
-    """Build an API error response for a handled exception.
-
-    The exception message is returned under `debug` only when DEBUG is enabled,
-    server errors are always logged.
-    """
-    if exc is not None and status >= HTTP.INTERNAL_SERVER_ERROR:
-        logger.error("%s", detail, exc_info=exc)
-
-    data = {"detail": detail}
-    if exc is not None and settings.DEBUG:
-        data["debug"] = str(exc)
-    return Response(data, status=status)
-
-
 def validate_media_path(
     media_type,
     source=None,
@@ -175,35 +119,34 @@ def validate_media_path(
     complete=False,
     sync=False,
 ):
-    """Return a 400 response if the media type or source of a request is invalid.
+    """Raise a 400 ApiError if the media type or source of a request is invalid.
 
     `child_type` is the season or episode media type of the nested routes, which
     are only supported for TV shows. If `source` is None it is not checked, and
-    with `sync` manual sources are rejected. Return None if the request is valid.
+    with `sync` manual sources are rejected.
     """
     if not check_valid_type(media_type, complete=complete):
-        return error_response("Unsupported media type.", HTTP.BAD_REQUEST)
+        msg = "Unsupported media type."
+        raise ApiError(msg, HTTP.BAD_REQUEST)
 
     if child_type is not None and media_type != MediaTypes.TV.value:
-        return error_response(
+        msg = (
             f"{child_type.capitalize()}s are supported only for "
-            f"'{MediaTypes.TV.value}' media type.",
-            HTTP.BAD_REQUEST,
+            f"'{MediaTypes.TV.value}' media type."
         )
+        raise ApiError(msg, HTTP.BAD_REQUEST)
 
     if source is None:
-        return None
+        return
 
     if sync and source == Sources.MANUAL.value:
-        return error_response("Manual items cannot be synced.", HTTP.BAD_REQUEST)
+        msg = "Manual items cannot be synced."
+        raise ApiError(msg, HTTP.BAD_REQUEST)
 
     if not check_source_type(media_type, source):
         action = "sync" if sync else "query"
-        return error_response(
-            f"Cannot {action} `{source}` for `{media_type}` media type",
-            HTTP.BAD_REQUEST,
-        )
-    return None
+        msg = f"Cannot {action} `{source}` for `{media_type}` media type"
+        raise ApiError(msg, HTTP.BAD_REQUEST)
 
 
 def require_update_fields(validated_data):
@@ -217,61 +160,108 @@ def require_update_fields(validated_data):
         raise ParseError(msg)
 
 
-def apply_validated_fields(instance, validated_data):
-    """Set the validated request fields on a model instance.
+def get_form_errors(form):
+    """Return the errors of a form as the field errors of a ValidationError."""
+    return {
+        "non_field_errors" if field == NON_FIELD_ERRORS else field: [
+            error["message"] for error in field_errors
+        ]
+        for field, field_errors in form.errors.get_json_data().items()
+    }
 
-    A null value clears a nullable field. Raise a ValidationError for fields that
-    are not editable on the instance or that can't be null.
+
+def validate_update(instance, validated_data):
+    """Return the app form that applies the validated request fields to an instance.
+
+    The form validates the updated instance like the web UI does. Raise a
+    ValidationError for fields that can't be updated or be null, and with the
+    errors of the form.
     """
+    form = get_update_form(instance, validated_data)
+
     errors = {}
     for field, value in validated_data.items():
-        try:
-            model_field = instance._meta.get_field(field)
-        except FieldDoesNotExist:
+        if field not in form.fields:
             errors[field] = ["This field can't be updated for this media type."]
-            continue
-        if value is None and not model_field.null:
+        elif value is None and not instance._meta.get_field(field).null:
             errors[field] = ["This field may not be null."]
-            continue
-        setattr(instance, field, value)
-
     if errors:
         raise ValidationError(errors)
 
+    if not form.is_valid():
+        raise ValidationError(get_form_errors(form))
+    return form
 
-def save_validated_fields(instance, validated_data, detail):
-    """Apply validated fields to an instance, save it and refresh from the DB.
 
-    Return None on success, or an error response with the given detail.
+def save_update(form, detail):
+    """Save the form of an update and refresh its instance from the DB.
+
+    Raise a 400 ApiError with the given detail if the instance can't be saved.
     """
-    apply_validated_fields(instance, validated_data)
     try:
-        instance.save()
-    except Exception as e:  # noqa: BLE001
-        return error_response(detail, HTTP.BAD_REQUEST, e)
-    instance.refresh_from_db()
-    return None
+        form.save()
+    except Exception as e:
+        raise ApiError(detail, HTTP.BAD_REQUEST, exc=e) from e
+    form.instance.refresh_from_db()
+
+
+def sync_item_metadata(media_type, media_id, source, season_number=None):
+    """Sync the metadata of an item, or raise a 429 ApiError if it was just synced."""
+    try:
+        sync.sync_metadata(media_type, media_id, source, season_number)
+    except sync.RecentlySyncedError as error:
+        msg = "The data was recently synced, please wait a few seconds."
+        raise ApiError(
+            msg,
+            HTTP.TOO_MANY_REQUESTS,
+            headers={"Retry-After": str(error.retry_after)},
+        ) from None
+
+
+# Actions of the permission checks of the lists, for their 403 messages
+LIST_PERMISSION_ACTIONS = {
+    CustomList.user_can_view: "view",
+    CustomList.user_can_edit: "edit",
+    CustomList.user_can_delete: "delete",
+}
+
+
+def get_custom_list(list_id, user, permission, prefetch=("items",)):
+    """Return a custom list after checking that the user has a permission on it.
+
+    `permission` is a `CustomList` check like `CustomList.user_can_edit`. Raise a
+    404 ApiError if the list doesn't exist, and a 403 one if the user doesn't
+    have the permission.
+    """
+    try:
+        custom_list = (
+            CustomList.objects.select_related("owner")
+            .prefetch_related(*prefetch)
+            .get(id=list_id)
+        )
+    except CustomList.DoesNotExist:
+        msg = "List not found."
+        raise ApiError(msg, HTTP.NOT_FOUND) from None
+
+    if not permission(custom_list, user):
+        action = LIST_PERMISSION_ACTIONS[permission]
+        msg = f"You do not have permission to {action} this list."
+        raise ApiError(msg, HTTP.FORBIDDEN)
+    return custom_list
 
 
 def fetch_episode_metadata(media_id, source, season_number, episode_number):
-    """Fetch season metadata and locate one episode in it."""
-    try:
-        media_metadata = services.get_media_metadata(
-            MediaTypes.SEASON.value,
-            media_id,
-            source,
-            [season_number],
-        )
-    except Exception as e:  # noqa: BLE001
-        return (
-            None,
-            None,
-            error_response(
-                "An error occurred while fetching media metadata.",
-                HTTP.INTERNAL_SERVER_ERROR,
-                e,
-            ),
-        )
+    """Fetch season metadata and locate one episode in it.
+
+    Return the season metadata and the episode, or raise a 404 ApiError if the
+    episode isn't in the season.
+    """
+    media_metadata = services.get_media_metadata(
+        MediaTypes.SEASON.value,
+        media_id,
+        source,
+        [season_number],
+    )
 
     episode = None
     if media_metadata:
@@ -284,12 +274,9 @@ def fetch_episode_metadata(media_id, source, season_number, episode_number):
             None,
         )
     if not episode:
-        return (
-            None,
-            None,
-            Response({"detail": "Episode not found."}, status=HTTP.NOT_FOUND),
-        )
-    return media_metadata, episode, None
+        msg = "Episode not found."
+        raise ApiError(msg, HTTP.NOT_FOUND)
+    return media_metadata, episode
 
 
 def build_item_id(item):
@@ -374,9 +361,7 @@ def get_latest_medias_by_item_id(user, items):
 
     medias_by_item_id = {}
     for media_type, type_items in items_by_type.items():
-        model = MEDIA_TYPE_COMPLETE_MODEL_MAP.get(media_type)
-        if model is None:
-            continue
+        model = apps.get_model(app_label="app", model_name=media_type)
 
         user_filter = (
             {"related_season__user": user}
@@ -544,13 +529,6 @@ def get_media_status(status, *, reverse=False):
     return MEDIA_STATUS_MAP.get(status)
 
 
-def get_progress_from_status(status):
-    """Return the progress value based on the media status."""
-    if status == MEDIA_STATUS_MAP["Completed"]:
-        return 1
-    return 0
-
-
 def get_timeline(user_media):
     """Build a timeline of media consumption organized by month-year."""
     timeline = defaultdict(list)
@@ -668,55 +646,31 @@ def parse_excluded_items(request):
 
 
 def parse_limit_offset(request):
-    """Parse and validate limit/offset query params.
+    """Parse and validate the limit and offset query params.
 
-    If no error, error_response is None. On validation error, returns a DRF Response.
+    Return the limit, capped to MAX_RESULT_LIMIT, and the offset. Raise a 400
+    ApiError if they aren't valid.
     """
     raw_limit = request.GET.get("limit")
     raw_offset = request.GET.get("offset")
 
-    if raw_limit in [None, ""]:
-        limit = 20
-    else:
-        try:
-            limit = int(raw_limit)
-        except (TypeError, ValueError):
-            return (
-                None,
-                None,
-                Response(
-                    {"detail": "Invalid limit parameter"},
-                    status=HTTP.BAD_REQUEST,
-                ),
-            )
-    if raw_offset in [None, ""]:
-        offset = 0
-    else:
-        try:
-            offset = int(raw_offset)
-        except (TypeError, ValueError):
-            return (
-                None,
-                None,
-                Response(
-                    {"detail": "Invalid offset parameter"},
-                    status=HTTP.BAD_REQUEST,
-                ),
-            )
-    if limit <= 0 or offset < 0:
-        return (
-            None,
-            None,
-            Response(
-                {
-                    "detail": "limit must be >0 and offset must be >=0",
-                },
-                status=HTTP.BAD_REQUEST,
-            ),
-        )
+    try:
+        limit = 20 if raw_limit in [None, ""] else int(raw_limit)
+    except (TypeError, ValueError):
+        msg = "Invalid limit parameter"
+        raise ApiError(msg, HTTP.BAD_REQUEST) from None
 
-    limit = min(limit, MAX_RESULT_LIMIT)
-    return limit, offset, None
+    try:
+        offset = 0 if raw_offset in [None, ""] else int(raw_offset)
+    except (TypeError, ValueError):
+        msg = "Invalid offset parameter"
+        raise ApiError(msg, HTTP.BAD_REQUEST) from None
+
+    if limit <= 0 or offset < 0:
+        msg = "limit must be >0 and offset must be >=0"
+        raise ApiError(msg, HTTP.BAD_REQUEST)
+
+    return min(limit, MAX_RESULT_LIMIT), offset
 
 
 def parse_status_param(status):
@@ -758,6 +712,7 @@ def fetch_search_results(
             limit=limit,
             offset=offset,
             user=user,
+            show_adult_titles=user.show_adult_titles,
         )
         if not isinstance(last_response, dict) or "results" not in last_response:
             break
@@ -823,27 +778,6 @@ def try_parse_date(value):
     if not parsed:
         msg = "Invalid date format"
         raise ValueError(msg)
-    return parsed
-
-
-def try_parse_datetime_input(value):
-    """Parse an ISO date or datetime value for writable DateTimeField inputs."""
-    if isinstance(value, datetime):
-        parsed = value
-    elif isinstance(value, date):
-        parsed = datetime.combine(value, datetime.min.time())
-    else:
-        parsed = parse_datetime(value)
-        if parsed is None:
-            parsed_date = parse_date(value)
-            if parsed_date is None:
-                msg = "Invalid date format"
-                raise ValueError(msg)
-            parsed = datetime.combine(parsed_date, datetime.min.time())
-
-    if is_naive(parsed):
-        parsed = make_aware(parsed)
-
     return parsed
 
 
@@ -934,33 +868,18 @@ def apply_aggregated_sort(results, sort, direction):
     return [result for _, result in present] + missing
 
 
-def apply_list_sort(queryset, sort, sort_order):
-    """Apply sorting to a List."""
-    if not sort:
-        return queryset
+def get_sorted_lists(user, sort_filter, search=""):
+    """Return the user lists sorted by a `<sort>[_asc|_desc]` api sort.
 
-    if sort not in LIST_SORTS:
-        return None
-
-    sort = "id" if sort == "new" else sort
-
-    ordering = ("-" if sort_order == "desc" else "") + sort
-
-    if sort == "update":
-        return queryset.annotate(
-            update=Subquery(
-                CustomListItem.objects.filter(
-                    custom_list=OuterRef("pk"),
-                )
-                .order_by("-date_added")
-                .values("date_added")[:1],
-            ),
-        ).order_by(ordering, "name")
-
-    if sort == "items":
-        items_ordering = "-items_count" if sort_order == "desc" else "items_count"
-        return queryset.annotate(
-            items_count=Count("items", distinct=True),
-        ).order_by(items_ordering, "name")
-
-    return queryset.order_by(ordering)
+    Without a sort, the lists are sorted by name. Raise InvalidSortError if the
+    sort isn't one of LIST_SORTS.
+    """
+    sort, sort_order = parse_sort_filter(sort_filter)
+    if sort and sort not in LIST_SORTS:
+        raise InvalidSortError
+    return CustomList.objects.get_sorted_user_lists(
+        user,
+        LIST_SORTS[sort] if sort else ListSortChoices.NAME,
+        descending=sort_order == "desc",
+        search=search,
+    )

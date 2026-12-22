@@ -95,14 +95,19 @@ class MediaEpisodeTests(YamtrackApiTestCase):
         ]
 
         for method, url_name, args, payload in requests:
-            response = self.call_api(
-                method,
-                url_name,
-                args=args,
-                payload=payload,
-                headers=self.auth_headers,
-            )
-            self.assertEqual(response.status_code, 400)
+            with self.subTest(method=method, url_name=url_name):
+                response = self.call_api(
+                    method,
+                    url_name,
+                    args=args,
+                    payload=payload,
+                    headers=self.auth_headers,
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(
+                    response.json()["detail"],
+                    "Episodes are supported only for 'tv' media type.",
+                )
 
     @patch("app.providers.services.get_media_metadata")
     def test_episode_detail_get_returns_expected_shape(self, mock_metadata):
@@ -436,8 +441,8 @@ class MediaEpisodeTests(YamtrackApiTestCase):
         self.assertEqual(entry["progressed_at"], entry["end_date"])
         self.assertIsNotNone(entry["end_date"])
 
-    def test_episode_consumption_history_invalid_media_id_returns_empty_results(self):
-        """Episode history endpoint should return empty results for unknown media."""
+    def test_episode_consumption_history_invalid_media_id_returns_not_found(self):
+        """Episode history endpoint should return 404 for unknown media."""
         response = self.call_api(
             "get",
             "api_media_episode_consumption_history",
@@ -445,11 +450,11 @@ class MediaEpisodeTests(YamtrackApiTestCase):
             headers=self.auth_headers,
         )
 
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["results"], [])
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json()["detail"], "Episode not found or not tracked.")
 
-    def test_episode_consumption_history_invalid_season_id_returns_empty_results(self):
-        """Episode history endpoint should return empty results for unknown season."""
+    def test_episode_consumption_history_invalid_season_id_returns_not_found(self):
+        """Episode history endpoint should return 404 for unknown season."""
         tv_item = self.items_by_type[MediaTypes.TV.value][0]
         response = self.call_api(
             "get",
@@ -458,11 +463,11 @@ class MediaEpisodeTests(YamtrackApiTestCase):
             headers=self.auth_headers,
         )
 
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["results"], [])
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json()["detail"], "Episode not found or not tracked.")
 
-    def test_episode_consumption_history_invalid_episode_id_returns_empty_results(self):
-        """Episode history endpoint should return empty results for unknown episode."""
+    def test_episode_consumption_history_invalid_episode_id_returns_not_found(self):
+        """Episode history endpoint should return 404 for unknown episode."""
         tv_item = self.items_by_type[MediaTypes.TV.value][0]
         season_item = self.items_by_type[MediaTypes.SEASON.value][0]
         response = self.call_api(
@@ -478,8 +483,8 @@ class MediaEpisodeTests(YamtrackApiTestCase):
             headers=self.auth_headers,
         )
 
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["results"], [])
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json()["detail"], "Episode not found or not tracked.")
 
     def test_episode_consumption_entry_detail_get_returns_expected_structure(self):
         """Episode history entry-detail GET should return serialized consumption."""
@@ -679,8 +684,33 @@ class MediaEpisodeTests(YamtrackApiTestCase):
         )
 
         self.assertEqual(response.status_code, 200)
+        self.assertIn(list_id, [entry["list_id"] for entry in response.json()])
         for entry in response.json():
             check_minimized_lists_structure(self, entry)
+
+    def test_episode_lists_require_tv_media_type(self):
+        """Episode list routes should reject media types other than TV."""
+        movie_item = self.items_by_type[MediaTypes.MOVIE.value][0]
+        list_id = self.lists_by_name["favorites"].id
+        args = (MediaTypes.MOVIE.value, movie_item.source, movie_item.media_id, 1, 1)
+
+        for method, url_name, extra_args in (
+            ("get", "api_media_episode_lists", ()),
+            ("put", "api_media_episode_list_detail", (list_id,)),
+            ("delete", "api_media_episode_list_detail", (list_id,)),
+        ):
+            with self.subTest(method=method, url_name=url_name):
+                response = self.call_api(
+                    method,
+                    url_name,
+                    args=(*args, *extra_args),
+                    headers=self.auth_headers,
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(
+                    response.json()["detail"],
+                    "Episodes are supported only for 'tv' media type.",
+                )
 
     def test_episode_list_detail_delete_removes_media_from_list(self):
         """Episode list-detail DELETE should remove episode from list."""
@@ -748,12 +778,12 @@ class MediaEpisodeTests(YamtrackApiTestCase):
 
     @patch("app.providers.tmdb.process_episodes", return_value=[])
     @patch("app.providers.services.get_media_metadata")
-    def test_episode_sync_returns_accepted(
+    def test_episode_sync_returns_ok(
         self,
         mock_metadata,
         _mock_process_episodes,
     ):
-        """Episode sync endpoint should proxy to season sync and return accepted."""
+        """Episode sync endpoint should proxy to season sync and return OK."""
         tv_item = self.items_by_type[MediaTypes.TV.value][0]
         season_item = self.items_by_type[MediaTypes.SEASON.value][0]
         episode_item = self.items_by_type[MediaTypes.EPISODE.value][0]
@@ -781,7 +811,7 @@ class MediaEpisodeTests(YamtrackApiTestCase):
             headers=self.auth_headers,
         )
 
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.status_code, 200)
 
     @patch("app.providers.services.get_media_metadata", side_effect=Exception("boom"))
     def test_episode_sync_invalid_ids_return_internal_server_error(

@@ -1,3 +1,4 @@
+import copy
 from unittest.mock import patch
 
 from django.utils import timezone
@@ -531,6 +532,55 @@ class MediaSeasonTests(YamtrackApiTestCase):
         self.assertEqual(response.status_code, 500)
 
     @patch("app.providers.services.get_media_metadata")
+    def test_season_detail_patch_returns_the_detail_of_get(self, mock_metadata):
+        """Season detail PATCH should respond with the tracked episodes, like GET."""
+        season_item = self.items_by_type[MediaTypes.SEASON.value][0]
+        mock_metadata.side_effect = lambda *_args, **_kwargs: {
+            "media_id": season_item.media_id,
+            "source": season_item.source,
+            "media_type": MediaTypes.SEASON.value,
+            "title": season_item.title,
+            "season_number": season_item.season_number,
+            "episodes": [
+                {
+                    "episode_number": number,
+                    "season_number": season_item.season_number,
+                    "show_id": season_item.media_id,
+                    "name": f"Episode {number}",
+                }
+                for number in (1, 2, 4)
+            ],
+        }
+        args = (
+            MediaTypes.TV.value,
+            season_item.source,
+            season_item.media_id,
+            season_item.season_number,
+        )
+
+        patch_response = self.call_api(
+            "patch",
+            "api_media_season_detail",
+            args=args,
+            payload={"notes": "Updated"},
+            headers=self.auth_headers,
+        )
+        get_response = self.call_api(
+            "get",
+            "api_media_season_detail",
+            args=args,
+            headers=self.auth_headers,
+        )
+
+        self.assertEqual(patch_response.status_code, 200)
+        episodes = patch_response.json()["related"]["episodes"]
+        status_by_number = {
+            episode["item"]["episode_number"]: episode["status"] for episode in episodes
+        }
+        self.assertEqual(status_by_number, {1: 3, 2: 3, 4: None})
+        self.assertEqual(patch_response.json(), get_response.json())
+
+    @patch("app.providers.services.get_media_metadata")
     def test_season_detail_patch_updates_season_fields(self, mock_metadata):
         """Season detail PATCH should update season fields."""
         status = 2
@@ -979,6 +1029,69 @@ class MediaSeasonTests(YamtrackApiTestCase):
         )
         self.assertIsNotNone(serialized_episode["end_date"])
 
+    @patch("app.providers.services.get_media_metadata")
+    def test_season_endpoints_show_the_latest_watch(self, mock_metadata):
+        """A rewatched episode should show its latest watch in both endpoints."""
+        tv_item = self.items_by_type[MediaTypes.TV.value][0]
+        season_item = self.items_by_type[MediaTypes.SEASON.value][0]
+        episode = self.episode_medias[0]
+        now = timezone.now()
+        Episode.objects.filter(pk=episode.pk).update(
+            end_date=now - timezone.timedelta(days=30),
+            notes="first watch",
+        )
+        Episode.objects.create(
+            item=episode.item,
+            related_season=episode.related_season,
+            end_date=now,
+            notes="rewatch",
+        )
+        metadata = {
+            "source": tv_item.source,
+            "media_type": MediaTypes.SEASON.value,
+            "media_id": tv_item.media_id,
+            "title": season_item.title,
+            "image": season_item.image,
+            "season_number": season_item.season_number,
+            "max_progress": 1,
+            "details": {},
+            "episodes": [
+                {
+                    "episode_number": episode.item.episode_number,
+                    "season_number": season_item.season_number,
+                    "show_id": tv_item.media_id,
+                    "name": episode.item.title,
+                    "still_path": None,
+                },
+            ],
+        }
+        # The responses change the metadata they get, so each call gets a copy
+        mock_metadata.side_effect = lambda *_args, **_kwargs: copy.deepcopy(metadata)
+        args = (
+            MediaTypes.TV.value,
+            tv_item.source,
+            tv_item.media_id,
+            season_item.season_number,
+        )
+
+        detail = self.call_api(
+            "get",
+            "api_media_season_detail",
+            args=args,
+            headers=self.auth_headers,
+        )
+        episodes = self.call_api(
+            "get",
+            "api_media_season_episodes",
+            args=args,
+            headers=self.auth_headers,
+        )
+
+        self.assertEqual(detail.status_code, 200)
+        self.assertEqual(episodes.status_code, 200)
+        self.assertEqual(detail.json()["related"]["episodes"][0]["notes"], "rewatch")
+        self.assertEqual(episodes.json()["results"][0]["notes"], "rewatch")
+
     @patch("app.providers.services.get_media_metadata", side_effect=Exception("boom"))
     def test_season_episodes_get_invalid_media_id_returns_internal_server_error(
         self,
@@ -1100,8 +1213,8 @@ class MediaSeasonTests(YamtrackApiTestCase):
         for entry in payload["results"]:
             check_consumption_structure(self, entry)
 
-    def test_season_consumption_history_invalid_media_id_returns_empty_results(self):
-        """Season consumption-history should return empty results for unknown media."""
+    def test_season_consumption_history_invalid_media_id_returns_not_found(self):
+        """Season consumption-history should return 404 for unknown media."""
         response = self.call_api(
             "get",
             "api_media_season_consumption_history",
@@ -1109,14 +1222,11 @@ class MediaSeasonTests(YamtrackApiTestCase):
             headers=self.auth_headers,
         )
 
-        self.assertEqual(response.status_code, 200)
-        payload = response.json()
-        self.assertEqual(payload["results"], [])
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json()["detail"], "Season not found or not tracked.")
 
-    def test_season_consumption_history_invalid_season_number_returns_empty_results(
-        self,
-    ):
-        """Season consumption-history should return empty results for unknown season."""
+    def test_season_consumption_history_invalid_season_number_returns_not_found(self):
+        """Season consumption-history should return 404 for unknown season."""
         tv_item = self.items_by_type[MediaTypes.TV.value][0]
         response = self.call_api(
             "get",
@@ -1125,9 +1235,8 @@ class MediaSeasonTests(YamtrackApiTestCase):
             headers=self.auth_headers,
         )
 
-        self.assertEqual(response.status_code, 200)
-        payload = response.json()
-        self.assertEqual(payload["results"], [])
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json()["detail"], "Season not found or not tracked.")
 
     def test_season_consumption_entry_detail_get_returns_expected_structure(self):
         """Season history entry detail GET should return serialized consumption."""
@@ -1433,6 +1542,7 @@ class MediaSeasonTests(YamtrackApiTestCase):
         )
 
         self.assertEqual(response.status_code, 200)
+        self.assertIn(list_id, [entry["list_id"] for entry in response.json()])
         get_response = self.call_api(
             "get",
             "api_media_season_lists",
@@ -1500,12 +1610,12 @@ class MediaSeasonTests(YamtrackApiTestCase):
 
     @patch("app.providers.tmdb.process_episodes", return_value=[])
     @patch("app.providers.services.get_media_metadata")
-    def test_season_sync_returns_accepted_and_updates_item(
+    def test_season_sync_returns_ok_and_updates_item(
         self,
         mock_metadata,
         _mock_process_episodes,
     ):
-        """Season sync should refresh metadata and return accepted."""
+        """Season sync should refresh metadata and return OK."""
         tv_item = self.items_by_type[MediaTypes.TV.value][0]
         season_item = self.items_by_type[MediaTypes.SEASON.value][0]
         mock_metadata.return_value = {
@@ -1526,7 +1636,7 @@ class MediaSeasonTests(YamtrackApiTestCase):
             headers=self.auth_headers,
         )
 
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.status_code, 200)
         payload = response.json()
         self.assertIn("Metadata synced successfully", payload["detail"])
 
