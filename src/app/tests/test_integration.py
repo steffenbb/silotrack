@@ -37,6 +37,7 @@ class IntegrationTest(StaticLiveServerTestCase):
         )
         self.page.get_by_role("button", name="Sign in").click()
         expect(self.page.locator("#global-search")).to_be_visible()
+        self.page.wait_for_load_state("networkidle")
 
     @classmethod
     def tearDownClass(cls):
