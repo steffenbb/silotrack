@@ -17,6 +17,7 @@ This page outlines the environment variables used in the YamTrack project.
 | `IGDB_SECRET`   | IGDB API secret for games. A default value is provided, but it's recommended to get your own as it has a low rate limit.                                                                                                                              |
 | `IGDB_NSFW`     | Default to `False`. Set to `True` to include adult content in game searches.                                                                                                                                                                          |
 | `HARDCOVER_API` | Hardcover API key for books. A default key is provided, but it's recommended to get your own as it has a low rate limit. The key works with or without the `Bearer ` prefix.                                                                              |
+| `HARDCOVER_DAILY_CAP` | Most Hardcover requests per UTC day (default `4900`, just under the free plan's 5,000). Past it, book lookups pause until midnight UTC instead of Hardcover blocking the key. `0` turns the cap off. |
 | `COMICVINE_API` | ComicVine API key for comics. A default key is provided, but it's recommended to get your own as it has a low rate limit.                                                                                                                             |
 
 !!! warning "AniList"
