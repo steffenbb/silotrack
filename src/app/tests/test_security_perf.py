@@ -369,7 +369,7 @@ class SecurityAndPerfHardeningTests(TestCase):
         self.assertEqual(settings.CELERY_TASK_SERIALIZER, "json")
         self.assertEqual(settings.CELERY_ACCEPT_CONTENT, ["json"])
         self.assertEqual(settings.CELERY_RESULT_SERIALIZER, "json")
-        self.assertEqual(settings.CELERY_WORKER_MAX_TASKS_PER_CHILD, 100)
+        self.assertEqual(settings.CELERY_WORKER_MAX_TASKS_PER_CHILD, 1)
         self.assertEqual(settings.CELERY_TASK_SOFT_TIME_LIMIT, 60 * 60 * 5)
 
         item = Item.objects.create(
