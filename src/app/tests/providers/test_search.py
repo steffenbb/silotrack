@@ -15,6 +15,7 @@ from app.providers import (
     openlibrary,
     tmdb,
 )
+from app.tests.hardcover_mock import mock_hardcover_api
 
 mock_path = Path(__file__).resolve().parent.parent / "mock_data"
 
@@ -231,18 +232,26 @@ class Search(TestCase):
 
         Assert that all required keys are present in each entry.
         """
+        mock_api_request = mock_hardcover_api(self)
         response = hardcover.search("1984 George Orwell", 1)
         required_keys = {"media_id", "media_type", "title", "image"}
 
         self.assertTrue(len(response["results"]) > 0)
+        self.assertEqual(response["results"][0]["title"], "1984")
+        self.assertEqual(response["results"][0]["source"], Sources.HARDCOVER.value)
+        variables = mock_api_request.call_args.kwargs["params"]["variables"]
+        self.assertEqual(variables["query"], "1984 George Orwell")
+        self.assertEqual(variables["page"], 1)
 
         for book in response["results"]:
             self.assertTrue(all(key in book for key in required_keys))
 
     def test_hardcover_not_found(self):
         """Test the search method for books from Hardcover with no results."""
+        mock_hardcover_api(self)
         response = hardcover.search("xjkqzptmvnsieurytowahdbfglc", 1)
         self.assertEqual(response["results"], [])
+        self.assertEqual(response["total_results"], 0)
 
     @patch("app.providers.hardcover.services.api_request")
     def test_hardcover_title_query_is_capped(self, mock_api_request):

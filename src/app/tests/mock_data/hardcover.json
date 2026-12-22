@@ -1,0 +1,152 @@
+{
+  "documents": [
+    {
+      "id": "377193",
+      "title": "The Great Gatsby",
+      "slug": "the-great-gatsby",
+      "author_names": ["F. Scott Fitzgerald"],
+      "series_names": [],
+      "isbns": ["0743273567", "9780743273565"],
+      "release_year": 1925,
+      "image": {"url": "https://assets.hardcover.app/edition/30398445/the-great-gatsby.jpg"}
+    },
+    {
+      "id": "1265528",
+      "title": "MiNRS",
+      "slug": "minrs",
+      "author_names": ["Kevin Sylvester"],
+      "series_names": ["MiNRS"],
+      "isbns": [],
+      "release_year": 2015,
+      "image": {"url": null}
+    },
+    {
+      "id": "426881",
+      "title": "1984",
+      "slug": "1984",
+      "author_names": ["George Orwell"],
+      "series_names": [],
+      "isbns": ["0451524934", "9780451524935"],
+      "release_year": 1949,
+      "image": {"url": "https://assets.hardcover.app/edition/30405398/1984.jpg"}
+    },
+    {
+      "id": "427146",
+      "title": "Nineteen Eighty-Four: The Graphic Novel",
+      "slug": "nineteen-eighty-four-the-graphic-novel",
+      "author_names": ["George Orwell", "Fido Nesti"],
+      "series_names": [],
+      "isbns": ["9780358359951"],
+      "release_year": 2021,
+      "image": {"url": "https://assets.hardcover.app/edition/31012001/1984-graphic-novel.jpg"}
+    },
+    {
+      "id": "429650",
+      "title": "Warlock",
+      "slug": "warlock",
+      "author_names": ["Wilbur Smith"],
+      "series_names": ["Ancient Egypt"],
+      "isbns": ["0312980388", "9780312980382"],
+      "release_year": 2001,
+      "image": {"url": "https://assets.hardcover.app/edition/30871234/warlock.jpg"}
+    },
+    {
+      "id": "380374",
+      "title": "Ghosts of the Tristan Basin",
+      "slug": "ghosts-of-the-tristan-basin",
+      "author_names": ["Brian McClellan"],
+      "series_names": ["Powder Mage"],
+      "isbns": [],
+      "release_year": 2016,
+      "image": {"url": "https://assets.hardcover.app/edition/30554411/ghosts-of-the-tristan-basin.jpg"}
+    },
+    {
+      "id": "293620",
+      "title": "The Wise Man's Fear",
+      "slug": "the-wise-mans-fear",
+      "author_names": ["Patrick Rothfuss"],
+      "series_names": ["The Kingkiller Chronicle"],
+      "isbns": ["0756404738", "9780756404734"],
+      "release_year": 2011,
+      "image": {"url": "https://assets.hardcover.app/edition/30388001/the-wise-mans-fear.jpg"}
+    },
+    {
+      "id": "481072",
+      "title": "White Sand, Volume 3",
+      "slug": "white-sand-volume-3",
+      "author_names": ["Brandon Sanderson", "Rik Hoskin", "Fritz Casas"],
+      "series_names": ["White Sand"],
+      "isbns": ["1524103551", "9781524103552"],
+      "release_year": 2019,
+      "image": {"url": "https://assets.hardcover.app/edition/30690552/white-sand-volume-3.jpg"}
+    }
+  ],
+  "books": {
+    "377193": {
+      "id": 377193,
+      "title": "The Great Gatsby",
+      "cached_image": "https://assets.hardcover.app/edition/30398445/the-great-gatsby.jpg",
+      "description": "The story of the fabulously wealthy Jay Gatsby and his love for the beautiful Daisy Buchanan.",
+      "cached_tags": [
+        {"tag": "Fiction", "tagSlug": "fiction", "category": "Genre", "spoilerRatio": 0, "count": 6211},
+        {"tag": "Classics", "tagSlug": "classics", "category": "Genre", "spoilerRatio": 0, "count": 4980},
+        {"tag": "Historical Fiction", "tagSlug": "historical-fiction", "category": "Genre", "spoilerRatio": 0, "count": 1022}
+      ],
+      "rating": 3.7182662538699692,
+      "ratings_count": 3230,
+      "pages": 180,
+      "release_date": "1925-04-10",
+      "slug": "the-great-gatsby",
+      "cached_contributors": "F. Scott Fitzgerald",
+      "default_cover_edition": {
+        "edition_format": "Paperback",
+        "isbn_13": "9780743273565",
+        "isbn_10": "0743273567",
+        "release_date": "2004-09-30",
+        "publisher": {"name": "Scribner"}
+      }
+    },
+    "1265528": {
+      "id": 1265528,
+      "title": "MiNRS",
+      "cached_image": null,
+      "description": null,
+      "cached_tags": null,
+      "rating": null,
+      "ratings_count": 0,
+      "pages": null,
+      "release_date": "2015-09-22",
+      "slug": "minrs",
+      "cached_contributors": "Kevin Sylvester",
+      "default_cover_edition": {
+        "edition_format": null,
+        "isbn_13": null,
+        "isbn_10": null,
+        "release_date": "2015-09-22",
+        "publisher": null
+      }
+    },
+    "429650": {
+      "id": 429650,
+      "title": "Warlock",
+      "cached_image": "https://assets.hardcover.app/edition/30871234/warlock.jpg",
+      "description": "The third novel in the Ancient Egypt series.",
+      "cached_tags": [
+        {"tag": "Historical Fiction", "tagSlug": "historical-fiction", "category": "Genre", "spoilerRatio": 0, "count": 112}
+      ],
+      "rating": 3.95,
+      "ratings_count": 214,
+      "pages": 646,
+      "release_date": "2001-01-01",
+      "slug": "warlock",
+      "cached_contributors": "Wilbur Smith",
+      "default_cover_edition": {
+        "edition_format": "Mass Market Paperback",
+        "isbn_13": "9780312980382",
+        "isbn_10": "0312980388",
+        "release_date": "2002-03-01",
+        "publisher": {"name": "St. Martin's Paperbacks"}
+      }
+    }
+  }
+}
