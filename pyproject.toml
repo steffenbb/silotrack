@@ -139,6 +139,12 @@ ignore = [
 "**/tests/**" = ["S101", "S105", "S106", "S107", "ARG", "DTZ", "RUF059", "E402"]
 "**/test_*.py" = ["S101", "S105", "S106", "S107", "ARG", "DTZ", "RUF059", "E402"]
 
+[tool.ruff.lint.flake8-import-conventions]
+# ruff >= 0.17 adds `datetime = "dt"` to the default aliases. The codebase
+# (and upstream) consistently uses `import datetime`, so keep ruff's other
+# default conventions but drop the datetime alias.
+aliases = { altair = "alt", holoviews = "hv", matplotlib = "mpl", "matplotlib.pyplot" = "plt", networkx = "nx", numpy = "np", "numpy.typing" = "npt", pandas = "pd", panel = "pn", "plotly.express" = "px", polars = "pl", pyarrow = "pa", seaborn = "sns", tensorflow = "tf", tkinter = "tk", "xml.etree.ElementTree" = "ET" }
+
 [tool.ruff.lint.pycodestyle]
 max-doc-length = 88
 

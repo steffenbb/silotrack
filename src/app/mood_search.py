@@ -610,9 +610,8 @@ def understand(text):
             gkey = EXCLUDE_GENRE_WORDS[term]
             if gkey not in excl_genres:
                 excl_genres.append(gkey)
-        elif term and term not in STOP:
-            if term not in excl_words:
-                excl_words.append(term)
+        elif term and term not in STOP and term not in excl_words:
+            excl_words.append(term)
         work = _strip_span(work, neg)
     found["exclude_genres"] = tuple(excl_genres)
     found["exclude_words"] = tuple(excl_words)
