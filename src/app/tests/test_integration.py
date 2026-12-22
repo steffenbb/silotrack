@@ -1,10 +1,13 @@
 import os
 from datetime import date
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.utils import timezone
 from playwright.sync_api import expect, sync_playwright
+
+from app.models import Status
 
 
 class IntegrationTest(StaticLiveServerTestCase):
@@ -22,6 +25,7 @@ class IntegrationTest(StaticLiveServerTestCase):
 
     def setUp(self):
         """Set up test data for CustomList model."""
+        self.page.context.clear_cookies()
         self.credentials = {"username": "test", "password": "12345"}
         self.user = get_user_model().objects.create_user(**self.credentials)
         self.page.goto(f"{self.live_server_url}/")
@@ -32,6 +36,7 @@ class IntegrationTest(StaticLiveServerTestCase):
             self.credentials["password"],
         )
         self.page.get_by_role("button", name="Sign in").click()
+        expect(self.page.locator("#global-search")).to_be_visible()
 
     @classmethod
     def tearDownClass(cls):
@@ -40,6 +45,7 @@ class IntegrationTest(StaticLiveServerTestCase):
         cls.browser.close()
         cls.playwright.stop()
 
+    @patch("app.views.HOME_SECTIONS", (Status.IN_PROGRESS.value, Status.PLANNING.value))
     def test_season_progress_edit(self):
         """Test the progress edit of a season."""
         self.page.locator("#global-search").fill("breaking bad")
