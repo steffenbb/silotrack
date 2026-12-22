@@ -57,7 +57,7 @@ def book_first(item):
 
 
 @register.inclusion_tag("app/components/book_behind.html", takes_context=True)
-def books_behind(_context, media):
+def books_behind(context, media):  # noqa: ARG001
     """The "Bogen bag" box on a title page."""
     from integrations import adaptations
 
