@@ -29,7 +29,7 @@ class IntegrationTest(StaticLiveServerTestCase):
         self.page = self.context.new_page()
         self.credentials = {"username": "test", "password": "12345"}
         self.user = get_user_model().objects.create_user(**self.credentials)
-        self.page.goto(f"{self.live_server_url}/")
+        self.page.goto(f"{self.live_server_url}/planlagt")
         self.page.get_by_placeholder("Enter your username").fill(
             self.credentials["username"],
         )
