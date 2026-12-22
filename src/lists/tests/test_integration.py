@@ -1,5 +1,4 @@
 import os
-import re
 
 from django.contrib.auth import get_user_model
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
@@ -41,12 +40,7 @@ class IntegrationTest(StaticLiveServerTestCase):
 
     def test_blank_modal(self):
         """Test the blank modal for creating a list."""
-        self.page.get_by_role("button", name="TV Shows").click()
-        self.page.locator("li").filter(has_text=re.compile(r"^Anime$")).click()
-        self.page.get_by_placeholder("Search anime...").fill("perfect blue")
-        self.page.locator("form").filter(has_text="Anime TV").get_by_role(
-            "button",
-        ).first.click()
+        self.page.goto(f"{self.live_server_url}/search?q=perfect+blue&media_type=anime")
         self.page.locator(".absolute > .relative > button:nth-child(2)").first.click()
         expect(self.page.locator("#lists-anime-437")).to_contain_text(
             "You haven't created any lists yet.",
@@ -66,13 +60,7 @@ class IntegrationTest(StaticLiveServerTestCase):
         ).to_be_visible()
 
         # Add item to list
-        self.page.get_by_role("button", name="TV Shows").click()
-        self.page.locator("li").filter(has_text=re.compile(r"^Anime$")).click()
-        self.page.get_by_placeholder("Search anime...").click()
-        self.page.get_by_placeholder("Search anime...").fill("perfect blue")
-        self.page.locator("form").filter(has_text="Anime TV").get_by_role(
-            "button",
-        ).first.click()
+        self.page.goto(f"{self.live_server_url}/search?q=perfect+blue&media_type=anime")
         self.page.locator(".absolute > .relative > button:nth-child(2)").first.click()
         expect(self.page.locator("#lists-anime-437")).to_contain_text("Lists test Add")
         self.page.get_by_role("button", name="Add", exact=True).click()

@@ -42,8 +42,8 @@ class IntegrationTest(StaticLiveServerTestCase):
 
     def test_season_progress_edit(self):
         """Test the progress edit of a season."""
-        self.page.get_by_placeholder("Search tv shows...").fill("breaking bad")
-        self.page.get_by_role("button").nth(1).click()
+        self.page.locator("#global-search").fill("breaking bad")
+        self.page.locator("#global-search").press("Enter")
         expect(self.page.locator("h2")).to_contain_text("Search Results")
         self.page.get_by_title("Breaking Bad", exact=True).click()
         expect(self.page.get_by_role("main")).to_contain_text("Breaking Bad")
@@ -75,11 +75,9 @@ class IntegrationTest(StaticLiveServerTestCase):
 
     def test_tv_completed(self):
         """Test the completed status of a TV show."""
-        self.page.get_by_placeholder("Search tv shows...").click()
-        self.page.get_by_placeholder("Search tv shows...").fill("breaking bad")
-        self.page.locator("form").filter(has_text="TV Shows TV").get_by_role(
-            "button",
-        ).first.click()
+        self.page.locator("#global-search").click()
+        self.page.locator("#global-search").fill("breaking bad")
+        self.page.locator("#global-search").press("Enter")
         expect(self.page.locator("h2")).to_contain_text("Search Results")
         self.page.get_by_title("Breaking Bad", exact=True).click()
         expect(self.page.get_by_role("main")).to_contain_text("Breaking Bad")
@@ -93,8 +91,8 @@ class IntegrationTest(StaticLiveServerTestCase):
 
     def test_season_completed(self):
         """Test the completed status of a season."""
-        self.page.get_by_placeholder("Search tv shows...").fill("breaking bad")
-        self.page.get_by_role("button").nth(1).click()
+        self.page.locator("#global-search").fill("breaking bad")
+        self.page.locator("#global-search").press("Enter")
         expect(self.page.locator("h2")).to_contain_text("Search Results")
         self.page.get_by_title("Breaking Bad", exact=True).click()
         expect(self.page.get_by_role("main")).to_contain_text("Breaking Bad")

@@ -69,7 +69,7 @@ class BookApiTests(TestCase):
         items = self.get("book_api_recommendations", user="anna").json()["items"]
         self.assertEqual(len(items), 1)
         self.assertEqual(items[0]["book"]["id"], "eb-1")
-        self.assertEqual(items[0]["from"]["name"], "sb")
+        self.assertEqual(items[0]["from"]["name"], "alex_u")
         self.assertEqual(items[0]["note"], "Læs den!")
 
         path = reverse("book_api_dismiss", args=[rec.id])

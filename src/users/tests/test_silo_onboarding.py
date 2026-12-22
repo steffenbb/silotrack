@@ -261,6 +261,7 @@ class WelcomePageTests(DanishTestCase):
 
     def setUp(self):
         """Create a user and a working link."""
+        super().setUp()
         self.user = get_user_model().objects.create_user(username="newbie", password="x")  # noqa: S106
         self.onboarding = SiloOnboarding.objects.create(
             token="tok123",
@@ -413,7 +414,7 @@ class ProfilesAndBulkTests(DanishTestCase):
         result = silo_onboarding.set_up(self.admin, "newbie", "secret-pass")
         message = silo_onboarding.share_message(result.onboarding, "https://x/velkommen/t")
         self.assertIn("https://x/velkommen/t", message)
-        self.assertIn("Example Server", message)
+        self.assertIn("Silo", message)
 
 
 @override_settings(SILO_URL=SILO)

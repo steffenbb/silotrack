@@ -127,10 +127,10 @@ class RequestTests(DanishTestCase):
 
     def test_my_requests_rows(self):
         """Requests are listed with Danish states and Silo links."""
-        self.client_fake.get.return_value = {"items": [
+        self.client_fake.requests_mine.return_value = [
             {"title": "Flow", "state": "available", "library_content_id": "movie-tmdb-1",
              "media_type": "movie", "poster_path": "/p.jpg"},
-        ]}
+        ]
         rows = silo_title.my_requests(self.user)
         self.assertEqual(rows[0]["state_label"], "Tilgængelig")
         self.assertEqual(rows[0]["silo_url"], f"{SILO}/item/movie-tmdb-1")

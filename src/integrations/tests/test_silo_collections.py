@@ -421,7 +421,11 @@ class SiloCollectionsTests(RowLifetimeTests, RowPaceTests, DanishTestCase):
         self.assertTrue(SiloCollection.objects.filter(id=lists.id).exists())
 
     def test_rows_from_opdag_hold_up_to_fifty_titles_and_none_twice(self):
-        silo_collections.sync_user(self.user)
+        with (
+            patch("app.discover_more.rotation_slot", return_value=1),
+            patch("app.taste_model.slot", return_value=1),
+        ):
+            silo_collections.sync_user(self.user)
         links = SiloCollection.objects.filter(user=self.user, kind__in=silo_collections.MANAGED)
         kinds = {link.kind for link in links}
         self.assertTrue({"foryou", "because", "gems", "klassikere"} <= kinds)

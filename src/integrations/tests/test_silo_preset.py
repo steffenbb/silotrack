@@ -21,7 +21,14 @@ class BuildOverridesTests(SimpleTestCase):
 
     def test_home_order_hiding_and_new_rows(self):
         """Preset rows come first in order; recently added and generated rows hide."""
-        overrides = silo_preset.build_overrides(HOME, silo_preset.DEFAULT_PRESET["home"])
+        preset = {
+            **silo_preset.DEFAULT_PRESET,
+            "collection_templates": [
+                {"collections": [{"library_collection_id": "1"}]},
+                {"collections": [{"library_collection_id": "2"}]},
+            ],
+        }
+        overrides = silo_preset.build_overrides(HOME, preset["home"], preset=preset)
 
         self.assertEqual([o["position"] for o in overrides], list(range(len(overrides))))
         first = overrides[0]
@@ -105,8 +112,9 @@ class BuildOverridesTests(SimpleTestCase):
             {"id": "s3", "section_type": "custom_filter", "is_custom": False,
              "config": {"media_scope": "series"}},
         ]
-        main = silo_preset.build_overrides(sections, page, library_id=21)
-        russian = silo_preset.build_overrides(sections, page, library_id=41)
+        preset = {**silo_preset.DEFAULT_PRESET, "danish_libraries": [20, 21]}
+        main = silo_preset.build_overrides(sections, page, preset=preset, library_id=21)
+        russian = silo_preset.build_overrides(sections, page, preset=preset, library_id=41)
 
         self.assertIn("Danske serier", [o["title"] for o in main])
         self.assertNotIn("Danske serier", [o["title"] for o in russian])

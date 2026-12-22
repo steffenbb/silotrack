@@ -642,12 +642,14 @@ class Store:
         # a hundred times slower for the thousands a taste is made of
         for name, kind in (("strs", "VARCHAR"), ("nums", "DOUBLE"), ("ints", "INTEGER")):
             self._db.execute(f"""CREATE MACRO {name}(x) AS from_json(x, '["{kind}"]')""")
-        self.has_danish = bool(
-            self._db.execute(
-                "SELECT count(*) FROM duckdb_columns() WHERE database_name = 'c' AND table_name = 'titles' "
-                "AND column_name = 'title_da'",
-            ).fetchone()[0],
-        )
+        title_cols = {
+            row[0]
+            for row in self._db.execute(
+                "SELECT column_name FROM duckdb_columns() WHERE database_name = 'c' AND table_name = 'titles'",
+            ).fetchall()
+        }
+        self.has_danish = "title_da" in title_cols
+        self.has_quality = "quality" in title_cols
         self.broken = False  # set when DuckDB says the database must be restarted
         self._local = threading.local()
         self._lock = threading.Lock()
@@ -726,6 +728,8 @@ class Store:
             timer.start()
         if not self.has_danish:  # a file built before the Danish texts
             sql = sql.replace(DANISH_COLUMNS, "'' AS title_da, '' AS overview_da")
+        if not self.has_quality:  # a file built before quality was stored
+            sql = sql.replace(", t.quality", ", NULL AS quality")
         try:
             result = cursor.execute(sql, params)
             return result.fetchall() if fetch else None

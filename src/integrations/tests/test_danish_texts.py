@@ -115,7 +115,8 @@ class CachedTitleTests(SimpleTestCase):
         import pickle  # noqa: PLC0415
 
         title = _title()
-        old_state = [getattr(title, f) for f in silo_catalog.Title.__dataclass_fields__][:-2]
+        fields = list(silo_catalog.Title.__dataclass_fields__)
+        old_state = [getattr(title, f) for f in fields[: fields.index("title_da")]]
         old = silo_catalog.Title.__new__(silo_catalog.Title)
         old.__setstate__(old_state)
         self.assertEqual((old.title_en, old.title_da, old.overview_da), ("The Hunt", "", ""))

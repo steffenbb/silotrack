@@ -9,6 +9,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from app import ai_text
+from app.tests.danish import DanishTestCase
 from integrations import workers_ai
 
 EPISODES = [
@@ -68,13 +69,10 @@ class WhySentenceTests(TestCase):
         self.assertIsNone(ai_text.why_sentence(user, title, {"like": None, "points": [], "also": None, "friends": None}))
 
 
-class RowDescriptionTests(TestCase):
+class RowDescriptionTests(DanishTestCase):
     def setUp(self):
-        from django.utils import translation  # noqa: PLC0415
-
+        super().setUp()
         cache.clear()
-        translation.activate("da")
-        self.addCleanup(translation.deactivate)
 
     def test_a_heading_is_described_once_for_everyone(self):
         ask = mock.Mock(return_value=("Roste film og serier med masser af latter.\nEkstra linje", {}))

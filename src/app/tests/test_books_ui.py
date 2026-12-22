@@ -7,6 +7,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from app.models import Adaptation, Item
+from app.tests.danish import DanishTestCase
 from integrations import book_home
 
 
@@ -77,10 +78,11 @@ class BookHomeTests(TestCase):
         self.assertContains(response, "https://book.example/book/a1")
 
 
-class BookBehindTests(TestCase):
+class BookBehindTests(DanishTestCase):
     """"Bogen bag" on title pages and the badge on Planlagt."""
 
     def setUp(self):
+        super().setUp()
         cache.clear()
         Adaptation.objects.create(
             work_key="w1", tmdb_id="603", kind="movie", title="Film", confidence=0.95, source="wikidata",
