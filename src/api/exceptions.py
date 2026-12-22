@@ -20,7 +20,7 @@ class ApiError(APIException):
     `debug` when DEBUG is enabled. `headers` are added to the response.
     """
 
-    def __init__(self, detail, status, *, exc=None, headers=None):  # noqa: D107
+    def __init__(self, detail, status, *, exc=None, headers=None):
         super().__init__(detail)
         self.status_code = status
         self.exc = exc

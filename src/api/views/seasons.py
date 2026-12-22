@@ -329,7 +329,7 @@ class MediaSeasonConsumptionHistoryView(ConsumptionHistoryView, scope=SEASON):
     """Season consumption history view."""
 
 
-# /api/v1/media/[media_type]/[source]/[media_id]/[season_number]/history/[consumption_id]/  # noqa: E501, W505
+# /api/v1/media/[media_type]/[source]/[media_id]/[season_number]/history/[consumption_id]/
 class MediaSeasonConsumptionEntryDetailView(ConsumptionEntryDetailView, scope=SEASON):
     """Season consumption history entry detail view."""
 

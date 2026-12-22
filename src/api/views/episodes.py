@@ -245,17 +245,17 @@ class MediaEpisodeDetailView(drf_views.APIView):
         ).data
 
 
-# /api/v1/media/[media_type]/[source]/[media_id]/[season_number]/[episode_number]/changes_history/  # noqa: E501, W505
+# /api/v1/media/[media_type]/[source]/[media_id]/[season_number]/[episode_number]/changes_history/
 class MediaEpisodeChangesHistoryView(ChangesHistoryView, scope=EPISODE):
     """Changes history episode view."""
 
 
-# /api/v1/media/[media_type]/[source]/[media_id]/[season_number]/[episode_number]/history/  # noqa: E501, W505
+# /api/v1/media/[media_type]/[source]/[media_id]/[season_number]/[episode_number]/history/
 class MediaEpisodeConsumptionHistoryView(ConsumptionHistoryView, scope=EPISODE):
     """Episode consumption history view."""
 
 
-# /api/v1/media/[media_type]/[source]/[media_id]/[season_number]/[episode_number]/history/[consumption_id]/  # noqa: E501, W505
+# /api/v1/media/[media_type]/[source]/[media_id]/[season_number]/[episode_number]/history/[consumption_id]/
 class MediaEpisodeConsumptionEntryDetailView(ConsumptionEntryDetailView, scope=EPISODE):
     """Episode consumption history entry detail view."""
 
@@ -265,7 +265,7 @@ class MediaEpisodeListsView(ItemListsView, scope=EPISODE):
     """Episode lists view."""
 
 
-# /api/v1/media/[media_type]/[source]/[media_id]/[season_number]/[episode_number]/lists/[list_id]/  # noqa: E501, W505
+# /api/v1/media/[media_type]/[source]/[media_id]/[season_number]/[episode_number]/lists/[list_id]/
 class MediaEpisodeListDetailView(ItemListDetailView, scope=EPISODE):
     """Episode list detail view."""
 
