@@ -1,1 +1,11 @@
 blank_issues_enabled: false
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/steffenbb/silotrack/discussions
+    about: Ask setup questions and discuss ideas in GitHub Discussions.
+  - name: Report a security vulnerability
+    url: https://github.com/steffenbb/silotrack/security/advisories/new
+    about: Please report security issues privately, not as public issues.
+  - name: Bugs in upstream Yamtrack
+    url: https://github.com/FuzzyGrim/Yamtrack/issues
+    about: If the bug also happens in plain Yamtrack (not specific to SiloTrack or Silo), it can be reported upstream.
