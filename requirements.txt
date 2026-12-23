@@ -56,7 +56,7 @@ cron-descriptor==1.4.5
     # via django-celery-beat
 croniter==6.2.4
     # via yamtrack
-cryptography==50.0.0
+cryptography==51.0.1
     # via pyjwt
 defusedxml==0.7.1
     # via yamtrack
