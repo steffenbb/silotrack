@@ -2,6 +2,8 @@ version: 2
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
+    # SiloTrack lives on main; dev only mirrors upstream Yamtrack
+    target-branch: "main"
     schedule:
       interval: "daily"
     groups:
@@ -16,6 +18,8 @@ updates:
 
   - package-ecosystem: "uv"
     directory: "/"
+    # SiloTrack lives on main; dev only mirrors upstream Yamtrack
+    target-branch: "main"
     schedule:
       interval: "daily"
     open-pull-requests-limit: 30
@@ -35,6 +39,8 @@ updates:
 
   - package-ecosystem: "docker"
     directory: "/"
+    # SiloTrack lives on main; dev only mirrors upstream Yamtrack
+    target-branch: "main"
     schedule:
       interval: "daily"
     groups:
@@ -52,6 +58,8 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/"
+    # SiloTrack lives on main; dev only mirrors upstream Yamtrack
+    target-branch: "main"
     schedule:
       interval: "daily"
     groups:

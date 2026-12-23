@@ -1,36 +1,37 @@
 services:
-  yamtrack:
-    container_name: yamtrack
-    image: ghcr.io/fuzzygrim/yamtrack
+  silotrack:
+    container_name: silotrack
+    image: ghcr.io/steffenbb/silotrack:latest
     restart: unless-stopped
     depends_on:
       - db
       - redis
+    # Copy .env.example to .env and fill it in (SECRET, URLS, SITE_URL, SILO_URL ...)
+    env_file: .env
     environment:
-      - TZ=Europe/Berlin
-      - SECRET=longstring
       - REDIS_URL=redis://redis:6379
       - DB_HOST=db
-      - DB_NAME=yamtrack
-      - DB_USER=yamtrack
-      - DB_PASSWORD=yamtrack
+      - DB_NAME=silotrack
+      - DB_USER=silotrack
+      # Change this here and in POSTGRES_PASSWORD below
+      - DB_PASSWORD=silotrack
       - DB_PORT=5432
     ports:
       - "8000:8000"
 
   db:
     image: postgres:16-alpine
-    container_name: yamtrack-db
+    container_name: silotrack-db
     environment:
-      - POSTGRES_DB=yamtrack
-      - POSTGRES_USER=yamtrack
-      - POSTGRES_PASSWORD=yamtrack
+      - POSTGRES_DB=silotrack
+      - POSTGRES_USER=silotrack
+      - POSTGRES_PASSWORD=silotrack
     volumes:
       - ./db:/var/lib/postgresql/data
     restart: unless-stopped
 
   redis:
-    container_name: yamtrack-redis
+    container_name: silotrack-redis
     image: redis:8-alpine
     restart: unless-stopped
     volumes:

@@ -58,32 +58,33 @@ Everything from upstream Yamtrack (tracking movies, series, seasons, episodes, a
 
 ## Quick Start (Docker)
 
-1. **Clone and create your `.env` file** from the anonymous template:
+SiloTrack is published as `ghcr.io/steffenbb/silotrack` (`latest` follows `main`; releases are tagged `1.0.0`, `1.0`, `1`).
+
+1. **Download the Compose file and the anonymous `.env` template** into an empty directory:
 
    ```bash
-   cp .env.example .env
+   curl -LO https://raw.githubusercontent.com/steffenbb/silotrack/main/docker-compose.yml
+   curl -L -o .env https://raw.githubusercontent.com/steffenbb/silotrack/main/.env.example
    ```
 
-   Edit `.env` and fill in at minimum:
+   For PostgreSQL, use `docker-compose.postgres.yml` instead.
+
+2. **Edit `.env`** and fill in at minimum:
    - `SECRET` (generate with `openssl rand -hex 32`)
    - `URLS` and `SITE_URL` (your public tracker URL, e.g. `https://tracker.example.com`)
    - `SILO_URL` (your Silo server URL, e.g. `https://silo.example.com`)
    - `APP_NAME` and `SERVER_NAME` (your custom tracker and media server display names)
    - `ADMIN_USERNAMES` (comma-separated usernames granted staff access)
 
-2. **Build and run** with Docker Compose (note: the default `docker-compose.yml` from upstream points to `ghcr.io/fuzzygrim/yamtrack`; build from this repository's `Dockerfile` instead so you run this fork):
+3. **Start it:**
 
    ```bash
-   docker build -t silotrack .
-   docker run -d \
-     --name silotrack \
-     --env-file .env \
-     -v ./db:/yamtrack/db \
-     -p 8000:8000 \
-     silotrack
+   docker compose up -d
    ```
 
-   Make sure a Redis instance is reachable at `REDIS_URL` (e.g. via a Compose network alongside `redis:8-alpine`). For PostgreSQL setup, reverse proxy headers, and upstream options, see the [Yamtrack documentation](https://fuzzygrim.github.io/Yamtrack/).
+   SiloTrack is then served on `http://localhost:8000`. See the [setup guide](docs/setup.md) for PostgreSQL, reverse proxies and troubleshooting; upstream options are also described in the [Yamtrack documentation](https://fuzzygrim.github.io/Yamtrack/).
+
+To build the image yourself instead, run `docker build -t silotrack .` in a clone of this repository and replace the `image:` line in the Compose file with `silotrack`.
 
 ---
 
@@ -117,7 +118,7 @@ python manage.py migrate
 python manage.py test
 ```
 
-See [`docs/development.md`](docs/development.md) for Tailwind CSS builds, localization (`makemessages` / `compilemessages`), and local Celery worker setup.
+See [`docs/development.md`](docs/development.md) for Tailwind CSS builds, localization (`makemessages` / `compilemessages`), and local Celery worker setup, and [`CONTRIBUTING.md`](CONTRIBUTING.md) before opening a pull request. Security issues: see [`SECURITY.md`](SECURITY.md).
 
 ---
 
@@ -125,6 +126,7 @@ See [`docs/development.md`](docs/development.md) for Tailwind CSS builds, locali
 
 - **License:** [GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE).
 - **Upstream project:** [Yamtrack](https://github.com/FuzzyGrim/Yamtrack) by FuzzyGrim and contributors.
+- **Companion repositories:** [silo-track-bridge](https://github.com/steffenbb/silo-track-bridge) and [silobooks](https://github.com/steffenbb/silobooks) are also licensed under the AGPL-3.0.
 - **MovieLens data:** F. Maxwell Harper and Joseph A. Konstan (2015), *The MovieLens Datasets: History and Context*, ACM TiiS 5(4), GroupLens, University of Minnesota.
 - **Streaming provider data:** [JustWatch](https://www.justwatch.com/).
 <!-- --8<-- [end:docs-index-body] -->

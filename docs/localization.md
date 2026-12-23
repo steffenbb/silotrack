@@ -4,22 +4,21 @@
 
 Currently configured languages:
 
-- `en` (default)
-- `it-it`
+- `da` (Danish)
+- `en` (English, default for anonymous pages unless `LANGUAGE_CODE` says otherwise)
+- `it-it` (Italian, inherited from upstream Yamtrack)
 
-## Translating Yamtrack
+## Translating SiloTrack
 
-Translations are managed on [Crowdin](https://crowdin.com/project/yamtrack). Sign in, pick a language and translate the strings there; you don't need to edit any files in the repository.
+SiloTrack has no Crowdin project. Translations live in the repository as `.po` files in `src/locale/<locale>/LC_MESSAGES/` and are changed through normal pull requests.
 
-Changes made on Crowdin are synced back automatically: a GitHub Action opens a pull request with the updated `.po` files in `src/locale/<locale>/LC_MESSAGES/`. Please don't edit those files directly in a pull request, as they are overwritten by the next sync from Crowdin.
+Upstream Yamtrack manages its own translations on [Crowdin](https://crowdin.com/project/yamtrack). Strings that also exist upstream (anything not specific to Silo) can be translated there as well, so every Yamtrack user benefits; SiloTrack picks them up when it syncs with upstream.
 
 Strings that haven't been translated yet are shown in English.
 
 ## Add a new language
 
-To request a new language, open the [Crowdin project](https://crowdin.com/project/yamtrack) and click **Request new language** in the Details section of the Dashboard tab. Once a maintainer approves it, the language can be translated there.
-
-After some translations have been made and synced, a maintainer adds the language to the `LANGUAGES` setting in `src/config/settings.py` so it appears in the app language selector. The language code is the name of its folder in `src/locale/`, in lower case and with a hyphen, for example `pt-br` for `pt_BR`.
+Create the catalog with `makemessages` (see below), translate the `.po` files, and add the language to the `LANGUAGES` setting in `src/config/settings.py` so it appears in the app language selector. The language code is the name of its folder in `src/locale/`, in lower case and with a hyphen, for example `pt-br` for `pt_BR`.
 
 !!! warning IMPORTANT
     When a new language is added, test it by running the development server and switching to the new language from the app language selector. More infos at [General setup](development.md#general-setup).
@@ -28,7 +27,7 @@ After some translations have been made and synced, a maintainer adds the languag
 
 When you add or change text in the code, mark it for translation with `{% trans %}`, `{% blocktranslate %}`, or `gettext_lazy` / `gettext` (can be imported as `_`). In JavaScript, use `gettext()` from the JavaScript catalog.
 
-You don't need to run `makemessages` or update any `.po` files. After your change is merged into `dev`, the Crowdin GitHub Action extracts the strings with `makemessages` and uploads them to Crowdin for translation.
+After adding or changing strings, run `makemessages` (below) and add the Danish and English translations to the `.po` files in the same pull request.
 
 ### Testing translations locally
 
@@ -41,7 +40,7 @@ uv run manage.py compilemessages
 
 This generates the `.mo` files that Django uses for displaying text. They are not committed to the repository.
 
-To check how new strings are extracted, you can also run `makemessages` locally:
+To extract new strings into the `.po` files, run `makemessages`:
 
 ```bash
 cd src
@@ -49,7 +48,7 @@ uv run manage.py makemessages --all -d django
 uv run manage.py makemessages --all -d djangojs
 ```
 
-Don't commit the resulting `.po` changes; Crowdin is the source of truth for translations.
+Commit the resulting `.po` changes together with your translations.
 
 
 ### Translating strings with links

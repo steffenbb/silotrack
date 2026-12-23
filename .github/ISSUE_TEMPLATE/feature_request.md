@@ -7,6 +7,11 @@ assignees: ''
 
 ---
 
+<!--
+Ideas that would benefit every Yamtrack user (not specific to Silo) can also be
+proposed upstream: https://github.com/FuzzyGrim/Yamtrack/issues
+-->
+
 **Describe the solution you'd like**  
 A clear and concise description of what you want to happen. Include any specific details or examples.
 
