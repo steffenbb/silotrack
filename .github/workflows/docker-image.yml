@@ -100,10 +100,13 @@ jobs:
           docker logs yamtrack
           docker logs yamtrack-redis
 
+  # The two-platform build (arm64 under QEMU, with llama.cpp compiled from
+  # source) takes over an hour, so pull requests stop at the amd64 smoke test
+  # above; main, release tags and manual runs build both platforms and push.
   build:
     needs: test
     runs-on: ubuntu-latest
-    if: github.actor != 'dependabot[bot]'
+    if: github.actor != 'dependabot[bot]' && github.event_name != 'pull_request'
     permissions:
       contents: read
       packages: write
@@ -141,8 +144,7 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
 
-      # Pull requests only build (both platforms) to prove the image still
-      # builds; only main, release tags and manual runs push to the registry.
+      # Never push images for pull requests
       - name: Set push flag
         id: push-flag
         run: |
