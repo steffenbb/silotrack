@@ -2,14 +2,16 @@ name: Docker Image
 
 on:
   workflow_dispatch:
+  # Images are published from main and from v* release tags. The dev branch
+  # mirrors upstream Yamtrack untouched and must never publish a SiloTrack image.
   push:
     branches:
-      - "dev"
+      - "main"
     tags:
       - "v*"
   pull_request:
     branches:
-      - "dev"
+      - "main"
 
 env:
   REGISTRY: ghcr.io
@@ -131,18 +133,20 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          # main -> :main and :latest, v1.2.3 -> :1.2.3, :1.2, :1
           tags: |
             type=ref,event=branch
-            type=ref,event=pr
+            type=raw,value=latest,enable={{is_default_branch}}
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
 
-      # Determine if we should push the image
+      # Pull requests only build (both platforms) to prove the image still
+      # builds; only main, release tags and manual runs push to the registry.
       - name: Set push flag
         id: push-flag
         run: |
-          if [[ "${{ github.event_name }}" != "pull_request" || "${{ github.event.pull_request.head.repo.full_name }}" == "${{ github.repository }}" ]]; then
+          if [[ "${{ github.event_name }}" != "pull_request" ]]; then
             echo "PUSH=true" >> $GITHUB_OUTPUT
           else
             echo "PUSH=false" >> $GITHUB_OUTPUT
