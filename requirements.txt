@@ -184,7 +184,7 @@ pyyaml==6.0.3
     # via
     #   apprise
     #   drf-spectacular
-redis==7.4.0
+redis==8.2.1
     # via
     #   django-health-check
     #   django-redis
