@@ -2,8 +2,7 @@ name: build-docs
 on:
   push:
     branches:
-      - dev
-      - release
+      - main
 permissions:
   contents: write
 concurrency:
@@ -31,8 +30,18 @@ jobs:
           restore-keys: |
             zensical-
       - run: uv sync --locked --only-group docs
-      - name: Deploy versioned docs
-        run: uv run mike deploy --push ${{ github.ref_name }}
+      # Published to the gh-pages branch, served at
+      # https://steffenbb.github.io/silotrack/ (root redirects to "latest").
+      - name: Deploy docs from main
+        run: uv run mike deploy --push --update-aliases main latest
       - name: Set default docs version
-        if: github.ref_name == 'release'
-        run: uv run mike set-default --push release
+        run: uv run mike set-default --push latest
+      # gh-pages still carries the upstream Yamtrack "dev" docs from before the
+      # fork switched to main; drop them so readers only see SiloTrack docs.
+      - name: Remove upstream docs versions
+        run: |
+          for v in dev release; do
+            if uv run mike list --json | grep -q "\"version\": \"$v\""; then
+              uv run mike delete --push "$v"
+            fi
+          done
