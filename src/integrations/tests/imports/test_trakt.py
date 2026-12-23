@@ -128,7 +128,7 @@ class ImportTrakt(TestCase):
         trakt_importer.process_watched_episode(episode_entry)
         self.assertEqual(len(trakt_importer.bulk_media[MediaTypes.EPISODE.value]), 2)
 
-    @patch("integrations.imports.trakt.TraktImporter._make_api_request")
+    @patch("integrations.imports.trakt.TraktImporter._get_paginated_data")
     @patch("integrations.imports.trakt.TraktImporter._get_metadata")
     def test_process_watchlist(self, mock_get_metadata, mock_make_request):
         """Test processing a watchlist entry."""
@@ -151,7 +151,7 @@ class ImportTrakt(TestCase):
         tv_obj = trakt_importer.bulk_media[MediaTypes.TV.value][0]
         self.assertEqual(tv_obj.status, Status.PLANNING.value)
 
-    @patch("integrations.imports.trakt.TraktImporter._make_api_request")
+    @patch("integrations.imports.trakt.TraktImporter._get_paginated_data")
     @patch("integrations.imports.trakt.TraktImporter._get_metadata")
     def test_process_ratings(self, mock_get_metadata, mock_make_request):
         """Test processing a rating entry."""
@@ -174,6 +174,51 @@ class ImportTrakt(TestCase):
         self.assertEqual(len(trakt_importer.bulk_media[MediaTypes.MOVIE.value]), 1)
         movie_obj = trakt_importer.bulk_media[MediaTypes.MOVIE.value][0]
         self.assertEqual(movie_obj.score, 8)
+
+    @patch("integrations.imports.trakt.TraktImporter._make_api_request")
+    @patch("integrations.imports.trakt.TraktImporter._get_metadata")
+    def test_ratings_and_watchlist_read_every_page(
+        self, mock_get_metadata, mock_make_request
+    ):
+        """Ratings and watchlist are paged until an empty page (Trakt #1116)."""
+
+        def rating(tmdb_id):
+            return {
+                "rated_at": "2023-01-01T00:00:00.000Z",
+                "type": "movie",
+                "movie": {"title": f"Movie {tmdb_id}", "ids": {"tmdb": tmdb_id}},
+                "rating": 7,
+            }
+
+        def listed(tmdb_id):
+            return {
+                "listed_at": "2023-01-01T00:00:00.000Z",
+                "type": "show",
+                "show": {"title": f"Show {tmdb_id}", "ids": {"tmdb": tmdb_id}},
+            }
+
+        mock_make_request.side_effect = [
+            [rating(1), rating(2)],
+            [rating(3)],
+            [],
+            [listed(4)],
+            [listed(5)],
+            [],
+        ]
+        mock_get_metadata.return_value = {"title": "Title", "image": "image.jpg"}
+
+        trakt_importer = TraktImporter("testuser", self.user, "new")
+        trakt_importer.process_ratings()
+        trakt_importer.process_watchlist()
+
+        urls = [call.args[0] for call in mock_make_request.call_args_list]
+        self.assertEqual(len(urls), 6)
+        self.assertTrue(urls[0].endswith("/ratings?page=1&limit=250"))
+        self.assertTrue(urls[1].endswith("/ratings?page=2&limit=250"))
+        self.assertTrue(urls[3].endswith("/watchlist?page=1&limit=250"))
+        self.assertTrue(urls[4].endswith("/watchlist?page=2&limit=250"))
+        self.assertEqual(len(trakt_importer.bulk_media[MediaTypes.MOVIE.value]), 3)
+        self.assertEqual(len(trakt_importer.bulk_media[MediaTypes.TV.value]), 2)
 
     @patch("integrations.imports.trakt.TraktImporter._make_api_request")
     @patch("integrations.imports.trakt.TraktImporter._get_metadata")
@@ -205,8 +250,8 @@ class ImportTrakt(TestCase):
 
         calls = mock_make_request.call_args_list
         self.assertEqual(len(calls), 2)
-        self.assertIn("?page=1&limit=1000", calls[0].args[0])  # First page
-        self.assertIn("?page=2&limit=1000", calls[1].args[0])  # Second page
+        self.assertIn("?page=1&limit=250", calls[0].args[0])  # First page
+        self.assertIn("?page=2&limit=250", calls[1].args[0])  # Second page
 
         self.assertEqual(len(trakt_importer.bulk_media[MediaTypes.MOVIE.value]), 1)
         movie_obj = trakt_importer.bulk_media[MediaTypes.MOVIE.value][0]
@@ -230,6 +275,8 @@ class ImportTrakt(TestCase):
                     "watched_at": "2023-01-01T00:00:00.000Z",
                 },
             ],
+            [],  # Empty watchlist
+            [],  # Empty ratings
             [],  # Empty comments
         ]
 
@@ -263,6 +310,8 @@ class ImportTrakt(TestCase):
                     "watched_at": "2023-01-01T00:00:00.000Z",
                 },
             ],
+            [],  # Empty watchlist
+            [],  # Empty ratings
             [],  # Empty comments
         ]
 
@@ -381,7 +430,9 @@ class ImportTraktNewMode(TestCase):
     def run_import(self, history=(), watchlist=(), ratings=()):
         """Run a Trakt import in "new" mode, history is given newest first."""
 
-        def make_api_request(url):
+        def get_paginated_data(url, _item_type="items"):
+            if url.endswith("/history"):
+                return list(history)
             if url.endswith("/watchlist"):
                 return list(watchlist)
             if url.endswith("/ratings"):
@@ -392,12 +443,7 @@ class ImportTraktNewMode(TestCase):
             patch.object(
                 TraktImporter,
                 "_get_paginated_data",
-                side_effect=[list(history), []],
-            ),
-            patch.object(
-                TraktImporter,
-                "_make_api_request",
-                side_effect=make_api_request,
+                side_effect=get_paginated_data,
             ),
             patch.object(TraktImporter, "_get_metadata", side_effect=self.get_metadata),
         ):
