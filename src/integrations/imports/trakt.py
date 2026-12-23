@@ -22,7 +22,10 @@ from integrations.imports.helpers import MediaImportError, MediaImportUnexpected
 logger = logging.getLogger(__name__)
 
 TRAKT_API_BASE_URL = "https://api.trakt.tv"
-BULK_PAGE_SIZE = 1000
+# Trakt clamps larger page sizes to 250 and, from 1 February 2027, returns only the
+# first page of ratings and playback without paging (trakt-api discussion #1116), so
+# every list endpoint is read page by page until an empty page comes back.
+BULK_PAGE_SIZE = 250
 
 # The archive is expanded in the worker, so cap how much it may hold uncompressed.
 MAX_EXPORT_UNCOMPRESSED_BYTES = 100 * 1024 * 1024
@@ -786,7 +789,7 @@ class TraktImporter:
         """Process watchlist from Trakt."""
         logger.info("Importing watchlist for user %s", self.username)
         watchlist_endpoint = f"{self.user_base_url}/watchlist"
-        watchlist_data = self._make_api_request(watchlist_endpoint)
+        watchlist_data = self._get_paginated_data(watchlist_endpoint, "watchlist")
 
         for entry in watchlist_data:
             try:
@@ -805,7 +808,7 @@ class TraktImporter:
         """Process ratings from Trakt."""
         logger.info("Importing ratings for user %s", self.username)
         ratings_endpoint = f"{self.user_base_url}/ratings"
-        ratings_data = self._make_api_request(ratings_endpoint)
+        ratings_data = self._get_paginated_data(ratings_endpoint, "ratings")
 
         for entry in ratings_data:
             try:
