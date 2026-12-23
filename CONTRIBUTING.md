@@ -70,9 +70,8 @@ Some inherited tests read API keys such as `TMDB_API` from the environment;
 CI provides them from repository secrets.
 
 If you change models, add the migration (`uv run python src/manage.py
-makemigrations`). If you change dependencies, edit `pyproject.toml`, run
-`uv lock`, and regenerate `requirements.txt` with the command recorded at its
-top. `uv lock --check` must pass.
+makemigrations`). If you change dependencies, edit `pyproject.toml` and run
+`uv lock`; `uv.lock` is the only lock file and `uv lock --check` must pass.
 
 ## Pull requests
 

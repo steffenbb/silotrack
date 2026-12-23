@@ -20,6 +20,14 @@ updates:
     directory: "/"
     # SiloTrack lives on main; dev only mirrors upstream Yamtrack
     target-branch: "main"
+    ignore:
+      # celery 5.7 pins python-dateutil==2.9.0.post0, so dateutil 3+ can't be
+      # installed until celery relaxes that pin.
+      - dependency-name: "python-dateutil"
+        versions: [">=3"]
+      # django-celery-beat 2.9 requires cron-descriptor<2.0.0.
+      - dependency-name: "cron-descriptor"
+        versions: [">=2"]
     schedule:
       interval: "daily"
     open-pull-requests-limit: 30
