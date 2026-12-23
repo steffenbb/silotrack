@@ -173,7 +173,7 @@ pyrate-limiter==4.6.0
     #   yamtrack
 python-crontab==3.3.0
     # via django-celery-beat
-python-dateutil==2.9.0.post0
+python-dateutil==4.0.0
     # via
     #   celery
     #   croniter
