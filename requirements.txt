@@ -135,7 +135,7 @@ kombu==5.7.0
     # via celery
 markdown==3.10.2
     # via apprise
-multidict==6.9.1
+multidict==7.3.0
     # via
     #   aiohttp
     #   yarl
