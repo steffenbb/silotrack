@@ -33,6 +33,11 @@ logger = logging.getLogger(__name__)
 
 # Two records of the same item closer together than this are one watch.
 DUPLICATE_WINDOW_SECONDS = 15 * 60
+# Silo's playback history can report a finish for the same play again on every
+# sync while it runs (every 15 minutes), so a title finished again sooner than
+# it could be watched again is the same viewing: a film within 4 hours, an
+# episode within 2.
+REPEAT_WINDOW_SECONDS = {"movie": 4 * 60 * 60, "episode": 2 * 60 * 60}
 
 # Pause between writes to Silo during an export, to stay gentle on the server.
 EXPORT_WRITE_PAUSE_SECONDS = 0.05
@@ -315,9 +320,13 @@ class SiloWatchProcessor(BaseWebhookProcessor):
         if payload.get("only_if_unwatched") and end_dates:
             return True
         when = payload["watched_at"]
+        target = payload.get("target")
+        window = max(
+            DUPLICATE_WINDOW_SECONDS,
+            REPEAT_WINDOW_SECONDS.get(getattr(target, "kind", None), 0),
+        )
         return any(
-            end_date
-            and abs((end_date - when).total_seconds()) < DUPLICATE_WINDOW_SECONDS
+            end_date and abs((end_date - when).total_seconds()) < window
             for end_date in end_dates
         )
 

@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock, patch
 
 from django.contrib.auth import get_user_model
@@ -507,6 +507,48 @@ class SiloRewatchAndUnmatchedTests(TestCase):
                 datetime(2026, 11, 30, 20, 0, tzinfo=UTC),
             ],
         )
+
+    def test_finishes_reported_during_one_play_are_one_watch(self, *_):
+        """Silo repeating a play's finish every 15 minutes records it once."""
+        fake = self.silo(FakeSilo(progress=[], items=[MOVIE]))
+        silo_sync.import_from_silo(self.user)
+        since = datetime(2026, 12, 18, 20, 0, tzinfo=UTC)
+        for minutes in (58, 73, 88, 103, 118, 133, 162):
+            finished = since + timedelta(minutes=minutes)
+            fake.progress = [
+                {
+                    "media_item_id": MOVIE["content_id"],
+                    "updated_at": finished.isoformat(),
+                },
+            ]
+            silo_sync.import_from_silo(self.user, since=since)
+        self.assertEqual(
+            self.movie_watches(), [datetime(2026, 12, 18, 20, 58, tzinfo=UTC)]
+        )
+
+        # Watching it again the next evening is a rewatch
+        fake.progress = [
+            {
+                "media_item_id": MOVIE["content_id"],
+                "updated_at": "2026-12-19T20:30:00Z",
+            },
+        ]
+        self.assertEqual(
+            silo_sync.import_from_silo(self.user, since=since), {"recorded": 1}
+        )
+        self.assertEqual(len(self.movie_watches()), 2)
+
+    def test_repeat_window_depends_on_the_kind(self, *_):
+        """A film finished 3 hours apart is one viewing; an episode is two."""
+        processor = silo_sync.SiloWatchProcessor()
+        first = datetime(2026, 12, 20, 20, 0, tzinfo=UTC)
+        later = {"watched_at": first + timedelta(hours=3)}
+        movie = silo_sync.SiloWatchTarget("m", "movie", "Film")
+        episode = silo_sync.SiloWatchTarget("e", "episode", "Show S01E01")
+        self.assertTrue(processor._is_duplicate([first], later | {"target": movie}))
+        self.assertFalse(processor._is_duplicate([first], later | {"target": episode}))
+        soon = {"watched_at": first + timedelta(minutes=45), "target": episode}
+        self.assertTrue(processor._is_duplicate([first], soon))
 
     def test_full_import_still_skips_titles_already_here(self, *_):
         """Repeating "Import from Silo" never adds a second watch."""
